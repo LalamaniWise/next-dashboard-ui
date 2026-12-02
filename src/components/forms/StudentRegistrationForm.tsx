@@ -9,6 +9,7 @@ import {
   StudentRegistrationSchema,
 } from "@/lib/formValidationSchemas";
 import { gradeLabel, phaseLabels, phaseOf, PHASES } from "@/lib/phases";
+import { formatRand } from "@/lib/money";
 import { registerStudent } from "@/lib/registrationActions";
 import { Section, SelectField, TextAreaField, TextField } from "./RegistrationFields";
 import SubjectPicker, { SubjectChoice, SubjectOption } from "./SubjectPicker";
@@ -19,10 +20,19 @@ type Props = {
   grades: { id: number; level: number }[];
   subjects: SubjectOption[];
   schoolName: string;
+  registrationFee: number;
   terms: { title: string; body: string }[];
 };
 
-const StudentRegistrationForm = ({ grades, subjects, schoolName, terms }: Props) => {
+type SentInvoice = NonNullable<Awaited<ReturnType<typeof registerStudent>>["invoice"]>;
+
+const StudentRegistrationForm = ({
+  grades,
+  subjects,
+  schoolName,
+  registrationFee,
+  terms,
+}: Props) => {
   const {
     register,
     handleSubmit,
@@ -53,7 +63,7 @@ const StudentRegistrationForm = ({ grades, subjects, schoolName, terms }: Props)
   const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date());
 
   if (state.success && state.studentNumber) {
-    return <RegistrationReceived studentNumber={state.studentNumber} />;
+    return <RegistrationReceived studentNumber={state.studentNumber} invoice={state.invoice} />;
   }
 
   const onSubmit = handleSubmit((values) =>
@@ -183,7 +193,11 @@ const StudentRegistrationForm = ({ grades, subjects, schoolName, terms }: Props)
           <legend className="text-base font-semibold text-gray-800">Subjects</legend>
           <p className="text-sm text-gray-500 mt-1">
             Choose every subject you are registering for, and how you want
-            each one taught: one-on-one, group, house call or online.
+            each one taught. Prices are per month.
+            {registrationFee > 0 &&
+              ` There is also a once-off registration fee of ${formatRand(registrationFee)}.`}{" "}
+            You&apos;ll get an invoice with the school&apos;s banking details as
+            soon as you submit.
           </p>
         </div>
         <Controller
@@ -300,7 +314,13 @@ const StudentRegistrationForm = ({ grades, subjects, schoolName, terms }: Props)
   );
 };
 
-const RegistrationReceived = ({ studentNumber }: { studentNumber: string }) => {
+const RegistrationReceived = ({
+  studentNumber,
+  invoice,
+}: {
+  studentNumber: string;
+  invoice?: SentInvoice;
+}) => {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -331,9 +351,63 @@ const RegistrationReceived = ({ studentNumber }: { studentNumber: string }) => {
         Write this number down and give it to your parent or guardian. They need
         it, along with your date of birth, to create their parent account.
       </p>
+      {invoice && <InvoiceSummary invoice={invoice} studentNumber={studentNumber} />}
       <Link href="/sign-in" className="btn-primary mt-2">
         Back to sign in
       </Link>
+    </div>
+  );
+};
+
+const InvoiceSummary = ({
+  invoice,
+  studentNumber,
+}: {
+  invoice: SentInvoice;
+  studentNumber: string;
+}) => {
+  const due = new Intl.DateTimeFormat("en-ZA", { dateStyle: "long" }).format(
+    new Date(invoice.dueDate)
+  );
+  return (
+    <div className="w-full max-w-md text-left rounded-lg ring-1 ring-gray-200 p-4 flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="font-semibold text-gray-800">Invoice {invoice.number}</h3>
+        <span className="text-xs text-gray-500">Due {due}</span>
+      </div>
+      <ul className="flex flex-col gap-1 text-sm text-gray-700">
+        {invoice.lines.map((l, i) => (
+          <li key={i} className="flex justify-between gap-3">
+            <span>{l.description}</span>
+            <span className="whitespace-nowrap">{formatRand(l.amount)}</span>
+          </li>
+        ))}
+        <li className="flex justify-between gap-3 border-t border-gray-200 pt-1 font-semibold">
+          <span>Total</span>
+          <span>{formatRand(invoice.total)}</span>
+        </li>
+      </ul>
+      <div className="text-sm text-gray-700 bg-gray-50 rounded-md p-3">
+        <p className="font-medium mb-1">How to pay</p>
+        <p className="whitespace-pre-line">
+          {invoice.bankDetails ?? "The school office will send you its payment details."}
+        </p>
+        <p className="mt-2 text-gray-500">
+          Use your student number <strong>{studentNumber}</strong> as the payment reference.
+        </p>
+      </div>
+      <a
+        href={invoice.url}
+        className="rounded-lg ring-1 ring-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-600 text-center hover:bg-indigo-50"
+        download
+      >
+        Download invoice (PDF)
+      </a>
+      <p className="text-xs text-gray-500">
+        {invoice.emailed
+          ? "We've also emailed this invoice to you and your parent or guardian."
+          : "Download the invoice and keep it: we couldn't email it."}
+      </p>
     </div>
   );
 };

@@ -1,39 +1,34 @@
-import type { DeliveryMode, LessonFormat } from "@prisma/client";
+import type { LessonFormat } from "@prisma/client";
 
 // Kept free of server-only imports so client forms can use it too
 
-export const DELIVERY_MODES: DeliveryMode[] = ["PHYSICAL", "ONLINE", "BOTH"];
-
-export const deliveryLabels: Record<DeliveryMode, string> = {
-  PHYSICAL: "In person",
-  ONLINE: "Online",
-  BOTH: "Online & in person",
-};
-
-export const deliveryStyles: Record<DeliveryMode, string> = {
-  PHYSICAL: "bg-amber-100 text-amber-800",
-  ONLINE: "bg-sky-100 text-sky-800",
-  BOTH: "bg-green-100 text-green-800",
-};
-
 export const LESSON_FORMATS: LessonFormat[] = [
-  "ONE_ON_ONE",
-  "GROUP",
-  "HOUSE_CALL",
   "ONLINE",
+  "GROUP",
+  "ONE_ON_ONE",
+  "HOUSE_CALL",
 ];
 
 export const formatLabels: Record<LessonFormat, string> = {
-  ONE_ON_ONE: "One-on-one",
-  GROUP: "Group",
-  HOUSE_CALL: "House call",
   ONLINE: "Online",
+  GROUP: "Physical (group)",
+  ONE_ON_ONE: "One-on-one",
+  HOUSE_CALL: "House call",
 };
 
-// Online lessons need an online subject; the rest happen in person
-export const formatsFor = (delivery: DeliveryMode): LessonFormat[] =>
-  delivery === "ONLINE"
-    ? ["ONLINE"]
-    : delivery === "PHYSICAL"
-    ? ["ONE_ON_ONE", "GROUP", "HOUSE_CALL"]
-    : LESSON_FORMATS;
+export const formatStyles: Record<LessonFormat, string> = {
+  ONLINE: "bg-sky-100 text-sky-800",
+  GROUP: "bg-amber-100 text-amber-800",
+  ONE_ON_ONE: "bg-lamaPurple text-indigo-700",
+  HOUSE_CALL: "bg-green-100 text-green-800",
+};
+
+// Subject.formats is a comma separated list ("ONLINE,GROUP"); always read
+// and written in LESSON_FORMATS order
+export const parseFormats = (formats: string): LessonFormat[] => {
+  const listed = formats.split(",");
+  return LESSON_FORMATS.filter((f) => listed.includes(f));
+};
+
+export const joinFormats = (formats: LessonFormat[]) =>
+  LESSON_FORMATS.filter((f) => formats.includes(f)).join(",");

@@ -15,6 +15,25 @@ export const rateFor = (
   rates.find((r) => r.subjectId === null && r.format === format)?.monthlyAmount ??
   null;
 
+// Sets or (with null) removes one monthly rate. A null subjectId is the
+// school-wide default. findFirst rather than upsert: SQLite treats every
+// empty subjectId as distinct, so the unique key can't match the defaults.
+export const setRate = async (
+  tx: Prisma.TransactionClient,
+  subjectId: number | null,
+  format: LessonFormat,
+  amount: number | null
+) => {
+  const existing = await tx.feeRate.findFirst({ where: { subjectId, format } });
+  if (amount === null) {
+    if (existing) await tx.feeRate.delete({ where: { id: existing.id } });
+  } else if (existing) {
+    await tx.feeRate.update({ where: { id: existing.id }, data: { monthlyAmount: amount } });
+  } else {
+    await tx.feeRate.create({ data: { subjectId, format, monthlyAmount: amount } });
+  }
+};
+
 // ---------- Periods and dates
 
 export const periodOf = (d: Date) =>
@@ -27,6 +46,17 @@ export const periodLabel = (period: string) => {
   );
 };
 
+// Registration invoices sent since subjects could be chosen also bill the
+// first month; older ones are the registration fee only
+export const invoiceTitle = (i: { kind: string; period: string | null }) =>
+  i.kind === "REGISTRATION"
+    ? i.period
+      ? `Registration and ${periodLabel(i.period)}`
+      : "Registration fee"
+    : i.period
+    ? periodLabel(i.period)
+    : "Fees";
+
 // The due day of the period's month, capped for short months
 export const dueDateFor = (period: string, dueDay: number) => {
   const [y, m] = period.split("-").map(Number);
@@ -34,16 +64,22 @@ export const dueDateFor = (period: string, dueDay: number) => {
   return new Date(y, m - 1, Math.min(Math.max(dueDay, 1), lastDay), 23, 59, 59);
 };
 
-// ---------- Invoice numbers (INV-2026-0001), shared sequence per year
+// ---------- Invoice numbers (INV-2026-0001), shared sequence per year.
+// Invoices sent at registration take numbers from the same sequence and
+// keep them when they're approved.
 
 export const invoiceNumbers = async (tx: Prisma.TransactionClient) => {
   const prefix = `INV-${new Date().getFullYear()}-`;
-  const last = await tx.invoice.findFirst({
+  const query = {
     where: { number: { startsWith: prefix } },
-    orderBy: { number: "desc" },
+    orderBy: { number: "desc" as const },
     select: { number: true },
-  });
-  let n = last ? parseInt(last.number.slice(prefix.length)) || 0 : 0;
+  };
+  const last = await tx.invoice.findFirst(query);
+  const lastRegistration = await tx.registrationInvoice.findFirst(query);
+  const used = (row: { number: string } | null) =>
+    row ? parseInt(row.number.slice(prefix.length)) || 0 : 0;
+  let n = Math.max(used(last), used(lastRegistration));
   return () => `${prefix}${String(++n).padStart(4, "0")}`;
 };
 

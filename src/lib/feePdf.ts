@@ -1,11 +1,33 @@
 import "server-only";
 import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from "pdf-lib";
 import { loadLogo } from "./brandAssets";
-import { getAccount, periodLabel } from "./fees";
+import { getAccount, invoiceTitle } from "./fees";
 import { formatRand } from "./money";
 
 type Account = NonNullable<Awaited<ReturnType<typeof getAccount>>>;
 type School = { schoolName: string; bankDetails: string | null };
+// Who an invoice is for. A registration still waiting for approval has no
+// account yet, so this is all an invoice needs rather than a full Account.
+type Billed = {
+  student: {
+    name: string;
+    surname: string;
+    studentNumber: string | null;
+    address: string;
+    parent: { name: string; surname: string; address: string } | null;
+  };
+};
+type InvoiceToPrint = {
+  id: number;
+  number: string;
+  kind: "MONTHLY" | "REGISTRATION";
+  period: string | null;
+  issueDate: Date;
+  dueDate: Date;
+  total: number;
+  lines: { description: string; amount: number }[];
+};
+type Allocation = Account["allocation"] extends Map<number, infer V> ? V : never;
 
 // The built-in PDF fonts only cover Western European characters
 const WIN_ANSI_EXTRAS = "–—‘’“”•…€";
@@ -73,7 +95,7 @@ type W = Awaited<ReturnType<typeof writer>>;
 
 const LOGO_HEIGHT = 64;
 
-const header = async (w: W, school: School, title: string, account: Account) => {
+const header = async (w: W, school: School, title: string, account: Billed) => {
   const logoWidth = await w.logo(LOGO_HEIGHT);
   const nameX = logoWidth ? logoWidth + 14 : 0;
   w.text(school.schoolName, nameX, { size: 18, f: w.bold });
@@ -83,7 +105,9 @@ const header = async (w: W, school: School, title: string, account: Account) => 
   w.gap(logoWidth ? LOGO_HEIGHT - 4 : 28);
 
   const { student } = account;
-  const billTo = student.parent ? `${student.parent.name} ${student.parent.surname}` : `${student.name} ${student.surname}`;
+  const billTo = (
+    student.parent ? `${student.parent.name} ${student.parent.surname}` : `${student.name} ${student.surname}`
+  ).trim();
   w.text("Bill to", 0, { f: w.bold });
   w.text("Learner", w.width / 2, { f: w.bold });
   w.gap(14);
@@ -95,7 +119,7 @@ const header = async (w: W, school: School, title: string, account: Account) => 
   w.gap(30);
 };
 
-const payTo = (w: W, school: School, account: Account) => {
+const payTo = (w: W, school: School, account: Billed) => {
   w.ensure(90);
   w.gap(10);
   w.text("How to pay", 0, { f: w.bold });
@@ -125,9 +149,7 @@ export const statementPdf = async (account: Account, school: School) => {
       order: 0,
       sortKey: i.period ?? "",
       desc:
-        i.kind === "REGISTRATION"
-          ? `Invoice ${i.number} – Registration fee`
-          : `Invoice ${i.number} – ${i.period ? periodLabel(i.period) : "Fees"}`,
+        `Invoice ${i.number} – ${invoiceTitle(i)}`,
       debit: i.total,
       credit: 0,
     })),
@@ -186,8 +208,8 @@ export const statementPdf = async (account: Account, school: School) => {
 };
 
 export const invoicePdf = async (
-  account: Account,
-  invoice: Account["invoices"][number],
+  account: Billed & { allocation: Map<number, Allocation> },
+  invoice: InvoiceToPrint,
   school: School
 ) => {
   const w = await writer();
@@ -197,7 +219,7 @@ export const invoicePdf = async (
   w.text(`Invoice number: ${invoice.number}`, 0, { f: w.bold });
   w.text(`Issued: ${date(invoice.issueDate)}`, w.width / 2);
   w.gap(14);
-  w.text(invoice.period ? `Period: ${periodLabel(invoice.period)}` : "Registration fee", 0);
+  w.text(invoiceTitle(invoice), 0);
   w.text(`Due: ${date(invoice.dueDate)}`, w.width / 2, { f: w.bold });
   w.gap(28);
 
@@ -220,7 +242,7 @@ export const invoicePdf = async (
     ["Amount due", status.outstanding, true],
   ];
   for (const [label, value, strong] of rows) {
-    w.text(label, COLS.credit - 40, { f: strong ? w.bold : w.font });
+    w.text(label, COLS.credit - 70, { f: strong ? w.bold : w.font });
     w.text(formatRand(value), w.width, { f: strong ? w.bold : w.font, right: true });
     w.gap(15);
   }

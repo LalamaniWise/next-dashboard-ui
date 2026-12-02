@@ -197,7 +197,7 @@ export const FeeSettingsForm = ({
         <input id="paymentDueDay" name="paymentDueDay" type="number" min={1} max={28} defaultValue={values.paymentDueDay} className="form-control" />
       </div>
       <div className="flex flex-col gap-1.5 sm:col-span-3">
-        <label htmlFor="bankDetails" className={label}>Banking details (printed on invoices and statements)</label>
+        <label htmlFor="bankDetails" className={label}>Banking details (on invoices and statements, and the invoice emailed when a learner registers)</label>
         <textarea
           id="bankDetails"
           name="bankDetails"

@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import type { DeliveryMode, LessonFormat } from "@prisma/client";
+import type { LessonFormat } from "@prisma/client";
 import { saveFeeRates } from "@/lib/feeActions";
-import { formatLabels, formatsFor, LESSON_FORMATS } from "@/lib/subjectDelivery";
+import { formatLabels, LESSON_FORMATS, parseFormats } from "@/lib/subjectDelivery";
 
-type Row = { subjectId: number | null; name: string; delivery: DeliveryMode | null };
+type Row = { subjectId: number | null; name: string; formats: string | null };
 const key = (subjectId: number | null, format: LessonFormat) => `${subjectId ?? "default"}:${format}`;
 
 // Monthly fee per subject and lesson type. The top row is the default used
@@ -57,7 +57,7 @@ const FeeRatesGrid = ({
           </thead>
           <tbody>
             {rows.map((r) => {
-              const offered = r.delivery ? formatsFor(r.delivery) : LESSON_FORMATS;
+              const offered = r.formats !== null ? parseFormats(r.formats) : LESSON_FORMATS;
               return (
                 <tr key={r.subjectId ?? "default"} className={`border-t border-gray-100 ${r.subjectId === null ? "bg-lamaSkyLight/60" : ""}`}>
                   <td className="py-2 pr-3">

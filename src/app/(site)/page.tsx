@@ -9,7 +9,7 @@ import {
 } from "@/components/site/SiteBlocks";
 import prisma from "@/lib/prisma";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
-import { deliveryLabels } from "@/lib/subjectDelivery";
+import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -42,7 +42,7 @@ const FAQ = [
 const HomePage = async () => {
   const [settings, subjects] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { name: true, delivery: true }, orderBy: { name: "asc" } }),
+    prisma.subject.findMany({ select: { name: true, formats: true }, orderBy: { name: "asc" } }),
   ]);
   const content = siteContent(settings);
 
@@ -99,7 +99,9 @@ const HomePage = async () => {
             {subjects.map((s) => (
               <li key={s.name} className="rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-gray-100">
                 <span className="font-medium">{s.name}</span>
-                <span className="ml-2 text-xs text-gray-500">{deliveryLabels[s.delivery]}</span>
+                <span className="ml-2 text-xs text-gray-500">
+                  {parseFormats(s.formats).map((f) => formatLabels[f]).join(" · ")}
+                </span>
               </li>
             ))}
           </ul>

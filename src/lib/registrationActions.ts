@@ -42,12 +42,28 @@ const recordChildGuess = (keys: string[], message: string) => {
 import { subjectChoicesProblem } from "./subjectChoices";
 import { invoiceNumbers } from "./fees";
 import { getSettings } from "./schoolSettings";
+import {
+  createRegistrationInvoice,
+  emailRegistrationInvoice,
+  moveRegistrationInvoice,
+  registrationInvoiceUrl,
+} from "./registrationInvoice";
 
 type RegistrationState = {
   success: boolean;
   error: boolean;
   message?: string;
   studentNumber?: string;
+  // The invoice sent with a student registration, for the thank-you screen
+  invoice?: {
+    number: string;
+    lines: { description: string; amount: number }[];
+    total: number;
+    dueDate: string;
+    url: string;
+    bankDetails: string | null;
+    emailed: boolean;
+  };
 };
 
 const fail = (message: string): RegistrationState => ({
@@ -162,13 +178,15 @@ export const registerStudent = async (
     if (subjectProblem) return fail(subjectProblem);
 
     const password = await bcrypt.hash(d.password, 10);
+    const { registrationFee, bankDetails } = await getSettings();
 
-    // Two people registering at the same moment can draw the same number;
-    // the unique index rejects one of them, which then tries again
+    // Two people registering at the same moment can draw the same student
+    // or invoice number; the unique index rejects one of them, which then
+    // tries again
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const registration = await prisma.$transaction(async (tx) =>
-          tx.studentRegistration.create({
+        const { registration, invoice } = await prisma.$transaction(async (tx) => {
+          const registration = await tx.studentRegistration.create({
             data: {
               studentNumber: await nextStudentNumber(tx),
               username: d.username,
@@ -200,20 +218,41 @@ export const registerStudent = async (
                 })),
               },
             },
-          })
-        );
+          });
+          const invoice = await createRegistrationInvoice(
+            tx,
+            registration.id,
+            d.subjects,
+            registrationFee
+          );
+          return { registration, invoice };
+        });
         recordAttempt(registerKey, 60);
         revalidatePath("/list/registrations");
         return {
           success: true,
           error: false,
           studentNumber: registration.studentNumber,
+          invoice: invoice
+            ? {
+                number: invoice.number,
+                lines: invoice.lines.map(({ description, amount }) => ({ description, amount })),
+                total: invoice.total,
+                dueDate: invoice.dueDate.toISOString(),
+                url: await registrationInvoiceUrl(invoice.token),
+                bankDetails,
+                emailed: await emailRegistrationInvoice(registration.id),
+              }
+            : undefined,
         };
       } catch (err) {
+        const target = String(
+          err instanceof Prisma.PrismaClientKnownRequestError ? err.meta?.target : ""
+        );
         const numberClash =
           err instanceof Prisma.PrismaClientKnownRequestError &&
           err.code === "P2002" &&
-          String(err.meta?.target).includes("studentNumber");
+          /number/i.test(target);
         if (!numberClash) throw err;
       }
     }
@@ -393,8 +432,11 @@ export const approveRegistration = async (
         data: { status: "APPROVED", studentId: id, reviewedAt: new Date() },
       });
 
-      // The once-off registration fee, due a week from approval
-      if (registrationFee > 0) {
+      // The invoice sent with the registration moves to their account.
+      // Registrations from before that only owe the registration fee, due
+      // a week from approval.
+      const moved = await moveRegistrationInvoice(tx, reg.id, id, adminId);
+      if (!moved && registrationFee > 0) {
         const nextNumber = await invoiceNumbers(tx);
         await tx.invoice.create({
           data: {

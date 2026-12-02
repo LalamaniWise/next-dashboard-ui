@@ -182,8 +182,9 @@ model Subject {
   teachers      Teacher[]             @relation("SubjectToTeacher")
   students      StudentSubject[]
   registrations RegistrationSubject[]
-  // How the school offers it; limits the lesson types students can pick
-  delivery      DeliveryMode          @default(BOTH)
+  // The lesson types the school offers it as, comma separated LessonFormat
+  // values ("ONLINE,GROUP"); students can only pick from these
+  formats       String                @default("ONLINE,GROUP,ONE_ON_ONE,HOUSE_CALL")
   materials     Material[]
   feeRates      FeeRate[]
   playlists     Playlist[]
@@ -400,15 +401,11 @@ model StudentRegistration {
   parent               Parent?               @relation(fields: [parentId], references: [id], onDelete: SetNull)
   student              Student?              @relation(fields: [studentId], references: [id], onDelete: SetNull)
   subjects             RegistrationSubject[]
+  // Sent when the registration is submitted
+  invoice              RegistrationInvoice?
 
   @@index([status])
   @@index([username])
-}
-
-enum DeliveryMode {
-  ONLINE
-  PHYSICAL
-  BOTH
 }
 
 enum LessonFormat {
@@ -551,7 +548,8 @@ model Invoice {
   number      String        @unique
   studentId   String
   kind        InvoiceKind
-  // "2026-11" for monthly invoices
+  // "2026-11": the month billed (monthly invoices, and the first month on
+  // an invoice sent at registration)
   period      String?
   issueDate   DateTime      @default(now())
   dueDate     DateTime
@@ -562,6 +560,34 @@ model Invoice {
 
   @@unique([studentId, kind, period])
   @@index([studentId])
+}
+
+// The invoice a learner gets as soon as they submit their registration,
+// before they have an account. On approval it's copied to Invoice with the
+// same number.
+model RegistrationInvoice {
+  id             Int                       @id @default(autoincrement())
+  registrationId String                    @unique
+  number         String                    @unique
+  // Unguessable key for the PDF link, since the learner can't sign in yet
+  token          String                    @unique
+  // The first month billed, "2026-11"
+  period         String
+  issueDate      DateTime                  @default(now())
+  dueDate        DateTime
+  total          Int
+  lines          RegistrationInvoiceLine[]
+  registration   StudentRegistration       @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+}
+
+model RegistrationInvoiceLine {
+  id          Int                 @id @default(autoincrement())
+  invoiceId   Int
+  description String
+  amount      Int
+  invoice     RegistrationInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
 }
 
 // Discounts are lines with a negative amount

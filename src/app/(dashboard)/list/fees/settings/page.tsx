@@ -13,7 +13,7 @@ const FeeSettingsPage = async () => {
 
   const [settings, subjects, rates] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { id: true, name: true, delivery: true }, orderBy: { name: "asc" } }),
+    prisma.subject.findMany({ select: { id: true, name: true, formats: true }, orderBy: { name: "asc" } }),
     prisma.feeRate.findMany(),
   ]);
 
@@ -21,8 +21,8 @@ const FeeSettingsPage = async () => {
     rates.map((r) => [`${r.subjectId ?? "default"}:${r.format}`, centsToInput(r.monthlyAmount)])
   );
   const rows = [
-    { subjectId: null, name: "Default (all subjects)", delivery: null },
-    ...subjects.map((s) => ({ subjectId: s.id, name: s.name, delivery: s.delivery })),
+    { subjectId: null, name: "Default (all subjects)", formats: null },
+    ...subjects.map((s) => ({ subjectId: s.id, name: s.name, formats: s.formats })),
   ];
 
   return (
@@ -33,7 +33,7 @@ const FeeSettingsPage = async () => {
       <div className="card p-6">
         <h1 className="text-lg font-semibold">Monthly fees</h1>
         <p className="text-sm text-gray-500 mb-4">
-          What a learner pays per month for each subject, depending on how it&apos;s taught.
+          What a learner pays per month for each subject, depending on how it&apos;s taught. You can also set these when adding or editing a subject. New registrations are invoiced the registration fee plus their first month.
         </p>
         <FeeRatesGrid rows={rows} initial={initial} />
       </div>

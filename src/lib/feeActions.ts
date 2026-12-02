@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "./auth";
-import { dueDateFor, invoiceNumbers, periodLabel, rateFor } from "./fees";
+import { dueDateFor, invoiceNumbers, periodLabel, rateFor, setRate } from "./fees";
 import {
   feeRatesSchema,
   FeeRatesSchema,
@@ -56,8 +56,9 @@ export const generateMonthlyInvoices = async (
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
+    // An invoice sent at registration already covers its first month
     prisma.invoice.findMany({
-      where: { kind: "MONTHLY", period },
+      where: { kind: { in: ["MONTHLY", "REGISTRATION"] }, period },
       select: { studentId: true },
     }),
     prisma.student.count({ where: { subjects: { none: {} } } }),
@@ -227,21 +228,7 @@ export const saveFeeRates = async (_state: State, data: FeeRatesSchema): Promise
 
   await prisma.$transaction(async (tx) => {
     for (const r of parsed.data.rates) {
-      // findFirst rather than upsert: SQLite treats every empty subjectId
-      // (the defaults) as distinct, so the unique key can't match it
-      const existing = await tx.feeRate.findFirst({
-        where: { subjectId: r.subjectId, format: r.format },
-      });
-      const amount = r.amount ? parseRandToCents(r.amount) : null;
-      if (amount === null) {
-        if (existing) await tx.feeRate.delete({ where: { id: existing.id } });
-      } else if (existing) {
-        await tx.feeRate.update({ where: { id: existing.id }, data: { monthlyAmount: amount } });
-      } else {
-        await tx.feeRate.create({
-          data: { subjectId: r.subjectId, format: r.format, monthlyAmount: amount },
-        });
-      }
+      await setRate(tx, r.subjectId, r.format, r.amount ? parseRandToCents(r.amount) : null);
     }
   });
   refresh();

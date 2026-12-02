@@ -6,9 +6,21 @@ export const subjectSchema = z.object({
   id: z.coerce.number().optional(),
   name: z.string().trim().min(1, { message: "Subject name is required!" }),
   teachers: z.array(z.string()), //teacher ids
-  delivery: z.enum(["PHYSICAL", "ONLINE", "BOTH"], {
-    message: "Choose how the subject is offered!",
-  }),
+  formats: z
+    .array(z.enum(["ONLINE", "GROUP", "ONE_ON_ONE", "HOUSE_CALL"]))
+    .min(1, { message: "Tick at least one way the subject is offered!" }),
+  // Monthly fee per lesson type; "" uses the school-wide default
+  prices: z
+    .record(
+      z.string(),
+      z
+        .string()
+        .trim()
+        .refine((v) => v === "" || parseRandToCents(v) !== null, {
+          message: "Enter an amount like 450 or 1 250.50",
+        })
+    )
+    .optional(),
 });
 
 export type SubjectSchema = z.input<typeof subjectSchema>;

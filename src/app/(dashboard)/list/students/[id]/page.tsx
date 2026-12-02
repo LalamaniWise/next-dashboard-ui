@@ -249,7 +249,7 @@ const SingleStudentPage = async ({
                 <StudentSubjectsEditor
                   studentId={student.id}
                   subjects={await prisma.subject.findMany({
-                    select: { id: true, name: true, delivery: true },
+                    select: { id: true, name: true, formats: true },
                     orderBy: { name: "asc" },
                   })}
                   current={student.subjects.map((s) => ({ subjectId: s.subjectId, format: s.format }))}

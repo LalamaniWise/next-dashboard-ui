@@ -7,6 +7,7 @@ import {
 } from "@/lib/registrationStatus";
 import { getSettings } from "@/lib/schoolSettings";
 import { formatLabels } from "@/lib/subjectDelivery";
+import { formatRand } from "@/lib/money";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -42,6 +43,7 @@ const RegistrationPage = async ({ params }: { params: Promise<{ id: string }> })
         orderBy: { subject: { name: "asc" } },
       },
       student: { select: { id: true, class: { select: { name: true } } } },
+      invoice: { include: { lines: { orderBy: { id: "asc" } } } },
     },
   });
   if (!reg) return notFound();
@@ -130,6 +132,41 @@ const RegistrationPage = async ({ params }: { params: Promise<{ id: string }> })
               }
             />
           </Card>
+
+          {reg.invoice && (
+            <section className="card p-5 flex flex-col gap-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-base font-semibold">Invoice {reg.invoice.number}</h2>
+                <a
+                  href={`/api/invoices/${reg.invoice.token}`}
+                  className="text-sm text-indigo-600 hover:underline"
+                >
+                  Download PDF
+                </a>
+              </div>
+              <p className="text-sm text-gray-600">
+                Sent on {formatDate(reg.invoice.issueDate)}, due{" "}
+                {formatDate(reg.invoice.dueDate)}.{" "}
+                {reg.status === "PENDING"
+                  ? "Approving the registration moves it to the student's fee account."
+                  : reg.status === "APPROVED"
+                  ? "It's on the student's fee account."
+                  : "The registration was rejected, so it isn't owed."}
+              </p>
+              <ul className="flex flex-col gap-1 text-sm text-gray-700">
+                {reg.invoice.lines.map((l) => (
+                  <li key={l.id} className="flex justify-between gap-3">
+                    <span>{l.description}</span>
+                    <span>{formatRand(l.amount)}</span>
+                  </li>
+                ))}
+                <li className="flex justify-between gap-3 border-t border-gray-100 pt-1 font-semibold">
+                  <span>Total</span>
+                  <span>{formatRand(reg.invoice.total)}</span>
+                </li>
+              </ul>
+            </section>
+          )}
 
           <section className="card p-5 flex flex-col gap-3">
             <h2 className="text-base font-semibold">Enrolment agreement</h2>

@@ -42,6 +42,9 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { nextStudentNumber } from "./studentNumber";
 import { deleteRemoteMeeting } from "./meetings";
+import { setRate } from "./fees";
+import { parseRandToCents } from "./money";
+import { joinFormats, LESSON_FORMATS } from "./subjectDelivery";
 
 type CurrentState = { success: boolean; error: boolean; message?: string };
 
@@ -92,6 +95,19 @@ const syncLogin = async (
   }
 };
 
+// A subject's own monthly fee for each lesson type it's offered as. Empty
+// prices, and types no longer offered, fall back to the school default.
+const saveSubjectPrices = async (
+  tx: Prisma.TransactionClient,
+  subjectId: number,
+  { formats, prices }: { formats: string[]; prices?: Record<string, string> }
+) => {
+  for (const f of LESSON_FORMATS) {
+    const price = formats.includes(f) ? prices?.[f]?.trim() : "";
+    await setRate(tx, subjectId, f, price ? parseRandToCents(price) : null);
+  }
+};
+
 export const createSubject = async (
   currentState: CurrentState,
   data: SubjectSchema
@@ -100,14 +116,17 @@ export const createSubject = async (
     if (!(await isAdmin())) return NOT_ALLOWED;
     const parsedData = subjectSchema.parse(data);
 
-    await prisma.subject.create({
-      data: {
-        name: parsedData.name,
-        delivery: parsedData.delivery,
-        teachers: {
-          connect: parsedData.teachers.map((teacherId) => ({ id: teacherId })),
+    await prisma.$transaction(async (tx) => {
+      const subject = await tx.subject.create({
+        data: {
+          name: parsedData.name,
+          formats: joinFormats(parsedData.formats),
+          teachers: {
+            connect: parsedData.teachers.map((teacherId) => ({ id: teacherId })),
+          },
         },
-      },
+      });
+      await saveSubjectPrices(tx, subject.id, parsedData);
     });
 
     // revalidatePath("/list/subjects");
@@ -134,17 +153,19 @@ export const updateSubject = async (
       return { success: false, error: true };
     }
 
-    await prisma.subject.update({
-      where: {
-        id: parsedData.id,
-      },
-      data: {
-        name: parsedData.name,
-        delivery: parsedData.delivery,
-        teachers: {
-          set: parsedData.teachers.map((teacherId) => ({ id: teacherId })),
+    const id = parsedData.id;
+    await prisma.$transaction(async (tx) => {
+      await tx.subject.update({
+        where: { id },
+        data: {
+          name: parsedData.name,
+          formats: joinFormats(parsedData.formats),
+          teachers: {
+            set: parsedData.teachers.map((teacherId) => ({ id: teacherId })),
+          },
         },
-      },
+      });
+      await saveSubjectPrices(tx, id, parsedData);
     });
 
     // revalidatePath("/list/subjects");
