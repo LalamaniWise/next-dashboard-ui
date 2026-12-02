@@ -472,7 +472,9 @@ def render(lesson_path, out_path, tts_backend="espeak", quality="m",
 
     if tts_backend != "recorded":
         brand = BRAND[lesson["language"]]
-        lesson = {**lesson, "scenes": [brand["intro"], *lesson["scenes"], brand["outro"]]}
+        # A lesson may replace the closing lines and narration with its own
+        outro = {**brand["outro"], **lesson.get("outro", {})}
+        lesson = {**lesson, "scenes": [brand["intro"], *lesson["scenes"], outro]}
 
     work = tempfile.mkdtemp(prefix="lesson_")
     audio = []

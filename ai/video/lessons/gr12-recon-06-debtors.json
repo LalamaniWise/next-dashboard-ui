@@ -1,0 +1,141 @@
+{
+  "title": "Debtors Reconciliation",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "Debtors control, the debtors list, age analysis and credit control",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Debtors Reconciliation",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 6",
+      "narration": "Welcome to part six, the final part of our reconciliations series. Debtors are customers who buy from the business on credit and owe it money. Today we reconcile the Debtors control account with the debtors list, we read a debtors age analysis, and we look at internal control over debtors."
+    },
+    {
+      "type": "bullets",
+      "heading": "Debtors control and the debtors list",
+      "bullets": [
+        "Debtors control (General Ledger): posted from journal TOTALS",
+        "Debtors Ledger: one account per debtor, posted from each ENTRY",
+        "Debtors list: the total of all the Debtors Ledger balances",
+        "Debtors control must equal the debtors list"
+      ],
+      "narration": "This works exactly like creditors in part five. The Debtors control account in the General Ledger shows the total all debtors owe the business. It is posted from the totals of the journals: the Debtors Journal, the Debtors Allowances Journal, the Cash Receipts Journal and the General Journal. The Debtors Ledger has a separate account for each debtor, posted from each individual entry. The debtors list adds up all these balances, and it must equal the Debtors control account."
+    },
+    {
+      "type": "bullets",
+      "heading": "What increases and decreases a debtor?",
+      "bullets": [
+        "Increase (debit): credit sales, interest on overdue accounts, R/D cheques",
+        "Decrease (credit): receipts, allowances (returns), discount allowed",
+        "Decrease (credit): bad debts written off",
+        "Debtors are assets, so a normal balance is a debit"
+      ],
+      "narration": "Before we find errors, remember what changes a debtor's balance. Debtors are assets, so they increase on the debit side. Credit sales, interest charged on overdue accounts, and dishonoured cheques all increase what a debtor owes. Debtors decrease on the credit side: when they pay us, when we give an allowance for returned goods, when we allow discount, and when we write off a bad debt."
+    },
+    {
+      "type": "bullets",
+      "heading": "Example: Nala Fashions, 31 August",
+      "bullets": [
+        "Debtors control: R27 640. Debtors list: R30 310",
+        "1) Invoice of R1 350 to T. Dube posted to Dube's account as R1 530",
+        "2) Debtors Allowances Journal total overcast by R400",
+        "3) Receipt of R2 000 from P. Zulu not posted to Zulu's account",
+        "4) Dishonoured cheque of R760 from K. Sithole not recorded",
+        "5) Interest of R90 posted to M. Venter's account but not journalised"
+      ],
+      "narration": "Here is the example. Nala Fashions' Debtors control account shows twenty seven thousand six hundred and forty rand, but the debtors list adds up to thirty thousand three hundred and ten rand. Five errors were found. One: a sales invoice of one thousand three hundred and fifty rand to T Dube was correct in the Debtors Journal, but posted to Dube's account as one thousand five hundred and thirty. Two: the Debtors Allowances Journal total was overcast by four hundred rand, which means it was added up four hundred rand too high. Three: a receipt of two thousand rand from P Zulu was correctly in the C R J, but not posted to Zulu's account. Four: a cheque of seven hundred and sixty rand from K Sithole was dishonoured, and this was not recorded at all. Five: interest of ninety rand was posted to M Venter's account, but never recorded in the General Journal."
+    },
+    {
+      "type": "bullets",
+      "heading": "Sort the errors",
+      "bullets": [
+        "Control only: 2) allowances total, 5) interest not journalised",
+        "List only: 1) Dube's posting, 3) Zulu's receipt",
+        "Both: 4) dishonoured cheque never recorded",
+        "Then decide: add or subtract?"
+      ],
+      "narration": "Sort them using the key question from part five: does it affect a total or an individual account? Error two is a journal total, so it affects only the control account. Error five: Venter's account is already correct, but the General Journal and so the control account are missing the interest, so it affects only the control account. Errors one and three were posting mistakes to individual accounts, so they affect only the list. Error four was never recorded anywhere, so it affects both. Now for each one, decide whether to add or subtract."
+    },
+    {
+      "type": "steps",
+      "heading": "Correct the Debtors control account",
+      "lines": [
+        "\\text{Balance: } 27\\,640",
+        "+\\ 400 \\ \\text{(2: allowances overcast)}",
+        "+\\ 760 \\ \\text{(4: dishonoured cheque)}",
+        "+\\ 90 \\ \\text{(5: interest)}",
+        "= 28\\,890"
+      ],
+      "narration": "Start with the control account at twenty seven thousand six hundred and forty. The allowances total was four hundred too high, so the control account was credited four hundred too much: add four hundred back. The dishonoured cheque means Sithole owes us again: add seven hundred and sixty. The interest increases what Venter owes: add ninety. The correct Debtors control balance is twenty eight thousand eight hundred and ninety rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Correct the debtors list",
+      "lines": [
+        "\\text{Balance: } 30\\,310",
+        "-\\ 180 \\ \\text{(1: 1 530 - 1 350, Dube)}",
+        "-\\ 2\\,000 \\ \\text{(3: Zulu's receipt)}",
+        "+\\ 760 \\ \\text{(4: dishonoured cheque, Sithole)}",
+        "= 28\\,890 \\ \\text{(agrees with control)}"
+      ],
+      "narration": "Now the debtors list, starting at thirty thousand three hundred and ten. Dube's account was debited with one thousand five hundred and thirty instead of one thousand three hundred and fifty, which is one hundred and eighty too much: subtract one hundred and eighty. Zulu paid two thousand, but this was never taken off Zulu's account: subtract two thousand. And Sithole owes seven hundred and sixty again: add it. The list is now twenty eight thousand eight hundred and ninety rand, which agrees with the control account. Notice that the interest is not adjusted on the list, because Venter's account already included it."
+    },
+    {
+      "type": "bullets",
+      "heading": "The debtors age analysis",
+      "bullets": [
+        "Shows how long each debtor's balance has been owing",
+        "Columns: current, 30 days, 60 days, 90 days and more",
+        "Credit terms of 30 days: anything older is overdue",
+        "Overdue amounts: stop credit, charge interest, hand over"
+      ],
+      "narration": "Exams also show you a debtors age analysis. It lists every debtor, and splits each balance by how long it has been owing: current, thirty days, sixty days, and ninety days or more. If the business gives thirty days to pay, anything older than thirty days is overdue. When you comment on an age analysis, name the debtors with old amounts, and say what the business should do: stop selling to them on credit, charge interest on overdue amounts, contact them, and if necessary hand the account over for collection or write it off as a bad debt."
+    },
+    {
+      "type": "bullets",
+      "heading": "Internal control over debtors",
+      "bullets": [
+        "Check a customer's credit record before giving credit",
+        "Set a credit limit for every debtor",
+        "Send monthly statements; reconcile control and list every month",
+        "Watch the debtors collection period against the credit terms"
+      ],
+      "narration": "To control debtors, the business should check a customer's credit record before giving credit, and set a credit limit for each debtor. It should send statements every month, and reconcile the Debtors control account with the debtors list every month, so errors and fraud are found quickly. In financial analysis, compare the debtors collection period with the credit terms. If the business allows thirty days, but debtors take fifty days to pay, credit control is weak."
+    },
+    {
+      "type": "bullets",
+      "heading": "Series summary",
+      "bullets": [
+        "Bank: update the journals, then list outstanding items",
+        "Creditors: correct our ledger, then explain the statement",
+        "Control vs. list: totals affect control, postings affect the list",
+        "Always ask: whose error is it, and does it increase or decrease?"
+      ],
+      "narration": "Let us summarise the whole series. For a bank reconciliation, first update the journals with items from the bank statement, then list the outstanding deposits, outstanding cheques and bank errors on the reconciliation statement. For creditors, correct our own ledger, then explain the rest of the creditor's statement. For control accounts and lists, remember that journal totals affect the control account and individual postings affect the list. And in every reconciliation, ask two questions: whose error is it, and does it increase or decrease the balance? If you master these, reconciliation questions become easy marks."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this series",
+      "Ask your questions in the comments"
+    ],
+    "narration": "Thank you for watching this reconciliation series to the end. Well done! Please like and share these lessons with every Grade 12 Accounting learner you know. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more lessons to help you pass your exams. If you have a question about any reconciliation, write it in the comments and I will help you. Good luck, and see you in the next series!"
+  },
+  "activity": {
+    "title": "Debtors Reconciliation",
+    "instructions": "Show all your working.",
+    "questions": [
+      {"text": "Debtors control shows R18 200 and the debtors list R17 820. Errors: (a) a credit sale of R640 to A. Ndlovu was posted to the credit of Ndlovu's account instead of the debit; (b) the Debtors Journal total was undercast by R900; (c) a receipt of R1 500 from B. Smith was posted to the account of B. Smit. Calculate the correct Debtors control balance.", "marks": 2, "answer": ["18 200 + 900 = R19 100"]},
+      {"text": "Use the information in Question 1 to calculate the correct debtors list total.", "marks": 3, "answer": ["(a) Ndlovu: + 640 + 640 = + 1 280 (remove the credit and record the debit)", "(c) No effect on the total: Smit + 1 500 and Smith - 1 500", "17 820 + 1 280 = R19 100", "This agrees with the corrected Debtors control balance"]},
+      {"text": "A debtor's cheque of R450 was dishonoured and not recorded. Which total is affected: Debtors control, the debtors list, or both? Must it be added or subtracted?", "marks": 2, "answer": ["Both", "Added: the debtor owes the money again"]},
+      {"text": "The Debtors Allowances Journal was overcast by R250. Explain the effect on Debtors control and on the debtors list.", "marks": 2, "answer": ["Debtors control was credited R250 too much: add R250 to Debtors control", "No effect on the debtors list, because each debtor's account was posted from the individual entries"]},
+      {"text": "Name THREE things that decrease a debtor's balance.", "marks": 3, "answer": ["Receipts (payments by the debtor)", "Allowances for returns / discount allowed", "Bad debts written off"]},
+      {"text": "The business allows 30 days' credit, but its debtors collection period is 52 days. Comment and give TWO ways to improve credit control.", "marks": 3, "answer": ["Debtors take much longer than the 30 days allowed: credit control is weak", "Check credit records and set credit limits before giving credit", "Charge interest on overdue accounts / send statements and follow up debtors in the age analysis"]}
+    ]
+  }
+}

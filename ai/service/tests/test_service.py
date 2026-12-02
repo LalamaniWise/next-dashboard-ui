@@ -426,6 +426,24 @@ def test_ordinary_maths_commands_are_allowed():
     assert lesson_schema.clean_maths(r"\left(\frac{1}{2}\right)^{2} \leq \delta")
 
 
+def test_a_lesson_may_have_its_own_outro():
+    title = {"type": "title", "heading": "H", "narration": "N"}
+    outro = {"lines": ["Follow me on TikTok"], "narration": "Follow me."}
+    assert lesson_schema.validate_lesson({**lesson_with(title), "outro": outro})
+
+
+@pytest.mark.parametrize("outro", [
+    {"lines": [], "narration": "N"},
+    {"lines": ["L"]},
+    {"lines": ["L"], "narration": "N", "type": "graph"},
+    "Follow me",
+])
+def test_bad_outros_are_rejected(outro):
+    title = {"type": "title", "heading": "H", "narration": "N"}
+    with pytest.raises(lesson_schema.LessonError, match="outro"):
+        lesson_schema.validate_lesson({**lesson_with(title), "outro": outro})
+
+
 ACTIVITY = {"title": "50% & more_", "instructions": "Show all working.", "questions": [
     {"text": "Simplify $2^3 \\times 2^2$.", "marks": 2, "answer": ["$2^{3+2}$", "$= 2^5$"]},
     {"text": "Calculate $3^2$.", "marks": 1, "answer": ["$9$"]},
