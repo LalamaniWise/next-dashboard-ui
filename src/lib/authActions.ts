@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAccountEmail } from "./accountEmail";
-import { auth, createSession, deleteSession } from "./auth";
+import { auth, createSession, deleteSession, sessionRemembered } from "./auth";
 import { emailConfigured } from "./email";
 import {
   checkEmailCode,
@@ -27,6 +27,9 @@ import {
 const ACCOUNT_LIMIT = 5;
 const IP_LIMIT = 20;
 const WINDOW_MINUTES = 15;
+
+// Carries the "remember me" choice across the emailed sign-in code step
+const REMEMBER_COOKIE = "signin_remember";
 
 export type AuthFormState = { error?: string; success?: boolean };
 
@@ -51,6 +54,7 @@ export const signIn = async (
 ): Promise<AuthFormState> => {
   const username = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const remember = formData.get("remember") === "on";
   if (!username || !password) {
     return { error: "Enter your username and password." };
   }
@@ -86,22 +90,28 @@ export const signIn = async (
       console.log(err);
       return { error: "The sign-in code couldn't be emailed. Please try again in a moment." };
     }
-    (await cookies()).set(CODE_COOKIE, codeId, {
+    const cookieOptions = {
       httpOnly: true,
       secure: (await headers()).get("x-forwarded-proto") === "https",
-      sameSite: "lax",
+      sameSite: "lax" as const,
       path: "/",
       maxAge: CODE_MINUTES * 60 * 4,
-    });
+    };
+    const jar = await cookies();
+    jar.set(CODE_COOKIE, codeId, cookieOptions);
+    jar.set(REMEMBER_COOKIE, remember ? "1" : "0", cookieOptions);
     redirect("/sign-in/verify");
   }
 
-  await finishSignIn(user);
+  await finishSignIn(user, remember);
   return {};
 };
 
-const finishSignIn = async (user: { id: string; role: string; mustChangePassword: boolean }) => {
-  await createSession(user.id, user.role, user.mustChangePassword);
+const finishSignIn = async (
+  user: { id: string; role: string; mustChangePassword: boolean },
+  remember: boolean
+) => {
+  await createSession(user.id, user.role, user.mustChangePassword, remember);
   redirect(user.mustChangePassword ? "/profile" : `/${user.role}`);
 };
 
@@ -123,10 +133,13 @@ export const verifySignInCode = async (
   }
 
   await prisma.emailCode.delete({ where: { id: row.id } });
-  (await cookies()).delete(CODE_COOKIE);
+  const jar = await cookies();
+  const remember = jar.get(REMEMBER_COOKIE)?.value === "1";
+  jar.delete(CODE_COOKIE);
+  jar.delete(REMEMBER_COOKIE);
   const user = await prisma.user.findUnique({ where: { id: row.userId } });
   if (!user) return { error: "This account no longer exists." };
-  await finishSignIn(user);
+  await finishSignIn(user, remember);
   return {};
 };
 
@@ -187,7 +200,7 @@ export const changePassword = async (
       passwordChangedAt: new Date(),
     },
   });
-  await createSession(userId, role);
+  await createSession(userId, role, false, await sessionRemembered());
 
   if (user.mustChangePassword) redirect(`/${role}`);
   return { success: true };

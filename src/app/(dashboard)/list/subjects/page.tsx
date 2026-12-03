@@ -7,12 +7,14 @@ import Table from "@/components/Table";
 import TableSearch from "@/components/TableSearch";
 import prisma from "@/lib/prisma";
 import { ITEM_PER_PAGE } from "@/lib/settings";
-import { DeliveryMode, Prisma, Subject, Teacher } from "@prisma/client";
-import { DELIVERY_MODES, deliveryLabels, deliveryStyles } from "@/lib/subjectDelivery";
+import { FeeRate, LessonFormat, Prisma, Subject, Teacher } from "@prisma/client";
+import { formatLabels, formatSessions, formatStyles, LESSON_FORMATS, parseFormats } from "@/lib/subjectDelivery";
+import { extraSessionRateFor, rateFor } from "@/lib/fees";
+import { formatRand } from "@/lib/money";
 import Image from "next/image";
 import { auth } from "@/lib/auth";
 
-type SubjectList = Subject & { teachers: Teacher[] };
+type SubjectList = Subject & { teachers: Teacher[]; feeRates: FeeRate[] };
 
 const SORTS: SortMap<Prisma.SubjectOrderByWithRelationInput> = {
   "name-asc": { label: "Name (A–Z)", orderBy: { name: "asc" } },
@@ -33,7 +35,7 @@ const SubjectListPage = async ({
     },
     {
       header: "Offered",
-      accessor: "delivery",
+      accessor: "formats",
     },
     {
       header: "Teachers",
@@ -53,11 +55,24 @@ const SubjectListPage = async ({
     >
       <td className="flex items-center gap-4 p-4">{item.name}</td>
       <td>
-        <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${deliveryStyles[item.delivery]}`}
-        >
-          {deliveryLabels[item.delivery]}
-        </span>
+        <div className="flex flex-wrap gap-1 py-2">
+          {parseFormats(item.formats).map((f) => {
+            const rates = [...item.feeRates, ...defaultRates];
+            const amount = rateFor(rates, item.id, f);
+            const extra = extraSessionRateFor(rates, item.id, f);
+            return (
+              <span
+                key={f}
+                title={formatSessions[f] ?? undefined}
+                className={`rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${formatStyles[f]}`}
+              >
+                {formatLabels[f]}
+                {amount !== null && ` · ${formatRand(amount)}/month`}
+                {extra !== null && ` · +${formatRand(extra)} per extra session`}
+              </span>
+            );
+          })}
+        </div>
       </td>
       <td className="hidden md:table-cell">
         {item.teachers.map((teacher) => teacher.name).join(",")}
@@ -90,9 +105,9 @@ const SubjectListPage = async ({
           case "search":
             query.name = { contains: value };
             break;
-          case "delivery":
-            if (DELIVERY_MODES.includes(value as DeliveryMode)) {
-              query.delivery = value as DeliveryMode;
+          case "format":
+            if (LESSON_FORMATS.includes(value as LessonFormat)) {
+              query.formats = { contains: value };
             }
             break;
           default:
@@ -102,17 +117,19 @@ const SubjectListPage = async ({
     }
   }
 
-  const [data, count] = await prisma.$transaction([
+  const [data, count, defaultRates] = await prisma.$transaction([
     prisma.subject.findMany({
       where: query,
       orderBy: resolveOrderBy(SORTS, queryParams.sort) ?? { name: "asc" },
       include: {
         teachers: true,
+        feeRates: true,
       },
       take: ITEM_PER_PAGE,
       skip: ITEM_PER_PAGE * (p - 1),
     }),
     prisma.subject.count({ where: query }),
+    prisma.feeRate.findMany({ where: { subjectId: null } }),
   ]);
 
   return (
@@ -126,9 +143,9 @@ const SubjectListPage = async ({
             <ListControls
               filters={[
                 {
-                  key: "delivery",
-                  label: "Offered",
-                  options: DELIVERY_MODES.map((m) => ({ value: m, label: deliveryLabels[m] })),
+                  key: "format",
+                  label: "Offered as",
+                  options: LESSON_FORMATS.map((f) => ({ value: f, label: formatLabels[f] })),
                 },
               ]}
               sorts={sortOptions(SORTS)}

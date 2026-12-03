@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { completeSetup } from "@/lib/setupActions";
+import PasswordInput from "@/components/PasswordInput";
 
 const label = "text-xs font-medium text-gray-600";
 
@@ -29,11 +30,11 @@ const SetupForm = () => {
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="s-pass" className={label}>Password</label>
-        <input id="s-pass" name="password" type="password" required minLength={8} autoComplete="new-password" className="form-control" />
+        <PasswordInput id="s-pass" name="password" required minLength={8} autoComplete="new-password" className="form-control" />
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="s-pass2" className={label}>Confirm password</label>
-        <input id="s-pass2" name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" className="form-control" />
+        <PasswordInput id="s-pass2" name="confirmPassword" required minLength={8} autoComplete="new-password" className="form-control" />
       </div>
       {state.error && <p role="alert" className="sm:col-span-2 text-sm text-red-500">{state.error}</p>}
       <button className="btn-primary sm:col-span-2" disabled={pending}>

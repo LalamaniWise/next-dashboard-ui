@@ -9,6 +9,7 @@ import {
   startEmailCode,
   type EmailCodeState,
 } from "@/lib/twoFactorActions";
+import PasswordInput from "@/components/PasswordInput";
 
 type Flow = "EMAIL" | "ENABLE" | "DISABLE" | null;
 
@@ -59,7 +60,7 @@ const ConfirmEmailFlow = ({
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="tf-password" className={label}>Your password</label>
-          <input id="tf-password" name="password" type="password" required autoComplete="current-password" className="form-control" />
+          <PasswordInput id="tf-password" name="password" required autoComplete="current-password" />
         </div>
         {problem && <p className="text-sm text-red-500">{problem}</p>}
         <div className="flex items-center gap-4">
@@ -121,7 +122,7 @@ const DisableFlow = ({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
     <form action={action} className="flex flex-col gap-3 max-w-sm">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="tf-off-password" className={label}>Your password</label>
-        <input id="tf-off-password" name="password" type="password" required autoComplete="current-password" className="form-control" />
+        <PasswordInput id="tf-off-password" name="password" required autoComplete="current-password" />
       </div>
       {state.error && <p className="text-sm text-red-500">{state.error}</p>}
       <div className="flex items-center gap-4">

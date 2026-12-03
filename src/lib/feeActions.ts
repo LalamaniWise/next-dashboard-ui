@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "./auth";
-import { dueDateFor, invoiceNumbers, periodLabel, rateFor } from "./fees";
+import { dueDateFor, invoiceNumbers, periodLabel, setRate, subjectInvoiceLines } from "./fees";
 import {
   feeRatesSchema,
   FeeRatesSchema,
@@ -50,32 +50,47 @@ export const generateMonthlyInvoices = async (
         parentId: true,
         createdAt: true,
         subjects: {
-          select: { subjectId: true, format: true, subject: { select: { name: true } } },
+          select: {
+            subjectId: true,
+            format: true,
+            extraSessions: true,
+            subject: { select: { name: true } },
+          },
           orderBy: { subject: { name: "asc" } },
         },
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
+    // An invoice sent at registration already covers its first month
     prisma.invoice.findMany({
-      where: { kind: "MONTHLY", period },
+      where: { kind: { in: ["MONTHLY", "REGISTRATION"] }, period },
       select: { studentId: true },
     }),
     prisma.student.count({ where: { subjects: { none: {} } } }),
   ]);
 
-  // Every subject/lesson type being billed needs a price first
+  const label = periodLabel(period);
+  const linesFor = (s: (typeof learners)[number]["subjects"][number]) =>
+    subjectInvoiceLines(rates, { ...s, name: s.subject.name }, label);
+
+  // Every subject/lesson type being billed, and any extra sessions, needs a
+  // price first
   const missing = new Set<string>();
   for (const l of learners) {
     for (const s of l.subjects) {
-      if (rateFor(rates, s.subjectId, s.format) === null) {
-        missing.add(`${s.subject.name} (${formatLabels[s.format].toLowerCase()})`);
+      if (!linesFor(s)) {
+        missing.add(
+          `${s.subject.name} (${formatLabels[s.format].toLowerCase()}${
+            s.extraSessions > 0 ? ", extra sessions" : ""
+          })`
+        );
       }
     }
   }
   if (missing.size > 0) {
     const list = [...missing];
     return fail(
-      `Set a monthly fee first for: ${list.slice(0, 6).join(", ")}${
+      `Set a fee first for: ${list.slice(0, 6).join(", ")}${
         list.length > 6 ? ` and ${list.length - 6} more` : ""
       }.`
     );
@@ -94,7 +109,6 @@ export const generateMonthlyInvoices = async (
 
   const billed = new Set(alreadyBilled.map((i) => i.studentId));
   const toBill = learners.filter((l) => !billed.has(l.id));
-  const label = periodLabel(period);
   // Invoicing after the month's due day (or for a past month) still gives
   // parents a week, rather than making the invoice overdue at once
   const weekFromNow = new Date();
@@ -108,10 +122,7 @@ export const generateMonthlyInvoices = async (
     async (tx) => {
       const nextNumber = await invoiceNumbers(tx);
       for (const l of toBill) {
-        const lines = l.subjects.map((s) => ({
-          description: `${s.subject.name} – ${formatLabels[s.format]} (${label})`,
-          amount: rateFor(rates, s.subjectId, s.format)!,
-        }));
+        const lines = l.subjects.flatMap((s) => linesFor(s)!);
         const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);
         if (pct > 0 && (siblingRank.get(l.id) ?? 0) > 0 && subtotal > 0) {
           lines.push({
@@ -227,21 +238,13 @@ export const saveFeeRates = async (_state: State, data: FeeRatesSchema): Promise
 
   await prisma.$transaction(async (tx) => {
     for (const r of parsed.data.rates) {
-      // findFirst rather than upsert: SQLite treats every empty subjectId
-      // (the defaults) as distinct, so the unique key can't match it
-      const existing = await tx.feeRate.findFirst({
-        where: { subjectId: r.subjectId, format: r.format },
-      });
-      const amount = r.amount ? parseRandToCents(r.amount) : null;
-      if (amount === null) {
-        if (existing) await tx.feeRate.delete({ where: { id: existing.id } });
-      } else if (existing) {
-        await tx.feeRate.update({ where: { id: existing.id }, data: { monthlyAmount: amount } });
-      } else {
-        await tx.feeRate.create({
-          data: { subjectId: r.subjectId, format: r.format, monthlyAmount: amount },
-        });
-      }
+      await setRate(
+        tx,
+        r.subjectId,
+        r.format,
+        r.amount ? parseRandToCents(r.amount) : null,
+        r.extraAmount ? parseRandToCents(r.extraAmount) : null
+      );
     }
   });
   refresh();

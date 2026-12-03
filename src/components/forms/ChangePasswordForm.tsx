@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { toast } from "react-toastify";
 import { changePassword } from "@/lib/authActions";
+import PasswordInput from "@/components/PasswordInput";
 
 const fields = [
   { name: "currentPassword", label: "Current password", autoComplete: "current-password" },
@@ -28,13 +29,11 @@ const ChangePasswordForm = () => {
           <label htmlFor={f.name} className="text-xs font-medium text-gray-500">
             {f.label}
           </label>
-          <input
+          <PasswordInput
             id={f.name}
             name={f.name}
-            type="password"
             autoComplete={f.autoComplete}
             required
-            className="form-control"
           />
         </div>
       ))}

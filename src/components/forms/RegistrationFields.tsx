@@ -1,4 +1,5 @@
 import { FieldError, UseFormRegisterReturn } from "react-hook-form";
+import PasswordInput from "@/components/PasswordInput";
 
 // Small building blocks shared by the student and parent sign-up forms
 
@@ -67,14 +68,23 @@ export const TextField = ({
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }) => (
   <FieldShell {...props}>
-    <input
-      id={props.registration.name}
-      type={type}
-      className="form-control"
-      aria-invalid={!!props.error?.message}
-      {...inputProps}
-      {...props.registration}
-    />
+    {type === "password" ? (
+      <PasswordInput
+        id={props.registration.name}
+        aria-invalid={!!props.error?.message}
+        {...inputProps}
+        {...props.registration}
+      />
+    ) : (
+      <input
+        id={props.registration.name}
+        type={type}
+        className="form-control"
+        aria-invalid={!!props.error?.message}
+        {...inputProps}
+        {...props.registration}
+      />
+    )}
   </FieldShell>
 );
 

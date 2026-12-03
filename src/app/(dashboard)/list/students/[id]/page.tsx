@@ -6,7 +6,8 @@ import StudentAttendanceCard from "@/components/StudentAttendanceCard";
 
 import prisma from "@/lib/prisma";
 import { StudentRegistration } from "@prisma/client";
-import { formatLabels } from "@/lib/subjectDelivery";
+import { extraSessionsLabel, formatLabels } from "@/lib/subjectDelivery";
+import { subjectOptions } from "@/lib/fees";
 import StudentSubjectsEditor from "@/components/StudentSubjectsEditor";
 import { auth } from "@/lib/auth";
 import Image from "next/image";
@@ -93,7 +94,7 @@ const SingleStudentPage = async ({
         grade: { select: { level: true } },
         parent: { select: { name: true, surname: true } },
         subjects: {
-          select: { subjectId: true, format: true, subject: { select: { name: true } } },
+          select: { subjectId: true, format: true, extraSessions: true, subject: { select: { name: true } } },
           orderBy: { subject: { name: "asc" } },
         },
         registration: true,
@@ -240,7 +241,10 @@ const SingleStudentPage = async ({
         {(student.subjects.length > 0 || student.registration || role === "admin") && (
           <StudentRegistrationDetails
             subjects={student.subjects.map(
-              (s) => `${s.subject.name} · ${formatLabels[s.format]}`
+              (s) =>
+                `${s.subject.name} · ${formatLabels[s.format]}${
+                  s.extraSessions > 0 ? ` · +${extraSessionsLabel(s.extraSessions)}` : ""
+                }`
             )}
             registration={student.registration}
             showPrivate={role === "admin" || role === "teacher"}
@@ -248,11 +252,18 @@ const SingleStudentPage = async ({
               role === "admin" && (
                 <StudentSubjectsEditor
                   studentId={student.id}
-                  subjects={await prisma.subject.findMany({
-                    select: { id: true, name: true, delivery: true },
-                    orderBy: { name: "asc" },
-                  })}
-                  current={student.subjects.map((s) => ({ subjectId: s.subjectId, format: s.format }))}
+                  subjects={subjectOptions(
+                    await prisma.subject.findMany({
+                      select: { id: true, name: true, formats: true },
+                      orderBy: { name: "asc" },
+                    }),
+                    await prisma.feeRate.findMany()
+                  )}
+                  current={student.subjects.map((s) => ({
+                    subjectId: s.subjectId,
+                    format: s.format,
+                    extraSessions: s.extraSessions,
+                  }))}
                 />
               )
             }

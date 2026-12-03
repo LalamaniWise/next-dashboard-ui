@@ -36,7 +36,12 @@ const FormContainer = async ({ table, type, data, id }: FormContainerProps) => {
         const subjectTeachers = await prisma.teacher.findMany({
           select: { id: true, name: true, surname: true },
         });
-        relatedData = { teachers: subjectTeachers };
+        // Shown as the price a subject gets when its own is left empty
+        const defaultRates = await prisma.feeRate.findMany({
+          where: { subjectId: null },
+          select: { format: true, monthlyAmount: true },
+        });
+        relatedData = { teachers: subjectTeachers, defaultRates };
         break;
       case "class":
         const classGrades = await prisma.grade.findMany({

@@ -1,17 +1,21 @@
 import StudentRegistrationForm from "@/components/forms/StudentRegistrationForm";
 import { getContractTerms } from "@/lib/contract";
 import prisma from "@/lib/prisma";
+import { subjectOptions } from "@/lib/fees";
 import { getSettings } from "@/lib/schoolSettings";
 
 const StudentRegisterPage = async () => {
-  const [grades, subjects, { schoolName }] = await Promise.all([
+  const [grades, subjects, rates, { schoolName, registrationFee }] = await Promise.all([
     prisma.grade.findMany({ orderBy: { level: "asc" }, select: { id: true, level: true } }),
     prisma.subject.findMany({
       orderBy: { name: "asc" },
-      select: { id: true, name: true, delivery: true },
+      select: { id: true, name: true, formats: true },
     }),
+    prisma.feeRate.findMany(),
     getSettings(),
   ]);
+  // Learners see what each choice costs; they're invoiced on submitting
+  const priced = subjectOptions(subjects, rates);
 
   return (
     <>
@@ -24,7 +28,8 @@ const StudentRegisterPage = async () => {
       </div>
       <StudentRegistrationForm
         grades={grades}
-        subjects={subjects}
+        subjects={priced}
+        registrationFee={registrationFee}
         schoolName={schoolName}
         terms={getContractTerms(schoolName)}
       />

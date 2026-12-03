@@ -17,6 +17,7 @@ import {
   studentRegistrationSchema,
   StudentRegistrationSchema,
 } from "./formValidationSchemas";
+import { gradeLabel, phaseOf } from "./phases";
 import prisma from "./prisma";
 import { nextStudentNumber } from "./studentNumber";
 import { blockedFor, clientIp, recordAttempt, waitMessage } from "./rateLimit";
@@ -41,12 +42,28 @@ const recordChildGuess = (keys: string[], message: string) => {
 import { subjectChoicesProblem } from "./subjectChoices";
 import { invoiceNumbers } from "./fees";
 import { getSettings } from "./schoolSettings";
+import {
+  createRegistrationInvoice,
+  emailRegistrationInvoice,
+  moveRegistrationInvoice,
+  registrationInvoiceUrl,
+} from "./registrationInvoice";
 
 type RegistrationState = {
   success: boolean;
   error: boolean;
   message?: string;
   studentNumber?: string;
+  // The invoice sent with a student registration, for the thank-you screen
+  invoice?: {
+    number: string;
+    lines: { description: string; amount: number }[];
+    total: number;
+    dueDate: string;
+    url: string;
+    bankDetails: string | null;
+    emailed: boolean;
+  };
 };
 
 const fail = (message: string): RegistrationState => ({
@@ -89,17 +106,17 @@ const findChild = async (
 ) => {
   const student = await tx.student.findUnique({
     where: { studentNumber },
-    select: { id: true, birthday: true, parentId: true },
+    select: { id: true, birthday: true, parentId: true, grade: { select: { level: true } } },
   });
   if (student) {
     if (!sameDay(student.birthday, birthday)) return { error: NO_MATCH };
     if (student.parentId) return { error: ALREADY_LINKED };
-    return { studentId: student.id };
+    return { studentId: student.id, gradeLevel: student.grade.level };
   }
 
   const registration = await tx.studentRegistration.findUnique({
     where: { studentNumber },
-    select: { id: true, birthday: true, parentId: true, status: true },
+    select: { id: true, birthday: true, parentId: true, status: true, grade: { select: { level: true } } },
   });
   if (
     !registration ||
@@ -109,7 +126,7 @@ const findChild = async (
     return { error: NO_MATCH };
   }
   if (registration.parentId) return { error: ALREADY_LINKED };
-  return { registrationId: registration.id };
+  return { registrationId: registration.id, gradeLevel: registration.grade.level };
 };
 
 const linkChildToParent = (
@@ -126,6 +143,9 @@ const linkChildToParent = (
 
 // Thrown inside a transaction to roll it back with a message for the user
 class RegistrationError extends Error {}
+
+// The parent chose the other school phase from their child's
+class PhaseMismatch extends Error {}
 
 export const registerStudent = async (
   _state: RegistrationState,
@@ -148,18 +168,25 @@ export const registerStudent = async (
 
     const grade = await prisma.grade.findUnique({ where: { id: d.gradeId } });
     if (!grade) return fail("Choose the grade you are enrolling into.");
+    if (phaseOf(grade.level) !== d.phase) {
+      return fail(
+        `${gradeLabel(grade.level)} isn't in ${d.phase === "PRIMARY" ? "primary" : "secondary"} school. Check the school and the grade.`
+      );
+    }
 
     const subjectProblem = await subjectChoicesProblem(d.subjects);
     if (subjectProblem) return fail(subjectProblem);
 
     const password = await bcrypt.hash(d.password, 10);
+    const { registrationFee, bankDetails } = await getSettings();
 
-    // Two people registering at the same moment can draw the same number;
-    // the unique index rejects one of them, which then tries again
+    // Two people registering at the same moment can draw the same student
+    // or invoice number; the unique index rejects one of them, which then
+    // tries again
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const registration = await prisma.$transaction(async (tx) =>
-          tx.studentRegistration.create({
+        const { registration, invoice } = await prisma.$transaction(async (tx) => {
+          const registration = await tx.studentRegistration.create({
             data: {
               studentNumber: await nextStudentNumber(tx),
               username: d.username,
@@ -173,6 +200,7 @@ export const registerStudent = async (
               sex: d.sex,
               birthday: d.birthday,
               gradeId: d.gradeId,
+              phase: d.phase,
               previousSchool: d.previousSchool || null,
               lastGradeCompleted: d.lastGradeCompleted || null,
               medicalNotes: d.medicalNotes || null,
@@ -184,26 +212,48 @@ export const registerStudent = async (
               contractSignature: d.contractSignature,
               contractSignedAt: new Date(),
               subjects: {
-                create: d.subjects.map(({ subjectId, format }) => ({
+                create: d.subjects.map(({ subjectId, format, extraSessions }) => ({
                   subjectId,
                   format,
+                  extraSessions,
                 })),
               },
             },
-          })
-        );
+          });
+          const invoice = await createRegistrationInvoice(
+            tx,
+            registration.id,
+            d.subjects,
+            registrationFee
+          );
+          return { registration, invoice };
+        });
         recordAttempt(registerKey, 60);
         revalidatePath("/list/registrations");
         return {
           success: true,
           error: false,
           studentNumber: registration.studentNumber,
+          invoice: invoice
+            ? {
+                number: invoice.number,
+                lines: invoice.lines.map(({ description, amount }) => ({ description, amount })),
+                total: invoice.total,
+                dueDate: invoice.dueDate.toISOString(),
+                url: await registrationInvoiceUrl(invoice.token),
+                bankDetails,
+                emailed: await emailRegistrationInvoice(registration.id),
+              }
+            : undefined,
         };
       } catch (err) {
+        const target = String(
+          err instanceof Prisma.PrismaClientKnownRequestError ? err.meta?.target : ""
+        );
         const numberClash =
           err instanceof Prisma.PrismaClientKnownRequestError &&
           err.code === "P2002" &&
-          String(err.meta?.target).includes("studentNumber");
+          /number/i.test(target);
         if (!numberClash) throw err;
       }
     }
@@ -238,6 +288,14 @@ export const registerParent = async (
     await prisma.$transaction(async (tx) => {
       const child = await findChild(tx, d.studentNumber, d.childBirthday);
       if ("error" in child) throw new RegistrationError(child.error);
+      // The number and birthday matched, so this is an honest mix-up, not a guess
+      if (phaseOf(child.gradeLevel) !== d.phase) {
+        throw new PhaseMismatch(
+          `Your child is in ${gradeLabel(child.gradeLevel)}, which is ${
+            phaseOf(child.gradeLevel) === "PRIMARY" ? "primary" : "secondary"
+          } school. Choose that school phase.`
+        );
+      }
 
       await tx.user.create({
         data: { id, username: d.username, password, role: "parent" },
@@ -251,11 +309,13 @@ export const registerParent = async (
           email: d.email || null,
           phone: d.phone,
           address: d.address,
+          phase: d.phase,
         },
       });
       await linkChildToParent(tx, child, id);
     });
   } catch (err) {
+    if (err instanceof PhaseMismatch) return fail(err.message);
     if (err instanceof RegistrationError) {
       recordChildGuess(guessKeys, err.message);
       return fail(err.message);
@@ -328,7 +388,7 @@ export const approveRegistration = async (
     await prisma.$transaction(async (tx) => {
       const reg = await tx.studentRegistration.findUnique({
         where: { id: parsed.data.id },
-        include: { subjects: { select: { subjectId: true, format: true } } },
+        include: { subjects: { select: { subjectId: true, format: true, extraSessions: true } } },
       });
       if (!reg || reg.status !== "PENDING") {
         throw new RegistrationError("This registration has already been handled.");
@@ -373,8 +433,11 @@ export const approveRegistration = async (
         data: { status: "APPROVED", studentId: id, reviewedAt: new Date() },
       });
 
-      // The once-off registration fee, due a week from approval
-      if (registrationFee > 0) {
+      // The invoice sent with the registration moves to their account.
+      // Registrations from before that only owe the registration fee, due
+      // a week from approval.
+      const moved = await moveRegistrationInvoice(tx, reg.id, id, adminId);
+      if (!moved && registrationFee > 0) {
         const nextNumber = await invoiceNumbers(tx);
         await tx.invoice.create({
           data: {

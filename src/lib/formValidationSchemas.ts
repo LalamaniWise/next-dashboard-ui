@@ -1,14 +1,27 @@
 import { z } from "zod";
 import { parseRandToCents } from "./money";
 import { LESSON_VIDEO_GRADES, LESSON_VIDEO_SUBJECTS } from "./lessonVideoOptions";
+import { MAX_EXTRA_SESSIONS } from "./subjectDelivery";
 
 export const subjectSchema = z.object({
   id: z.coerce.number().optional(),
   name: z.string().trim().min(1, { message: "Subject name is required!" }),
   teachers: z.array(z.string()), //teacher ids
-  delivery: z.enum(["PHYSICAL", "ONLINE", "BOTH"], {
-    message: "Choose how the subject is offered!",
-  }),
+  formats: z
+    .array(z.enum(["ONLINE", "GROUP", "ONE_ON_ONE", "HOUSE_CALL"]))
+    .min(1, { message: "Tick at least one way the subject is offered!" }),
+  // Monthly fee per lesson type; "" uses the school-wide default
+  prices: z
+    .record(
+      z.string(),
+      z
+        .string()
+        .trim()
+        .refine((v) => v === "" || parseRandToCents(v) !== null, {
+          message: "Enter an amount like 450 or 1 250.50",
+        })
+    )
+    .optional(),
 });
 
 export type SubjectSchema = z.input<typeof subjectSchema>;
@@ -265,6 +278,12 @@ const subjectChoicesSchema = z
       format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE"], {
         message: "Choose a lesson type for each subject!",
       }),
+      extraSessions: z.coerce
+        .number()
+        .int()
+        .min(0)
+        .max(MAX_EXTRA_SESSIONS, { message: `At most ${MAX_EXTRA_SESSIONS} extra sessions a month per subject!` })
+        .default(0),
     })
   )
   .min(1, { message: "Choose at least one subject!" });
@@ -277,6 +296,10 @@ export const studentSubjectsSchema = z.object({
 export type StudentSubjectsSchema = z.input<typeof studentSubjectsSchema>;
 
 const optionalText = z.string().trim().optional().or(z.literal(""));
+
+const phaseField = z.enum(["PRIMARY", "SECONDARY"], {
+  message: "Choose primary or secondary school!",
+});
 
 const accountFields = {
   username: z
@@ -328,6 +351,7 @@ export const studentRegistrationSchema = z
     phone: optionalText,
     address: z.string().trim().min(1, { message: "Address is required!" }),
 
+    phase: phaseField,
     gradeId: z.coerce.number().min(1, { message: "Grade is required!" }),
     previousSchool: optionalText,
     lastGradeCompleted: optionalText,
@@ -389,6 +413,7 @@ export const parentRegistrationSchema = z
       .or(z.literal("")),
     phone: z.string().trim().min(1, { message: "Phone is required!" }),
     address: z.string().trim().min(1, { message: "Address is required!" }),
+    phase: phaseField,
     studentNumber: studentNumberField,
     childBirthday: childBirthdayField,
   })
@@ -535,6 +560,8 @@ export const feeRatesSchema = z.object({
       format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE"]),
       // "" removes the rate
       amount: randAmount.or(z.literal("")),
+      // Price per additional session a month; "" means none
+      extraAmount: randAmount.or(z.literal("")),
     })
   ),
 });

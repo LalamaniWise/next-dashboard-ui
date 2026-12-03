@@ -1,7 +1,7 @@
 import { FeeDeleteButton, RecordPaymentForm } from "@/components/fees/FeeForms";
 import { FeeStatusBadge, StatCard } from "@/components/fees/FeeStatus";
 import { auth } from "@/lib/auth";
-import { canViewAccount, getAccount, periodLabel } from "@/lib/fees";
+import { canViewAccount, getAccount, invoiceTitle } from "@/lib/fees";
 import { formatRand } from "@/lib/money";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -84,7 +84,7 @@ const AccountPage = async ({ params }: { params: Promise<{ studentId: string }> 
                       <td className="py-3 pr-3">
                         <div className="font-medium">{inv.number}</div>
                         <div className="text-xs text-gray-500">
-                          {inv.kind === "REGISTRATION" ? "Registration fee" : inv.period && periodLabel(inv.period)}
+                          {invoiceTitle(inv)}
                           {" · "}issued {date(inv.issueDate)}
                         </div>
                         <ul className="mt-1 text-xs text-gray-500">

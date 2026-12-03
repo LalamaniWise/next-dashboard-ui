@@ -1,6 +1,8 @@
 import "server-only";
 import { FeeRate, LessonFormat, Prisma } from "@prisma/client";
+import { formatRand } from "./money";
 import prisma from "./prisma";
+import { formatLabels, parseFormats } from "./subjectDelivery";
 
 // ---------- Rates
 
@@ -15,6 +17,88 @@ export const rateFor = (
   rates.find((r) => r.subjectId === null && r.format === format)?.monthlyAmount ??
   null;
 
+// Price of one additional session per month, from the same rate the
+// monthly fee comes from
+export const extraSessionRateFor = (
+  rates: Pick<FeeRate, "subjectId" | "format" | "extraSessionAmount">[],
+  subjectId: number,
+  format: LessonFormat
+) =>
+  (
+    rates.find((r) => r.subjectId === subjectId && r.format === format) ??
+    rates.find((r) => r.subjectId === null && r.format === format)
+  )?.extraSessionAmount ?? null;
+
+// The invoice lines for one subject: its monthly fee, then any extra
+// sessions. Null when the subject has no monthly fee, or extra sessions
+// were chosen without a price for them.
+export const subjectInvoiceLines = (
+  rates: Pick<FeeRate, "subjectId" | "format" | "monthlyAmount" | "extraSessionAmount">[],
+  s: { subjectId: number; format: LessonFormat; extraSessions: number; name: string },
+  month: string
+) => {
+  const monthly = rateFor(rates, s.subjectId, s.format);
+  const extra = s.extraSessions > 0 ? extraSessionRateFor(rates, s.subjectId, s.format) : 0;
+  if (monthly === null || extra === null) return null;
+  return [
+    { description: `${s.name} – ${formatLabels[s.format]} (${month})`, amount: monthly },
+    ...(s.extraSessions > 0
+      ? [
+          {
+            description: `${s.name} – ${s.extraSessions} extra session${s.extraSessions === 1 ? "" : "s"} at ${formatRand(extra)} (${month})`,
+            amount: extra * s.extraSessions,
+          },
+        ]
+      : []),
+  ];
+};
+
+// Subjects for the subject picker, with what each lesson type costs
+export const subjectOptions = (
+  subjects: { id: number; name: string; formats: string }[],
+  rates: Pick<FeeRate, "subjectId" | "format" | "monthlyAmount" | "extraSessionAmount">[]
+) => {
+  const priced = (rate: (f: LessonFormat) => number | null, formats: LessonFormat[]) =>
+    Object.fromEntries(
+      formats.flatMap((f) => {
+        const amount = rate(f);
+        return amount === null ? [] : [[f, amount]];
+      })
+    );
+  return subjects.map((s) => {
+    const formats = parseFormats(s.formats);
+    return {
+      ...s,
+      prices: priced((f) => rateFor(rates, s.id, f), formats),
+      extras: priced((f) => extraSessionRateFor(rates, s.id, f), formats),
+    };
+  });
+};
+
+// Sets or (with null) removes one monthly rate. A null subjectId is the
+// school-wide default. findFirst rather than upsert: SQLite treats every
+// empty subjectId as distinct, so the unique key can't match the defaults.
+export const setRate = async (
+  tx: Prisma.TransactionClient,
+  subjectId: number | null,
+  format: LessonFormat,
+  amount: number | null,
+  // Left out, an existing extra-session price is kept
+  extraSessionAmount?: number | null
+) => {
+  const existing = await tx.feeRate.findFirst({ where: { subjectId, format } });
+  if (amount === null) {
+    if (existing) await tx.feeRate.delete({ where: { id: existing.id } });
+  } else if (existing) {
+    await tx.feeRate.update({
+      where: { id: existing.id },
+      data: { monthlyAmount: amount, extraSessionAmount },
+    });
+  } else {
+    await tx.feeRate.create({ data: { subjectId, format, monthlyAmount: amount, extraSessionAmount } });
+  }
+};
+
 // ---------- Periods and dates
 
 export const periodOf = (d: Date) =>
@@ -27,6 +111,17 @@ export const periodLabel = (period: string) => {
   );
 };
 
+// Registration invoices sent since subjects could be chosen also bill the
+// first month; older ones are the registration fee only
+export const invoiceTitle = (i: { kind: string; period: string | null }) =>
+  i.kind === "REGISTRATION"
+    ? i.period
+      ? `Registration and ${periodLabel(i.period)}`
+      : "Registration fee"
+    : i.period
+    ? periodLabel(i.period)
+    : "Fees";
+
 // The due day of the period's month, capped for short months
 export const dueDateFor = (period: string, dueDay: number) => {
   const [y, m] = period.split("-").map(Number);
@@ -34,16 +129,22 @@ export const dueDateFor = (period: string, dueDay: number) => {
   return new Date(y, m - 1, Math.min(Math.max(dueDay, 1), lastDay), 23, 59, 59);
 };
 
-// ---------- Invoice numbers (INV-2026-0001), shared sequence per year
+// ---------- Invoice numbers (INV-2026-0001), shared sequence per year.
+// Invoices sent at registration take numbers from the same sequence and
+// keep them when they're approved.
 
 export const invoiceNumbers = async (tx: Prisma.TransactionClient) => {
   const prefix = `INV-${new Date().getFullYear()}-`;
-  const last = await tx.invoice.findFirst({
+  const query = {
     where: { number: { startsWith: prefix } },
-    orderBy: { number: "desc" },
+    orderBy: { number: "desc" as const },
     select: { number: true },
-  });
-  let n = last ? parseInt(last.number.slice(prefix.length)) || 0 : 0;
+  };
+  const last = await tx.invoice.findFirst(query);
+  const lastRegistration = await tx.registrationInvoice.findFirst(query);
+  const used = (row: { number: string } | null) =>
+    row ? parseInt(row.number.slice(prefix.length)) || 0 : 0;
+  let n = Math.max(used(last), used(lastRegistration));
   return () => `${prefix}${String(++n).padStart(4, "0")}`;
 };
 

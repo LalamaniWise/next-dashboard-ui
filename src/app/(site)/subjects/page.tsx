@@ -1,9 +1,9 @@
 import { CtaBand, PageHero, Section } from "@/components/site/SiteBlocks";
-import { rateFor } from "@/lib/fees";
+import { extraSessionRateFor, rateFor } from "@/lib/fees";
 import { formatRand } from "@/lib/money";
 import prisma from "@/lib/prisma";
 import { getSettings } from "@/lib/schoolSettings";
-import { deliveryLabels, deliveryStyles, formatLabels, formatsFor } from "@/lib/subjectDelivery";
+import { formatLabels, formatSessions, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -14,7 +14,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
 const SubjectsPage = async () => {
   const [settings, subjects, rates] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { id: true, name: true, delivery: true }, orderBy: { name: "asc" } }),
+    prisma.subject.findMany({ select: { id: true, name: true, formats: true }, orderBy: { name: "asc" } }),
     prisma.feeRate.findMany(),
   ]);
   const showFees = settings.showFeesPublicly && rates.length > 0;
@@ -24,7 +24,7 @@ const SubjectsPage = async () => {
       <PageHero
         eyebrow="Subjects"
         title="Subjects and ways to learn"
-        intro="For each subject you choose how you'd like to be taught. Some subjects are offered in person only, some online only, and many both."
+        intro="For each subject you choose how you'd like to be taught: online, in a physical class, one-on-one or at home. Each subject lists the ways it's offered."
       />
       <Section>
         {subjects.length === 0 ? (
@@ -33,20 +33,28 @@ const SubjectsPage = async () => {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {subjects.map((s) => (
               <article key={s.id} className="flex flex-col rounded-2xl border border-gray-100 p-6 shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-lg font-semibold text-gray-900">{s.name}</h2>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${deliveryStyles[s.delivery]}`}>
-                    {deliveryLabels[s.delivery]}
-                  </span>
-                </div>
-                <ul className="mt-4 flex flex-col gap-1.5 text-sm">
-                  {formatsFor(s.delivery).map((f) => {
+                <h2 className="text-lg font-semibold text-gray-900">{s.name}</h2>
+                <ul className="mt-4 flex flex-col gap-3 text-sm">
+                  {parseFormats(s.formats).map((f) => {
                     const amount = showFees ? rateFor(rates, s.id, f) : null;
+                    const extra = showFees ? extraSessionRateFor(rates, s.id, f) : null;
                     return (
-                      <li key={f} className="flex justify-between gap-3 text-gray-700">
-                        <span>{formatLabels[f]}</span>
-                        {amount !== null && (
-                          <span className="font-medium text-gray-900">{formatRand(amount)}/month</span>
+                      <li key={f} className="flex flex-col gap-0.5">
+                        <div className="flex justify-between gap-3 text-gray-700">
+                          <span>{formatLabels[f]}</span>
+                          {amount !== null && (
+                            <span className="font-medium text-gray-900">{formatRand(amount)}/month</span>
+                          )}
+                        </div>
+                        {(formatSessions[f] || extra !== null) && (
+                          <p className="text-xs text-gray-500">
+                            {[
+                              formatSessions[f],
+                              extra !== null && `Extra session: ${formatRand(extra)}/month`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
                         )}
                       </li>
                     );
