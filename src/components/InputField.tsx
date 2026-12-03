@@ -1,3 +1,5 @@
+import PasswordInput from "@/components/PasswordInput";
+
 type InputFieldProps = {
   label: string;
   type?: string;
@@ -24,14 +26,23 @@ const InputField = ({
   return (
     <div className="flex flex-col gap-2 w-full md:w-1/4">
       <label className="text-xs font-medium text-gray-500">{label}</label>
-      <input
-        type={type}
-        {...register(name)}
-        className="form-control"
-        {...inputProps}
-        defaultValue={defaultValue}
-        hidden={hidden}
-      />
+      {type === "password" ? (
+        <PasswordInput
+          {...register(name)}
+          {...inputProps}
+          defaultValue={defaultValue}
+          hidden={hidden}
+        />
+      ) : (
+        <input
+          type={type}
+          {...register(name)}
+          className="form-control"
+          {...inputProps}
+          defaultValue={defaultValue}
+          hidden={hidden}
+        />
+      )}
       {errorMessage && <p className="text-xs text-red-400">{errorMessage}</p>}
     </div>
   );

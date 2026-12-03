@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { resendSignInCode, verifySignInCode } from "@/lib/authActions";
 import { requestPasswordReset, resetPasswordWithLink } from "@/lib/recoveryActions";
+import PasswordInput from "@/components/PasswordInput";
 
 const label = "text-xs font-medium text-gray-500";
 
@@ -87,11 +88,11 @@ export const ResetWithLinkForm = ({ token, username }: { token: string; username
       <input type="hidden" name="username" value={username} autoComplete="username" />
       <div className="flex flex-col gap-2">
         <label htmlFor="password" className={label}>New password</label>
-        <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required autoFocus className="form-control" />
+        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={8} required autoFocus className="form-control" />
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="confirmPassword" className={label}>Confirm new password</label>
-        <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required className="form-control" />
+        <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" minLength={8} required className="form-control" />
       </div>
       <p className="text-xs text-gray-400 -mt-2">At least 8 characters. You&apos;ll be signed out on all other devices.</p>
       <ErrorText error={state.error} />

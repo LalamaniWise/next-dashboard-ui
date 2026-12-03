@@ -60,20 +60,31 @@ export const getDisplayName = cache(async () => {
 export const createSession = async (
   userId: string,
   role: string,
-  mustChangePassword = false
+  mustChangePassword = false,
+  remember = true
 ) => {
   // Secure cookies are dropped over plain http, which would break signing
   // in from another device on the local network (http://192.168.x.x)
   const https = (await headers()).get("x-forwarded-proto") === "https";
 
-  (await cookies()).set(SESSION_COOKIE, await signSession({ userId, role, mustChangePassword }), {
-    httpOnly: true,
-    secure: https,
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE,
-  });
+  // Without "remember me" there is no maxAge, so the browser forgets the
+  // cookie when it closes
+  (await cookies()).set(
+    SESSION_COOKIE,
+    await signSession({ userId, role, mustChangePassword, remember }),
+    {
+      httpOnly: true,
+      secure: https,
+      sameSite: "lax",
+      path: "/",
+      ...(remember ? { maxAge: SESSION_MAX_AGE } : {}),
+    }
+  );
 };
+
+// Whether the current session was started with "remember me"
+export const sessionRemembered = async () =>
+  (await verifySession((await cookies()).get(SESSION_COOKIE)?.value))?.remember ?? true;
 
 export const deleteSession = async () => {
   (await cookies()).delete(SESSION_COOKIE);

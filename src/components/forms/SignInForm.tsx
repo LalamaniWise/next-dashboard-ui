@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState } from "react";
 import { signIn } from "@/lib/authActions";
+import PasswordInput from "@/components/PasswordInput";
 
 const SignInForm = ({
   schoolName,
@@ -56,15 +57,22 @@ const SignInForm = ({
             Forgot your password?
           </Link>
         </div>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
-          className="form-control"
         />
       </div>
+
+      <label className="flex items-center gap-2 text-sm text-gray-600">
+        <input
+          type="checkbox"
+          name="remember"
+          className="h-4 w-4 rounded border-gray-300 accent-indigo-600"
+        />
+        Remember me
+      </label>
 
       {state.error && (
         <p role="alert" className="text-sm text-red-500">
