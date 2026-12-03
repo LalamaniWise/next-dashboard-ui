@@ -24,6 +24,8 @@ model User {
   passwordChangedAt  DateTime               @default(now())
   // When on, signing in also needs a code sent to the account's email
   twoFactorEnabled   Boolean                @default(false)
+  // Parents who sign up themselves can't sign in until an admin approves them
+  approved           Boolean                @default(true)
   resetTokens        PasswordResetToken[]
   emailCodes         EmailCode[]
   resetRequests      PasswordResetRequest[]

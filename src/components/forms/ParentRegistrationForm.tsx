@@ -16,16 +16,33 @@ const ParentRegistrationForm = () => {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<ParentRegistrationSchema>({
     resolver: zodResolver(parentRegistrationSchema),
   });
 
-  // On success the action signs the parent in and redirects
   const [state, formAction, pending] = useActionState(registerParent, {
     success: false,
     error: false,
   });
+
+  // The account waits for the school to approve it before it can be used
+  if (state.success) {
+    return (
+      <div role="status" className="card p-6 flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-gray-800">Registration received</h2>
+        <p className="text-sm text-gray-600">
+          Thank you. The school will check your details and approve your account. You can
+          sign in once it has been approved
+          {getValues("email") ? "; we'll email you when it is." : "."}
+        </p>
+        <Link href="/sign-in" className="btn-primary self-start">
+          Go to sign in
+        </Link>
+      </div>
+    );
+  }
 
   const onSubmit = handleSubmit((values) =>
     startTransition(() => formAction(values))

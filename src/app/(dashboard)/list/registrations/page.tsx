@@ -10,6 +10,7 @@ import {
   registrationStatusStyles as statusStyles,
 } from "@/lib/registrationStatus";
 import { Prisma, RegistrationStatus } from "@prisma/client";
+import ParentApprovalActions from "@/components/ParentApprovalActions";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -51,6 +52,22 @@ const RegistrationListPage = async ({
     prisma.studentRegistration.count({ where: query }),
     prisma.grade.findMany({ orderBy: { level: "asc" } }),
   ]);
+
+  // Parents who signed up themselves and can't sign in until approved
+  const waiting = await prisma.user.findMany({
+    where: { role: "parent", approved: false },
+    select: { id: true },
+  });
+  const pendingParents = waiting.length
+    ? await prisma.parent.findMany({
+        where: { id: { in: waiting.map((u) => u.id) } },
+        include: {
+          students: { select: { name: true, surname: true, studentNumber: true } },
+          registrations: { select: { name: true, surname: true, studentNumber: true } },
+        },
+        orderBy: { createdAt: "asc" },
+      })
+    : [];
 
   type Row = (typeof data)[number];
 
@@ -123,7 +140,43 @@ const RegistrationListPage = async ({
   ];
 
   return (
-    <div className="card p-4 flex-1 m-4 mt-0">
+    <div className="flex-1 m-4 mt-0 flex flex-col gap-4">
+      {pendingParents.length > 0 && (
+        <div className="card p-4">
+          <h2 className="text-lg font-semibold">Parents waiting for approval</h2>
+          <p className="text-xs text-gray-500 mb-3">
+            They can&apos;t sign in until you approve them. Rejecting removes the account and
+            unlinks the child.
+          </p>
+          <ul className="flex flex-col divide-y divide-gray-100">
+            {pendingParents.map((parent) => {
+              const children = [...parent.students, ...parent.registrations];
+              return (
+                <li key={parent.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <div>
+                    <div className="font-semibold">
+                      {parent.name} {parent.surname}{" "}
+                      <span className="font-normal text-xs text-gray-500">@{parent.username}</span>
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      {[parent.email, parent.phone].filter(Boolean).join(" · ")} · Signed up{" "}
+                      {new Intl.DateTimeFormat("en-GB").format(parent.createdAt)}
+                    </p>
+                    <p className="text-xs text-gray-600">
+                      Parent of{" "}
+                      {children.length
+                        ? children.map((c) => `${c.name} ${c.surname} (${c.studentNumber})`).join(", ")
+                        : "no linked child"}
+                    </p>
+                  </div>
+                  <ParentApprovalActions id={parent.id} name={`${parent.name} ${parent.surname}`} />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    <div className="card p-4">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-lg font-semibold">Student Registrations</h1>
@@ -141,6 +194,7 @@ const RegistrationListPage = async ({
       </div>
       <Table columns={columns} renderRow={renderRow} data={data} />
       <Pagination page={p} count={count} />
+    </div>
     </div>
   );
 };

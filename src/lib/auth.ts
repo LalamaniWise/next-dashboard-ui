@@ -26,11 +26,13 @@ export const auth = cache(async (): Promise<AuthResult> => {
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, role: true, username: true, passwordChangedAt: true },
+    select: { id: true, role: true, username: true, passwordChangedAt: true, approved: true },
   });
-  // A session from before the latest password change has been revoked
+  // A session from before the latest password change has been revoked, and
+  // an account waiting for approval can't be used yet
   if (
     !user ||
+    !user.approved ||
     session.issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000)
   ) {
     return { userId: null, role: undefined, username: undefined };
