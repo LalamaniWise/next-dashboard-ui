@@ -458,6 +458,8 @@ DETAILS = {"subject": "Mathematics", "grade": 9, "language": "en"}
     ({"questions": [{**ACTIVITY["questions"][0], "marks": 0}] * 3}, "marks"),
     ({"questions": [{**ACTIVITY["questions"][0], "answer": []}] * 3}, "answer"),
     ({"questions": [{**ACTIVITY["questions"][0], "text": r"\\input{x}"}] * 3}, "not allowed"),
+    ({"information": []}, "information"),
+    ({"information": ["Fine", r"\\input{x}"]}, "not allowed"),
 ])
 def test_bad_activities_are_rejected(change, message):
     with pytest.raises(lesson_schema.LessonError, match=message):
@@ -470,6 +472,13 @@ def test_only_the_memo_has_the_answers():
     assert "2^{3+2}" in memo and "2^{3+2}" not in activity
     assert "Name:" in activity and "Name:" not in memo
     assert r"50\% \& more\_" in activity and "Total: 4 marks" in memo
+
+
+def test_information_is_on_both_sheets():
+    with_info = {**ACTIVITY, "information": ["Information A: CRJ R36~400", "Rate: $5\\%$"]}
+    for memo in (False, True):
+        tex = worksheet.tex_document(worksheet.validate_activity(with_info), DETAILS, memo=memo)
+        assert r"\item Information A: CRJ R36~400" in tex
 
 
 @pytest.mark.skipif(not shutil.which("pdflatex"), reason="needs LaTeX")
