@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
+import { currentTerm, termOptions } from "@/lib/quizzes";
 import { Prisma } from "@prisma/client";
 import { recentJobs, saveFinishedVideos, VideoJob, videoGradesFor, VideoServiceError } from "@/lib/videoService";
 import { embedUrl, parseYouTubeId } from "@/lib/youtube";
@@ -77,7 +78,7 @@ const LessonVideos = async ({
   const service = canCreate
     ? await serviceJobs()
     : { jobs: [] as VideoJob[], ready: [] as VideoJob[], problem: undefined };
-  const [videos, count, schoolGrades] = await Promise.all([
+  const [videos, count, schoolGrades, terms, term] = await Promise.all([
     prisma.video.findMany({
       where,
       include: { grades: { select: { id: true, level: true }, orderBy: { level: "asc" } } },
@@ -87,6 +88,8 @@ const LessonVideos = async ({
     }),
     prisma.video.count({ where }),
     isAdmin ? prisma.grade.findMany({ select: { id: true, level: true }, orderBy: { level: "asc" } }) : [],
+    isAdmin ? termOptions() : [],
+    isAdmin ? currentTerm() : null,
   ]);
 
   // Learners and parents with nothing to watch don't need this section
@@ -218,6 +221,8 @@ const LessonVideos = async ({
                               title={v.title}
                               published={published}
                               grades={schoolGrades}
+                              terms={terms}
+                              termId={published ? v.termId : v.termId ?? term?.id ?? null}
                               selected={
                                 published
                                   ? v.grades.map((g) => g.id)

@@ -6,7 +6,17 @@ import { z } from "zod";
 import { auth } from "./auth";
 import prisma from "./prisma";
 import { missingQuizSources, QuizSource, startQuiz, writeQuiz } from "./quizGenerator";
-import { learnerQuizWhere, learnerSelect, parseOptions } from "./quizzes";
+import { canUploadFor } from "./materials";
+import {
+  EXAM_QUESTIONS,
+  inTermWhere,
+  isTermExam,
+  learnerQuizWhere,
+  learnerSelect,
+  MIN_EXAM_QUESTIONS,
+  parseOptions,
+  termExamOpen,
+} from "./quizzes";
 
 type State = { success: boolean; error: boolean; message?: string };
 
@@ -15,9 +25,10 @@ const done = (message?: string): State => ({ success: true, error: false, messag
 
 const isStaff = (role: string | undefined) => role === "admin" || role === "teacher";
 
-// A whole test is out of 20 to 40 marks
+// A whole test is out of 20 to 40 marks, and a term exam out of up to 60
 const MIN_MARKS = 20;
 const MAX_MARKS = 40;
+const MAX_EXAM_MARKS = 60;
 
 // Tests in "Learning by grade" and on lesson pages, the dashboards (readiness)
 // and the Tests list all change together
@@ -26,6 +37,7 @@ const refresh = () => {
   revalidatePath("/list/learning");
   revalidatePath("/student");
   revalidatePath("/parent");
+  revalidatePath("/list/progress");
 };
 
 const sourceSchema = z.object({
@@ -93,10 +105,17 @@ export const publishTest = async (_state: State, formData: FormData): Promise<St
   const quiz = Number.isInteger(id)
     ? await prisma.quiz.findUnique({
         where: { id },
-        select: { status: true, publishedAt: true, questions: { select: { marks: true } } },
+        select: {
+          status: true,
+          publishedAt: true,
+          videoId: true,
+          materialId: true,
+          questions: { select: { marks: true } },
+        },
       })
     : null;
   if (!quiz) return fail("That test was removed.");
+  const maxMarks = isTermExam(quiz) ? MAX_EXAM_MARKS : MAX_MARKS;
 
   if (!publish) {
     if (quiz.status !== "PUBLISHED") return fail("That test isn't published.");
@@ -107,8 +126,8 @@ export const publishTest = async (_state: State, formData: FormData): Promise<St
 
   if (quiz.status !== "PENDING") return fail("Only a written test that's waiting for review can be published.");
   const total = quiz.questions.reduce((sum, q) => sum + q.marks, 0);
-  if (total < MIN_MARKS || total > MAX_MARKS) {
-    return fail(`A test must be out of ${MIN_MARKS} to ${MAX_MARKS} marks; this one is out of ${total}.`);
+  if (total < MIN_MARKS || total > maxMarks) {
+    return fail(`A test must be out of ${MIN_MARKS} to ${maxMarks} marks; this one is out of ${total}.`);
   }
   await prisma.quiz.update({
     where: { id },
@@ -198,9 +217,14 @@ export const submitTest = async (_state: State, formData: FormData): Promise<Sta
   if (!student) return fail("Your student account wasn't found.");
   const quiz = await prisma.quiz.findFirst({
     where: { AND: [{ id: quizId }, learnerQuizWhere(student)] },
-    select: { questions: { select: { id: true, answer: true, marks: true, options: true } } },
+    select: {
+      termId: true,
+      subjectId: true,
+      questions: { select: { id: true, answer: true, marks: true, options: true } },
+    },
   });
   if (!quiz) return fail("That test isn't available to you.");
+  if (!(await termExamOpen(student, quiz))) return fail("This term exam isn't open to you yet.");
 
   const answers: Record<number, number> = {};
   for (const q of quiz.questions) {
@@ -225,6 +249,123 @@ export const submitTest = async (_state: State, formData: FormData): Promise<Sta
   }
   refresh();
   return done(`You got ${score} out of ${total}.`);
+};
+
+const examSchema = z.object({
+  termId: z.coerce.number().int().min(1, { message: "Choose a term." }),
+  gradeId: z.coerce.number().int().min(1, { message: "Choose a grade." }),
+  subjectId: z.coerce.number().int().min(1, { message: "Choose a subject." }),
+});
+
+// Random order, so each exam draws a different mix
+const shuffle = <T,>(list: T[]) => {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
+// Makes (or redraws) the term exam for one subject and grade: a random mix
+// of the questions in that term's published tests, with the options in a
+// new order. It waits for a teacher to check and publish it like any test.
+export const makeTermExam = async (_state: State, formData: FormData): Promise<State> => {
+  const { userId, role } = await auth();
+  if (!userId || !isStaff(role)) return fail("Only admins and teachers can make term exams.");
+  const parsed = examSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const { termId, gradeId, subjectId } = parsed.data;
+  if (!(await canUploadFor(role, userId, subjectId))) return fail("You can only make exams for subjects you teach.");
+
+  const [term, grade, subject] = await Promise.all([
+    prisma.term.findUnique({ where: { id: termId } }),
+    prisma.grade.findUnique({ where: { id: gradeId }, select: { level: true } }),
+    prisma.subject.findUnique({ where: { id: subjectId }, select: { name: true } }),
+  ]);
+  if (!term || !grade || !subject) return fail("That term, grade or subject was removed.");
+
+  const existing = await prisma.quiz.findUnique({
+    where: { termId_subjectId_gradeId: { termId, subjectId, gradeId } },
+    select: { id: true, _count: { select: { attempts: true } } },
+  });
+  if (existing?._count.attempts) return fail("Learners have already written this exam, so it can't be redrawn.");
+
+  const sources = await prisma.quiz.findMany({
+    where: {
+      AND: [
+        { status: "PUBLISHED" },
+        inTermWhere(term),
+        {
+          OR: [
+            { video: { is: { status: "PUBLISHED", subjectName: subject.name, grades: { some: { id: gradeId } } } } },
+            { material: { is: { subjectId, OR: [{ gradeId }, { gradeId: null }] } } },
+          ],
+        },
+      ],
+    },
+    select: { questions: true },
+  });
+  const pool = sources.flatMap((q) => q.questions);
+  if (pool.length < MIN_EXAM_QUESTIONS) {
+    return fail(
+      `${term.name} has only ${pool.length} published test question${pool.length === 1 ? "" : "s"} for Grade ${grade.level} ${subject.name}. An exam needs at least ${MIN_EXAM_QUESTIONS}.`
+    );
+  }
+
+  const questions = shuffle(pool)
+    .slice(0, EXAM_QUESTIONS)
+    .map((q, position) => {
+      const options = parseOptions(q.options);
+      const order = shuffle(options.map((_, i) => i));
+      return {
+        position,
+        question: q.question,
+        options: JSON.stringify(order.map((i) => options[i])),
+        answer: order.indexOf(q.answer),
+        marks: q.marks,
+        explanation: q.explanation,
+      };
+    });
+
+  const fields = { title: `${subject.name} ${term.name} exam`, status: "PENDING" as const, error: null, publishedAt: null };
+  if (existing) {
+    await prisma.quiz.update({
+      where: { id: existing.id },
+      data: { ...fields, questions: { deleteMany: {}, create: questions } },
+    });
+  } else {
+    await prisma.quiz.create({ data: { ...fields, termId, gradeId, subjectId, questions: { create: questions } } });
+  }
+  refresh();
+  return done(`The exam has ${questions.length} questions. Check it, then publish it.`);
+};
+
+const testTermSchema = z.object({
+  kind: z.enum(["video", "material"]),
+  id: z.coerce.number().int().min(1),
+  termId: z.union([z.literal(""), z.coerce.number().int().min(1)]),
+});
+
+// Puts a video or material, and so its test, in a term. Empty means the
+// term its test was published in.
+export const setTestTerm = async (_state: State, formData: FormData): Promise<State> => {
+  const { userId, role } = await auth();
+  if (!userId || !isStaff(role)) return fail("Only admins and teachers can change terms.");
+  const parsed = testTermSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail("Unknown video, material or term.");
+  const { kind, id } = parsed.data;
+  const termId = parsed.data.termId === "" ? null : parsed.data.termId;
+  if (termId !== null && !(await prisma.term.findUnique({ where: { id: termId }, select: { id: true } }))) {
+    return fail("That term was removed.");
+  }
+  const { count } =
+    kind === "video"
+      ? await prisma.video.updateMany({ where: { id }, data: { termId } })
+      : await prisma.material.updateMany({ where: { id }, data: { termId } });
+  if (count === 0) return fail(`That ${kind} was removed.`);
+  refresh();
+  return done("Term saved.");
 };
 
 const termSchema = z

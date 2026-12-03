@@ -531,6 +531,29 @@ export const VideoEdit = ({ video }: { video: EditableVideo }) => {
   );
 };
 
+// Which term a video or material belongs to: its test counts towards that
+// term's XP and exam. Shared with the material upload form.
+export const TermSelect = ({
+  id,
+  terms,
+  defaultValue,
+}: {
+  id: string;
+  terms: { id: number; name: string }[];
+  defaultValue: number | null;
+}) => (
+  <div className="flex flex-col gap-1.5">
+    <label htmlFor={id} className={label}>Term</label>
+    <select id={id} name="termId" defaultValue={defaultValue ?? ""} className="form-control">
+      <option value="">The term its test is published in</option>
+      {terms.map((t) => (
+        <option key={t.id} value={t.id}>{t.name}</option>
+      ))}
+    </select>
+    <p className="text-xs text-gray-400">Its test counts towards this term&apos;s XP and term exam.</p>
+  </div>
+);
+
 // An admin picks the grades that see a video, publishing it if it was waiting
 export const VideoPublish = ({
   id,
@@ -538,12 +561,16 @@ export const VideoPublish = ({
   published,
   grades,
   selected,
+  terms,
+  termId,
 }: {
   id: number;
   title: string;
   published: boolean;
   grades: { id: number; level: number }[];
   selected: number[];
+  terms: { id: number; name: string }[];
+  termId: number | null;
 }) => {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -561,7 +588,7 @@ export const VideoPublish = ({
             : "rounded-md bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700"
         }
       >
-        {published ? "Grades" : "Approve"}
+        {published ? "Grades & term" : "Approve"}
       </button>
       {open && (
         <Dialog title={published ? "Change who sees this video" : "Approve and publish"} onClose={close}>
@@ -580,6 +607,7 @@ export const VideoPublish = ({
               ))}
             </fieldset>
             {grades.length === 0 && <p className="text-sm text-gray-500">Add the school&apos;s grades first.</p>}
+            <TermSelect id={`vp-term-${id}`} terms={terms} defaultValue={termId} />
             {state.error && <p role="alert" className="text-sm text-red-500">{state.message}</p>}
             <button className="btn-primary" disabled={pending || grades.length === 0}>
               {pending ? "Publishing..." : published ? "Save grades" : "Publish"}

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import ReadinessCard from "@/components/tests/ReadinessCard";
 import {
+  MakeTermExam,
   PublishTestButton,
+  RedrawTermExam,
   RefreshWhileWriting,
+  TestTermSelect,
   WriteMissingTests,
   WriteTestButton,
 } from "@/components/tests/TestForms";
@@ -11,13 +14,17 @@ import { gradeLabel } from "@/lib/phases";
 import prisma from "@/lib/prisma";
 import {
   currentTerm,
+  EXAM_UNLOCK_PERCENT,
   learnerQuizWhere,
   learnerSelect,
   QuizLearner,
   quizLearnersFor,
   readinessBand,
+  termExamOpen,
+  termOptions,
   termReadiness,
   TESTED_MATERIAL_TYPES,
+  xpOf,
 } from "@/lib/quizzes";
 import { QuizStatus } from "@prisma/client";
 
@@ -35,10 +42,13 @@ const marksOf = (questions: { marks: number }[]) => questions.reduce((sum, q) =>
 
 // What a test is about, for the lists
 const quizInclude = {
-  video: { select: { id: true, title: true, subjectName: true, grade: true } },
+  video: { select: { id: true, title: true, subjectName: true, grade: true, termId: true } },
   material: {
-    select: { id: true, title: true, subject: { select: { name: true } }, grade: { select: { level: true } } },
+    select: { id: true, title: true, termId: true, subject: { select: { name: true } }, grade: { select: { level: true } } },
   },
+  term: { select: { name: true } },
+  subject: { select: { name: true } },
+  grade: { select: { level: true } },
   questions: { select: { marks: true } },
 } as const;
 
@@ -49,18 +59,23 @@ type QuizRow = {
   error: string | null;
   video: { id: number; title: string; subjectName: string; grade: number } | null;
   material: { id: number; title: string; subject: { name: string }; grade: { level: number } | null } | null;
+  term: { name: string } | null;
+  subject: { name: string } | null;
+  grade: { level: number } | null;
   questions: { marks: number }[];
 };
 
 const aboutText = (q: QuizRow) =>
-  q.video
+  q.term
+    ? `Term exam: ${q.term.name} · ${q.subject?.name} · ${q.grade ? gradeLabel(q.grade.level) : ""}`
+    : q.video
     ? `Video: ${q.video.title} · ${q.video.subjectName} · ${gradeLabel(q.video.grade)}`
     : q.material
     ? `Material: ${q.material.title} · ${q.material.subject.name} · ${q.material.grade ? gradeLabel(q.material.grade.level) : "All grades"}`
     : "";
 
-const StaffTests = async ({ grade }: { grade?: string }) => {
-  const [quizzes, missingVideos, missingMaterials, grades, term] = await Promise.all([
+const StaffTests = async ({ grade, role, userId }: { grade?: string; role?: string; userId: string | null }) => {
+  const [quizzes, missingVideos, missingMaterials, grades, term, terms, examSubjects] = await Promise.all([
     prisma.quiz.findMany({
       include: { ...quizInclude, _count: { select: { attempts: true } } },
       orderBy: { updatedAt: "desc" },
@@ -77,6 +92,13 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
     }),
     prisma.grade.findMany({ orderBy: { level: "asc" }, select: { id: true, level: true } }),
     currentTerm(),
+    termOptions(),
+    // Teachers make exams for the subjects they teach
+    prisma.subject.findMany({
+      where: role === "teacher" ? { teachers: { some: { id: userId ?? "" } } } : {},
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
   const toReview = quizzes.filter((q) => q.status !== "PUBLISHED");
   const published = quizzes.filter((q) => q.status === "PUBLISHED");
@@ -110,6 +132,18 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
         {q.questions.length ? `${q.questions.length} questions · ${marksOf(q.questions)} marks` : "—"}
       </td>
       <td className="py-2 pr-4 hidden md:table-cell text-gray-600">{q._count.attempts}</td>
+      <td className="py-2 pr-4">
+        {q.term ? (
+          <span className="text-xs text-gray-600">{q.term.name}</span>
+        ) : q.video || q.material ? (
+          <TestTermSelect
+            kind={q.video ? "video" : "material"}
+            id={(q.video?.id ?? q.material?.id)!}
+            terms={terms}
+            termId={q.video?.termId ?? q.material?.termId ?? null}
+          />
+        ) : null}
+      </td>
       <td className="py-2">
         <div className="flex flex-wrap items-center gap-2">
           {(q.status === "PENDING" || q.status === "PUBLISHED") && (
@@ -120,7 +154,10 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
           {(q.status === "PENDING" || q.status === "PUBLISHED") && (
             <PublishTestButton id={q.id} published={q.status === "PUBLISHED"} />
           )}
-          {q._count.attempts === 0 && q.status !== "GENERATING" && (
+          {q._count.attempts === 0 && q.termId && q.gradeId && q.subjectId && (
+            <RedrawTermExam termId={q.termId} gradeId={q.gradeId} subjectId={q.subjectId} />
+          )}
+          {q._count.attempts === 0 && q.status !== "GENERATING" && (q.video || q.material) && (
             <WriteTestButton
               kind={q.video ? "video" : "material"}
               id={(q.video?.id ?? q.material?.id)!}
@@ -141,6 +178,7 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
             <th className="py-2 pr-4 font-medium">Status</th>
             <th className="py-2 pr-4 font-medium hidden md:table-cell">Size</th>
             <th className="py-2 pr-4 font-medium hidden md:table-cell">Taken by</th>
+            <th className="py-2 pr-4 font-medium">Term</th>
             <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -201,6 +239,26 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
       )}
 
       <section className="card p-4">
+        <h2 className="text-lg font-semibold">Term exams</h2>
+        <p className="text-xs text-gray-500 max-w-2xl">
+          A term exam tests whether learners are ready: up to 25 questions drawn at random from the published tests in a
+          subject and grade for that term, with the answers shuffled. Check it and publish it like any test. Learners
+          can write it once they have {EXAM_UNLOCK_PERCENT}% of the XP from the term&apos;s tests in that subject. Put
+          each test in its term with the Term column below.
+        </p>
+        {terms.length === 0 ? (
+          <p className="mt-3 text-sm text-gray-500">Add the year&apos;s terms in Settings first.</p>
+        ) : (
+          <MakeTermExam
+            terms={terms}
+            grades={grades.map((g) => ({ id: g.id, name: gradeLabel(g.level) }))}
+            subjects={examSubjects}
+            termId={term?.id ?? null}
+          />
+        )}
+      </section>
+
+      <section className="card p-4">
         <h2 className="text-lg font-semibold">Published tests</h2>
         {published.length === 0 ? (
           <p className="mt-2 text-sm text-gray-500">No tests are published yet.</p>
@@ -238,6 +296,7 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
                   <tr className="text-left text-gray-500">
                     <th className="py-2 pr-4 font-medium">Learner</th>
                     <th className="py-2 pr-4 font-medium">Readiness</th>
+                    <th className="py-2 pr-4 font-medium hidden md:table-cell">XP</th>
                     <th className="py-2 pr-4 font-medium hidden md:table-cell">Tests taken</th>
                     <th className="py-2 font-medium hidden md:table-cell">Weakest subject</th>
                   </tr>
@@ -248,7 +307,9 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
                     return (
                       <tr key={s.id} className="border-t border-gray-100 even:bg-slate-50">
                         <td className="py-2 pr-4 text-gray-900">
-                          {s.name} {s.surname}
+                          <Link href={`/list/progress?student=${s.id}`} className="hover:underline">
+                            {s.name} {s.surname}
+                          </Link>
                         </td>
                         <td className="py-2 pr-4">
                           {r.percent === null ? (
@@ -261,6 +322,9 @@ const StaffTests = async ({ grade }: { grade?: string }) => {
                               </span>
                             </span>
                           )}
+                        </td>
+                        <td className="py-2 pr-4 hidden md:table-cell text-gray-600 whitespace-nowrap">
+                          {xpOf(r.earned)} / {xpOf(r.total)}
                         </td>
                         <td className="py-2 pr-4 hidden md:table-cell text-gray-600">
                           {r.taken} of {r.tests}
@@ -288,6 +352,11 @@ const LearnerTests = async ({ student, viewer }: { student: QuizLearner; viewer:
     include: { ...quizInclude, attempts: { where: { studentId: student.id }, select: { score: true, total: true } } },
     orderBy: { publishedAt: "desc" },
   });
+  const open = new Map(
+    await Promise.all(
+      quizzes.filter((q) => q.term).map(async (q) => [q.id, await termExamOpen(student, q)] as const)
+    )
+  );
 
   return (
     <section className="card p-4">
@@ -311,8 +380,8 @@ const LearnerTests = async ({ student, viewer }: { student: QuizLearner; viewer:
                 <div>
                   <p className="text-sm font-medium text-gray-900">{q.title}</p>
                   <p className="text-xs text-gray-500">
-                    {q.video ? q.video.subjectName : q.material?.subject.name} · {marksOf(q.questions)} marks ·{" "}
-                    {q.video ? "Lesson video" : "Study material"}
+                    {q.subject?.name ?? q.video?.subjectName ?? q.material?.subject.name} · {marksOf(q.questions)} marks ·{" "}
+                    {xpOf(marksOf(q.questions))} XP · {q.term ? "Term exam" : q.video ? "Lesson video" : "Study material"}
                   </p>
                 </div>
                 {attempt ? (
@@ -322,9 +391,13 @@ const LearnerTests = async ({ student, viewer }: { student: QuizLearner; viewer:
                     </span>
                     <span className="text-xs text-indigo-600 hover:underline">See answers</span>
                   </Link>
+                ) : open.get(q.id) === false ? (
+                  <span className="text-xs text-gray-500">
+                    Opens at {EXAM_UNLOCK_PERCENT}% of the term&apos;s test XP
+                  </span>
                 ) : viewer === "student" ? (
                   <Link href={`/list/tests/${q.id}`} className="btn-primary text-center">
-                    Take test
+                    {q.term ? "Write exam" : "Take test"}
                   </Link>
                 ) : (
                   <span className="text-xs text-gray-500">Not taken yet</span>
@@ -346,7 +419,7 @@ const TestsPage = async ({ searchParams }: { searchParams: Promise<{ [key: strin
   return (
     <div className="flex-1 m-4 mt-0 flex flex-col gap-4">
       {learners === null ? (
-        <StaffTests grade={grade} />
+        <StaffTests grade={grade} role={role} userId={userId} />
       ) : learners.length === 0 ? (
         <div className="card p-4 text-sm text-gray-500">
           {role === "parent"

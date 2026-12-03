@@ -75,6 +75,12 @@ const menuItems = [
         visible: ["admin", "teacher", "student", "parent"],
       },
       {
+        icon: "/result.png",
+        label: "Progress",
+        href: "/list/progress",
+        visible: ["student", "parent"],
+      },
+      {
         icon: "/singleLesson.png",
         label: "Extra Classes",
         href: "/list/extra-classes",

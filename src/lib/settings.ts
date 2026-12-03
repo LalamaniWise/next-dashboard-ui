@@ -28,6 +28,8 @@ export const routeAccessMap: RouteAccessMap = {
   "/list/extra-classes(.*)": ["admin", "teacher", "student", "parent"],
   "/list/fees(.*)": ["admin", "student", "parent"],
   "/list/materials": ["admin", "teacher", "student", "parent"],
+  "/list/progress": ["admin", "teacher", "student", "parent"],
+  "/certificate": ["admin", "teacher", "student", "parent"],
   "/list/gallery": ["admin"],
   "/list/videos(.*)": ["admin", "teacher", "student", "parent"],
   "/search": ["admin", "teacher", "student", "parent"],
