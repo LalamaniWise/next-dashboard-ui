@@ -7,11 +7,19 @@ import { subjectSchema, SubjectSchema } from "@/lib/formValidationSchemas";
 import { createSubject, updateSubject } from "@/lib/actions";
 import { formatLabels, LESSON_FORMATS, parseFormats } from "@/lib/subjectDelivery";
 import { centsToInput, formatRand } from "@/lib/money";
+import { gradeLabel } from "@/lib/phases";
 import type { LessonFormat } from "@prisma/client";
 import { useFormState } from "react-dom";
 import { Dispatch, SetStateAction, useEffect } from "react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
+
+type Rate = {
+  format: LessonFormat;
+  monthlyAmount: number | null;
+  extraSessionAmount: number | null;
+  schedule: string | null;
+};
 
 const SubjectForm = ({
   type,
@@ -24,13 +32,14 @@ const SubjectForm = ({
   setOpen: Dispatch<SetStateAction<boolean>>;
   relatedData?: any;
 }) => {
-  // The subject's own monthly fee per lesson type, if it has one
-  const ownPrices: Record<string, string> = Object.fromEntries(
-    (data?.feeRates ?? []).map((r: { format: LessonFormat; monthlyAmount: number }) => [
-      r.format,
-      centsToInput(r.monthlyAmount),
-    ])
-  );
+  // The subject's own values per lesson type, where it has them
+  const own = (pick: (r: Rate) => string | null) =>
+    Object.fromEntries(
+      ((data?.feeRates ?? []) as Rate[]).flatMap((r) => {
+        const v = pick(r);
+        return v === null ? [] : [[r.format, v]];
+      })
+    );
 
   const {
     register,
@@ -40,8 +49,12 @@ const SubjectForm = ({
   } = useForm<SubjectSchema>({
     resolver: zodResolver(subjectSchema),
     defaultValues: {
+      description: data?.description ?? "",
+      grades: (data?.grades ?? []).map((g: { id: number }) => String(g.id)),
       formats: data ? parseFormats(data.formats) : LESSON_FORMATS,
-      prices: ownPrices,
+      prices: own((r) => (r.monthlyAmount !== null ? centsToInput(r.monthlyAmount) : null)),
+      extras: own((r) => (r.extraSessionAmount !== null ? centsToInput(r.extraSessionAmount) : null)),
+      schedules: own((r) => r.schedule),
     },
   });
   const offered = useWatch({ control, name: "formats" }) ?? [];
@@ -57,7 +70,6 @@ const SubjectForm = ({
   );
 
   const onSubmit = handleSubmit((data) => {
-    console.log(data);
     formAction(data);
   });
 
@@ -71,11 +83,15 @@ const SubjectForm = ({
     }
   }, [state, router, type, setOpen]);
 
-  const { teachers, defaultRates } = relatedData;
-  const defaultPrice = (f: LessonFormat) => {
-    const rate = defaultRates?.find((r: { format: LessonFormat }) => r.format === f);
-    return rate ? formatRand(rate.monthlyAmount) : null;
-  };
+  const { teachers, defaultRates, grades } = relatedData;
+  const defaultRate = (f: LessonFormat): Rate | undefined =>
+    defaultRates?.find((r: Rate) => r.format === f);
+  const amountHint = (cents: number | null | undefined, empty: string) =>
+    cents != null ? `${formatRand(cents)} default` : empty;
+
+  const fieldErrors = [errors.prices, errors.extras, errors.schedules].flatMap((group) =>
+    group ? Object.values(group) : []
+  );
 
   return (
     <form className="flex flex-col gap-8" onSubmit={onSubmit}>
@@ -124,22 +140,59 @@ const SubjectForm = ({
           )}
         </div>
       </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="subject-description" className="text-xs text-gray-500">
+          Description (shown on the website&apos;s Subjects page)
+        </label>
+        <textarea
+          id="subject-description"
+          rows={3}
+          maxLength={500}
+          placeholder="What learners cover in this subject"
+          className="form-control"
+          {...register("description")}
+        />
+        {errors.description?.message && (
+          <p className="text-xs text-red-400">{errors.description.message.toString()}</p>
+        )}
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-xs text-gray-500 mb-2">Grades offered for</legend>
+        <div className="flex flex-wrap gap-2">
+          {grades.map((g: { id: number; level: number }) => (
+            <label
+              key={g.id}
+              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs ring-1 ring-gray-200 has-[:checked]:ring-indigo-400 has-[:checked]:bg-indigo-50 cursor-pointer"
+            >
+              <input type="checkbox" value={g.id} className="accent-indigo-500" {...register("grades")} />
+              {gradeLabel(g.level)}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-gray-400">
+          Leave all unticked to offer the subject to every grade. Learners registering only see
+          subjects offered for their grade.
+        </p>
+      </fieldset>
+
       <fieldset className="flex flex-col gap-2">
         <legend className="text-xs text-gray-500 mb-2">
-          Offered as, with the monthly fee (R) for each
+          Offered as, with the fees and schedule for each
         </legend>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {LESSON_FORMATS.map((f) => {
             const ticked = offered.includes(f);
-            const fallback = defaultPrice(f);
+            const fallback = defaultRate(f);
             return (
               <div
                 key={f}
-                className={`flex items-center gap-3 rounded-md p-2 ring-1 ${
+                className={`flex flex-col gap-2 rounded-md p-3 ring-1 ${
                   ticked ? "ring-indigo-300 bg-indigo-50/50" : "ring-gray-200"
                 }`}
               >
-                <label className="flex items-center gap-2 text-sm flex-1 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
                   <input
                     type="checkbox"
                     value={f}
@@ -148,31 +201,54 @@ const SubjectForm = ({
                   />
                   {formatLabels[f]}
                 </label>
-                <input
-                  aria-label={`${formatLabels[f]} monthly fee`}
-                  inputMode="decimal"
-                  disabled={!ticked}
-                  placeholder={fallback ? `${fallback} default` : "Price"}
-                  className="form-control py-1.5 w-32 disabled:opacity-40"
-                  {...register(`prices.${f}`)}
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex flex-col gap-1 text-[11px] text-gray-500">
+                    Monthly fee (R)
+                    <input
+                      inputMode="decimal"
+                      disabled={!ticked}
+                      placeholder={amountHint(fallback?.monthlyAmount, "Price")}
+                      className="form-control py-1.5 disabled:opacity-40"
+                      {...register(`prices.${f}`)}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-[11px] text-gray-500">
+                    Extra session a month (R)
+                    <input
+                      inputMode="decimal"
+                      disabled={!ticked}
+                      placeholder={amountHint(fallback?.extraSessionAmount, "None")}
+                      className="form-control py-1.5 disabled:opacity-40"
+                      {...register(`extras.${f}`)}
+                    />
+                  </label>
+                </div>
+                <label className="flex flex-col gap-1 text-[11px] text-gray-500">
+                  Schedule
+                  <input
+                    disabled={!ticked}
+                    maxLength={120}
+                    placeholder={fallback?.schedule ? `${fallback.schedule} (default)` : "e.g. 2 sessions a week"}
+                    className="form-control py-1.5 disabled:opacity-40"
+                    {...register(`schedules.${f}`)}
+                  />
+                </label>
               </div>
             );
           })}
         </div>
         <p className="text-xs text-gray-400">
-          Students pick one of the ticked lesson types for this subject. Leave a
-          price empty to use the school&apos;s default fee for that lesson type.
+          Students pick one of the ticked lesson types for this subject. Leave a field empty to
+          use the school&apos;s default for that lesson type (set under Fees → Settings).
         </p>
         {errors.formats?.message && (
           <p className="text-xs text-red-400">{errors.formats.message.toString()}</p>
         )}
-        {errors.prices &&
-          Object.values(errors.prices).map((e, i) =>
-            e && "message" in e && e.message ? (
-              <p key={i} className="text-xs text-red-400">{String(e.message)}</p>
-            ) : null
-          )}
+        {fieldErrors.map((e, i) =>
+          e && "message" in e && e.message ? (
+            <p key={i} className="text-xs text-red-400">{String(e.message)}</p>
+          ) : null
+        )}
       </fieldset>
       {state.error && (
         <span className="text-red-500">

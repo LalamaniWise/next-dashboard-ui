@@ -1,9 +1,10 @@
 import { CtaBand, PageHero, Section } from "@/components/site/SiteBlocks";
-import { extraSessionRateFor, rateFor } from "@/lib/fees";
+import { extraSessionRateFor, rateFor, scheduleFor } from "@/lib/fees";
 import { formatRand } from "@/lib/money";
 import prisma from "@/lib/prisma";
 import { getSettings } from "@/lib/schoolSettings";
-import { formatLabels, formatSessions, parseFormats } from "@/lib/subjectDelivery";
+import { gradesSummary } from "@/lib/phases";
+import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -14,10 +15,19 @@ export const generateMetadata = async (): Promise<Metadata> => {
 const SubjectsPage = async () => {
   const [settings, subjects, rates] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { id: true, name: true, formats: true }, orderBy: { name: "asc" } }),
+    prisma.subject.findMany({
+      select: {
+        id: true,
+        name: true,
+        formats: true,
+        description: true,
+        grades: { select: { level: true } },
+      },
+      orderBy: { name: "asc" },
+    }),
     prisma.feeRate.findMany(),
   ]);
-  const showFees = settings.showFeesPublicly && rates.length > 0;
+  const showFees = settings.showFeesPublicly && rates.some((r) => r.monthlyAmount !== null);
 
   return (
     <>
@@ -34,10 +44,15 @@ const SubjectsPage = async () => {
             {subjects.map((s) => (
               <article key={s.id} className="flex flex-col rounded-2xl border border-gray-100 p-6 shadow-sm">
                 <h2 className="text-lg font-semibold text-gray-900">{s.name}</h2>
+                <p className="mt-0.5 text-xs font-medium text-indigo-600">
+                  {gradesSummary(s.grades.map((g) => g.level))}
+                </p>
+                {s.description && <p className="mt-2 text-sm text-gray-600">{s.description}</p>}
                 <ul className="mt-4 flex flex-col gap-3 text-sm">
                   {parseFormats(s.formats).map((f) => {
                     const amount = showFees ? rateFor(rates, s.id, f) : null;
                     const extra = showFees ? extraSessionRateFor(rates, s.id, f) : null;
+                    const schedule = scheduleFor(rates, s.id, f);
                     return (
                       <li key={f} className="flex flex-col gap-0.5">
                         <div className="flex justify-between gap-3 text-gray-700">
@@ -46,10 +61,10 @@ const SubjectsPage = async () => {
                             <span className="font-medium text-gray-900">{formatRand(amount)}/month</span>
                           )}
                         </div>
-                        {(formatSessions[f] || extra !== null) && (
+                        {(schedule || extra !== null) && (
                           <p className="text-xs text-gray-500">
                             {[
-                              formatSessions[f],
+                              schedule,
                               extra !== null && `Extra session: ${formatRand(extra)}/month`,
                             ]
                               .filter(Boolean)

@@ -174,7 +174,7 @@ export const registerStudent = async (
       );
     }
 
-    const subjectProblem = await subjectChoicesProblem(d.subjects);
+    const subjectProblem = await subjectChoicesProblem(d.subjects, d.gradeId);
     if (subjectProblem) return fail(subjectProblem);
 
     const password = await bcrypt.hash(d.password, 10);

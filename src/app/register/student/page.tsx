@@ -9,7 +9,7 @@ const StudentRegisterPage = async () => {
     prisma.grade.findMany({ orderBy: { level: "asc" }, select: { id: true, level: true } }),
     prisma.subject.findMany({
       orderBy: { name: "asc" },
-      select: { id: true, name: true, formats: true },
+      select: { id: true, name: true, formats: true, grades: { select: { id: true } } },
     }),
     prisma.feeRate.findMany(),
     getSettings(),

@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   studentRegistrationSchema,
@@ -60,6 +60,22 @@ const StudentRegistrationForm = ({
     const chosen = grades.find((g) => String(g.id) === String(getValues("gradeId")));
     if (chosen && phaseOf(chosen.level) !== phase) setValue("gradeId", "");
   }, [phase, grades, getValues, setValue]);
+
+  // Only subjects offered for the chosen grade can be picked; changing the
+  // grade drops choices the new grade doesn't offer
+  const gradeId = Number(watch("gradeId")) || null;
+  const gradeSubjects = useMemo(
+    () =>
+      gradeId
+        ? subjects.filter((s) => !s.gradeIds?.length || s.gradeIds.includes(gradeId))
+        : subjects,
+    [subjects, gradeId]
+  );
+  useEffect(() => {
+    const chosen = getValues("subjects") ?? [];
+    const kept = chosen.filter((c) => gradeSubjects.some((s) => s.id === Number(c.subjectId)));
+    if (kept.length !== chosen.length) setValue("subjects", kept);
+  }, [gradeSubjects, getValues, setValue]);
   const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date());
 
   if (state.success && state.studentNumber) {
@@ -193,7 +209,8 @@ const StudentRegistrationForm = ({
           <legend className="text-base font-semibold text-gray-800">Subjects</legend>
           <p className="text-sm text-gray-500 mt-1">
             Choose every subject you are registering for, and how you want
-            each one taught. Prices are per month.
+            each one taught. Only subjects offered for your grade are listed.
+            Prices are per month.
             {registrationFee > 0 &&
               ` There is also a once-off registration fee of ${formatRand(registrationFee)}.`}{" "}
             You&apos;ll get an invoice with the school&apos;s banking details as
@@ -205,7 +222,7 @@ const StudentRegistrationForm = ({
           name="subjects"
           render={({ field }) => (
             <SubjectPicker
-              subjects={subjects}
+              subjects={gradeSubjects}
               value={field.value as SubjectChoice[]}
               onChange={field.onChange}
               showErrors={isSubmitted}

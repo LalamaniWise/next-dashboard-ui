@@ -6,28 +6,39 @@ import { formatLabels, parseFormats } from "./subjectDelivery";
 
 // ---------- Rates
 
-// A subject's own rate wins; otherwise the school-wide default for that
-// lesson type
+type RateField = "monthlyAmount" | "extraSessionAmount" | "schedule";
+
+// A subject's own value wins, field by field; an empty one falls back to
+// the school-wide default for that lesson type
+const rateField = <K extends RateField>(
+  rates: Pick<FeeRate, "subjectId" | "format" | K>[],
+  subjectId: number,
+  format: LessonFormat,
+  field: K
+): FeeRate[K] | null =>
+  rates.find((r) => r.subjectId === subjectId && r.format === format)?.[field] ??
+  rates.find((r) => r.subjectId === null && r.format === format)?.[field] ??
+  null;
+
 export const rateFor = (
   rates: Pick<FeeRate, "subjectId" | "format" | "monthlyAmount">[],
   subjectId: number,
   format: LessonFormat
-) =>
-  rates.find((r) => r.subjectId === subjectId && r.format === format)?.monthlyAmount ??
-  rates.find((r) => r.subjectId === null && r.format === format)?.monthlyAmount ??
-  null;
+) => rateField(rates, subjectId, format, "monthlyAmount");
 
-// Price of one additional session per month, from the same rate the
-// monthly fee comes from
+// Price of one additional session per month
 export const extraSessionRateFor = (
   rates: Pick<FeeRate, "subjectId" | "format" | "extraSessionAmount">[],
   subjectId: number,
   format: LessonFormat
-) =>
-  (
-    rates.find((r) => r.subjectId === subjectId && r.format === format) ??
-    rates.find((r) => r.subjectId === null && r.format === format)
-  )?.extraSessionAmount ?? null;
+) => rateField(rates, subjectId, format, "extraSessionAmount");
+
+// How the lessons run, e.g. "2 sessions a week, 1 hour each"
+export const scheduleFor = (
+  rates: Pick<FeeRate, "subjectId" | "format" | "schedule">[],
+  subjectId: number,
+  format: LessonFormat
+) => rateField(rates, subjectId, format, "schedule");
 
 // The invoice lines for one subject: its monthly fee, then any extra
 // sessions. Null when the subject has no monthly fee, or extra sessions
@@ -53,49 +64,55 @@ export const subjectInvoiceLines = (
   ];
 };
 
-// Subjects for the subject picker, with what each lesson type costs
+// Subjects for the subject picker, with what each lesson type costs and
+// how it runs
 export const subjectOptions = (
-  subjects: { id: number; name: string; formats: string }[],
-  rates: Pick<FeeRate, "subjectId" | "format" | "monthlyAmount" | "extraSessionAmount">[]
+  subjects: { id: number; name: string; formats: string; grades?: { id: number }[] }[],
+  rates: Pick<FeeRate, "subjectId" | "format" | RateField>[]
 ) => {
-  const priced = (rate: (f: LessonFormat) => number | null, formats: LessonFormat[]) =>
+  const byFormat = <T>(value: (f: LessonFormat) => T | null, formats: LessonFormat[]) =>
     Object.fromEntries(
       formats.flatMap((f) => {
-        const amount = rate(f);
-        return amount === null ? [] : [[f, amount]];
+        const v = value(f);
+        return v === null ? [] : [[f, v]];
       })
     );
-  return subjects.map((s) => {
+  return subjects.map(({ grades, ...s }) => {
     const formats = parseFormats(s.formats);
     return {
       ...s,
-      prices: priced((f) => rateFor(rates, s.id, f), formats),
-      extras: priced((f) => extraSessionRateFor(rates, s.id, f), formats),
+      gradeIds: grades?.map((g) => g.id) ?? [],
+      prices: byFormat((f) => rateFor(rates, s.id, f), formats),
+      extras: byFormat((f) => extraSessionRateFor(rates, s.id, f), formats),
+      schedules: byFormat((f) => scheduleFor(rates, s.id, f), formats),
     };
   });
 };
 
-// Sets or (with null) removes one monthly rate. A null subjectId is the
-// school-wide default. findFirst rather than upsert: SQLite treats every
-// empty subjectId as distinct, so the unique key can't match the defaults.
+// Sets one rate's fields. A null subjectId is the school-wide default.
+// Fields left out are kept, null clears one, and a row left with nothing
+// set is removed. findFirst rather than upsert: SQLite treats every empty
+// subjectId as distinct, so the unique key can't match the defaults.
 export const setRate = async (
   tx: Prisma.TransactionClient,
   subjectId: number | null,
   format: LessonFormat,
-  amount: number | null,
-  // Left out, an existing extra-session price is kept
-  extraSessionAmount?: number | null
+  values: Partial<Pick<FeeRate, RateField>>
 ) => {
   const existing = await tx.feeRate.findFirst({ where: { subjectId, format } });
-  if (amount === null) {
+  const next = {
+    monthlyAmount: existing?.monthlyAmount ?? null,
+    extraSessionAmount: existing?.extraSessionAmount ?? null,
+    schedule: existing?.schedule ?? null,
+    ...values,
+  };
+  const empty = next.monthlyAmount === null && next.extraSessionAmount === null && !next.schedule;
+  if (empty) {
     if (existing) await tx.feeRate.delete({ where: { id: existing.id } });
   } else if (existing) {
-    await tx.feeRate.update({
-      where: { id: existing.id },
-      data: { monthlyAmount: amount, extraSessionAmount },
-    });
+    await tx.feeRate.update({ where: { id: existing.id }, data: next });
   } else {
-    await tx.feeRate.create({ data: { subjectId, format, monthlyAmount: amount, extraSessionAmount } });
+    await tx.feeRate.create({ data: { subjectId, format, ...next } });
   }
 };
 
