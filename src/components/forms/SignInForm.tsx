@@ -36,7 +36,7 @@ const SignInForm = ({
 
       <div className="flex flex-col gap-2">
         <label htmlFor="username" className="text-xs font-medium text-gray-500">
-          Username
+          Username or email
         </label>
         <input
           id="username"
