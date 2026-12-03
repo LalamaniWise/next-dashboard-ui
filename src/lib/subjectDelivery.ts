@@ -27,7 +27,7 @@ export const formatSessions: Record<LessonFormat, string | null> = {
   ONLINE: "2 sessions a week, 1 hour each",
   GROUP: "Sessions of 1 hour 30 minutes",
   ONE_ON_ONE: "2 sessions a week",
-  HOUSE_CALL: null,
+  HOUSE_CALL: "2-hour sessions, plus online support once a week",
 };
 
 export const formatStyles: Record<LessonFormat, string> = {
