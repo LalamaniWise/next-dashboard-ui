@@ -1,4 +1,6 @@
 import Link from "next/link";
+import ShareAchievement from "@/components/ShareAchievement";
+import { shareName, shareText, shareToken } from "@/lib/achievementShare";
 import { auth } from "@/lib/auth";
 import { gradeLabel } from "@/lib/phases";
 import prisma from "@/lib/prisma";
@@ -16,6 +18,10 @@ import {
   XP_PER_MARK,
   xpOf,
 } from "@/lib/quizzes";
+import { getSettings } from "@/lib/schoolSettings";
+
+// Share links for the milestones a learner has reached, by "subject:percent"
+type Shares = Map<string, { path: string; text: string }>;
 
 const kindText = { video: "Lesson video", material: "Study material", exam: "Term exam" } as const;
 
@@ -28,12 +34,15 @@ const SubjectCard = ({
   student,
   termId,
   viewer,
+  shares,
 }: {
   s: SubjectProgress;
   student: QuizLearner;
   termId: number;
   viewer: string | undefined;
+  shares: Shares;
 }) => {
+  const certificateShare = shares.get(`${s.name}:${CERTIFICATE_PERCENT}`);
   const exam = s.items.find((i) => i.kind === "exam");
   const testLink = (quizId: number) => `/list/tests/${quizId}${viewer === "student" ? "" : `?student=${student.id}`}`;
   const toCertificate = marksToReach(CERTIFICATE_PERCENT, s.earned, s.total, true);
@@ -49,12 +58,15 @@ const SubjectCard = ({
           </p>
         </div>
         {s.certified && s.subjectId !== null ? (
-          <Link
-            href={`/certificate?student=${student.id}&term=${termId}&subject=${s.subjectId}`}
-            className="rounded-full bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
-          >
-            🎓 View certificate
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/certificate?student=${student.id}&term=${termId}&subject=${s.subjectId}`}
+              className="rounded-full bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+            >
+              🎓 View certificate
+            </Link>
+            {certificateShare && <ShareAchievement path={certificateShare.path} text={certificateShare.text} />}
+          </div>
         ) : (
           <span className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600">
             {xpOf(toCertificate)} XP to the certificate
@@ -84,6 +96,7 @@ const SubjectCard = ({
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {MILESTONES.map((m) => {
           const reached = milestoneReached(m, s.earned, s.total);
+          const share = reached ? shares.get(`${s.name}:${m.percent}`) : undefined;
           return (
             <li
               key={m.percent}
@@ -98,6 +111,11 @@ const SubjectCard = ({
                 </span>
               </span>
               <span className="sr-only">{reached ? "reached" : "not reached yet"}</span>
+              {share && (
+                <span className="ml-auto">
+                  <ShareAchievement path={share.path} text={share.text} />
+                </span>
+              )}
             </li>
           );
         })}
@@ -189,6 +207,33 @@ const ProgressPage = async ({ searchParams }: { searchParams: Promise<{ [key: st
   const progress = await Promise.all(learners.map(async (s) => ({ s, r: await termReadiness(s, term) })));
   const keep = query.student ? `&student=${query.student}` : "";
 
+  // Learners and their parents can share each milestone reached
+  const { schoolName } = await getSettings();
+  const shares: Shares[] = await Promise.all(
+    progress.map(async ({ s, r }) =>
+      role !== "student" && role !== "parent"
+        ? new Map()
+        : new Map(
+            await Promise.all(
+              r.subjects.flatMap((sub) =>
+                MILESTONES.filter((m) => milestoneReached(m, sub.earned, sub.total)).map(async (m) => {
+                  const a = {
+                    name: shareName(s.name, s.surname),
+                    grade: s.grade.level,
+                    subject: sub.name,
+                    term: term.name,
+                    milestone: m.percent,
+                    xp: xpOf(sub.earned),
+                    totalXp: xpOf(sub.total),
+                  };
+                  return [`${sub.name}:${m.percent}`, { path: `/share/${await shareToken(a)}`, text: shareText(a, schoolName) }] as const;
+                })
+              )
+            )
+          )
+    )
+  );
+
   return (
     <div className="flex-1 m-4 mt-0 flex flex-col gap-4">
       <section className="card p-4 flex flex-col gap-3">
@@ -216,7 +261,7 @@ const ProgressPage = async ({ searchParams }: { searchParams: Promise<{ [key: st
         )}
       </section>
 
-      {progress.map(({ s, r }) => (
+      {progress.map(({ s, r }, n) => (
         <div key={s.id} className="flex flex-col gap-4">
           <section className="card p-4 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -237,7 +282,9 @@ const ProgressPage = async ({ searchParams }: { searchParams: Promise<{ [key: st
           {r.subjects.length === 0 ? (
             <p className="card p-4 text-sm text-gray-500">No tests have been published for {term.name} yet.</p>
           ) : (
-            r.subjects.map((sub) => <SubjectCard key={sub.name} s={sub} student={s} termId={term.id} viewer={role} />)
+            r.subjects.map((sub) => (
+              <SubjectCard key={sub.name} s={sub} student={s} termId={term.id} viewer={role} shares={shares[n]} />
+            ))
           )}
         </div>
       ))}

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import PrintButton from "@/components/PrintButton";
+import ShareAchievement from "@/components/ShareAchievement";
+import { shareName, shareText, shareToken } from "@/lib/achievementShare";
 import { auth } from "@/lib/auth";
 import { gradeLabel } from "@/lib/phases";
 import prisma from "@/lib/prisma";
@@ -43,6 +45,20 @@ const CertificatePage = async ({ searchParams }: { searchParams: Promise<{ [key:
 
   const settings = await getSettings();
   const { logoUrl } = siteContent(settings);
+  // Learners and parents can share it; the public page shows only the first name and initial
+  const achievement = {
+    name: shareName(learner.name, learner.surname),
+    grade: learner.grade.level,
+    subject: subject.name,
+    term: term.name,
+    milestone: CERTIFICATE_PERCENT,
+    xp: xpOf(subject.earned),
+    totalXp: xpOf(subject.total),
+  };
+  const share =
+    role === "student" || role === "parent"
+      ? { path: `/share/${await shareToken(achievement)}`, text: shareText(achievement, settings.schoolName) }
+      : null;
   const issued = new Date().toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" });
 
   return (
@@ -50,7 +66,10 @@ const CertificatePage = async ({ searchParams }: { searchParams: Promise<{ [key:
       <style>{"@page { size: A4 landscape; margin: 0; }"}</style>
       <div className="flex w-full max-w-4xl items-center justify-between gap-4 print:hidden">
         <Link href={back} className="text-sm text-gray-600 hover:text-gray-900">← Back to progress</Link>
-        <PrintButton />
+        <div className="flex items-center gap-2">
+          {share && <ShareAchievement path={share.path} text={share.text} label="Share certificate" />}
+          <PrintButton />
+        </div>
       </div>
 
       <article className="w-full max-w-4xl aspect-[297/210] bg-white shadow-lg print:shadow-none print:max-w-none print:w-[297mm] print:h-[210mm] p-3 sm:p-5">
