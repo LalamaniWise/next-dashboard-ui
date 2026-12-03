@@ -86,7 +86,7 @@ const RegistrationPage = async ({ params }: { params: Promise<{ id: string }> })
             <Detail label="Username" value={`@${reg.username}`} />
             <Detail label="Date of birth" value={formatDate(reg.birthday)} />
             <Detail label="Sex" value={registrationStatusLabel(reg.sex)} />
-            <Detail label="Blood type" value={reg.bloodType} />
+            {reg.bloodType && <Detail label="Blood type" value={reg.bloodType} />}
             <Detail label="Phone" value={reg.phone} />
             <Detail label="Email" value={reg.email} />
             <Detail label="Address" value={reg.address} />

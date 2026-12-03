@@ -101,7 +101,8 @@ export const studentSchema = z.object({
   phone: z.string().optional(),
   address: z.string(),
   img: z.string().optional(),
-  bloodType: z.string().min(1, { message: "Blood Type is required!" }),
+  // Not asked at registration any more
+  bloodType: z.string().trim().optional(),
   birthday: z.coerce.date({ message: "Birthday is required!" }),
   sex: z.enum(["MALE", "FEMALE"], { message: "Sex is required!" }),
   gradeId: z.coerce.number().min(1, { message: "Grade is required!" }),
@@ -356,7 +357,6 @@ export const studentRegistrationSchema = z
       .date({ message: "Date of birth is required!" })
       .max(new Date(), { message: "Date of birth must be in the past!" }),
     sex: z.enum(["MALE", "FEMALE"], { message: "Sex is required!" }),
-    bloodType: z.string().trim().min(1, { message: "Blood type is required!" }),
     email: z
       .string()
       .trim()

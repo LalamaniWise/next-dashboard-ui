@@ -161,7 +161,7 @@ const StudentForm = ({
           error={errors.address}
         />
         <InputField
-          label="Blood Type"
+          label="Blood Type (optional)"
           name="bloodType"
           defaultValue={data?.bloodType}
           register={register}
