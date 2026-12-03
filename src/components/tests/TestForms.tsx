@@ -7,8 +7,10 @@ import {
   addTerm,
   deleteQuestion,
   deleteTerm,
+  makeTermExam,
   publishTest,
   saveQuestion,
+  setTestTerm,
   submitTest,
   writeMissingTests,
   writeTest,
@@ -96,6 +98,101 @@ export const PublishTestButton = ({ id, published }: { id: number; published: bo
       >
         {pending ? "Saving..." : published ? "Unpublish" : "Publish"}
       </button>
+    </form>
+  );
+};
+
+type Option = { id: number; name: string };
+
+// Makes a subject's term exam from the questions in that term's tests
+export const MakeTermExam = ({ terms, grades, subjects, termId }: { terms: Option[]; grades: Option[]; subjects: Option[]; termId: number | null }) => {
+  const [state, action, pending] = useActionState(makeTermExam, initial);
+  useResult(state);
+  const select = "form-control w-auto";
+  return (
+    <form action={action} className="mt-3 flex flex-wrap items-end gap-2">
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        Term
+        <select name="termId" required defaultValue={termId ?? ""} className={select}>
+          <option value="" disabled>Choose</option>
+          {terms.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        Grade
+        <select name="gradeId" required defaultValue="" className={select}>
+          <option value="" disabled>Choose</option>
+          {grades.map((g) => (
+            <option key={g.id} value={g.id}>{g.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        Subject
+        <select name="subjectId" required defaultValue="" className={select}>
+          <option value="" disabled>Choose</option>
+          {subjects.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+      </label>
+      <button className="btn-primary" disabled={pending || terms.length === 0}>
+        {pending ? "Drawing questions..." : "Make term exam"}
+      </button>
+    </form>
+  );
+};
+
+// Redraws an exam nobody has written yet
+export const RedrawTermExam = ({ termId, gradeId, subjectId }: { termId: number; gradeId: number; subjectId: number }) => {
+  const [state, action, pending] = useActionState(makeTermExam, initial);
+  useResult(state);
+  return (
+    <form action={action}>
+      <input type="hidden" name="termId" value={termId} />
+      <input type="hidden" name="gradeId" value={gradeId} />
+      <input type="hidden" name="subjectId" value={subjectId} />
+      <button className={`${smallButton} bg-gray-100 text-gray-700 hover:bg-gray-200`} disabled={pending}>
+        {pending ? "Drawing..." : "Redraw"}
+      </button>
+    </form>
+  );
+};
+
+// The term a video's or material's test counts towards, saved as soon as it changes
+export const TestTermSelect = ({
+  kind,
+  id,
+  terms,
+  termId,
+}: {
+  kind: "video" | "material";
+  id: number;
+  terms: Option[];
+  termId: number | null;
+}) => {
+  const [state, action, pending] = useActionState(setTestTerm, initial);
+  useResult(state, { quiet: true });
+  const formRef = useRef<HTMLFormElement>(null);
+  return (
+    <form action={action} ref={formRef}>
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      <select
+        name="termId"
+        aria-label="Term"
+        defaultValue={termId ?? ""}
+        disabled={pending}
+        onChange={() => formRef.current?.requestSubmit()}
+        className="rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700"
+      >
+        <option value="">When published</option>
+        {terms.map((t) => (
+          <option key={t.id} value={t.id}>{t.name}</option>
+        ))}
+      </select>
     </form>
   );
 };

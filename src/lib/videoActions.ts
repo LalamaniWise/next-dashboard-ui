@@ -106,6 +106,11 @@ export const publishVideo = async (_state: State, formData: FormData): Promise<S
   const parsed = publishVideoSchema.safeParse({ id: formData.get("id"), grades: formData.getAll("grades") });
   if (!parsed.success) return fail(firstIssue(parsed.error));
   const { id, grades } = parsed.data;
+  // The term its test counts towards; empty means the term it's published in
+  const termId = Number(formData.get("termId")) || null;
+  if (termId && !(await prisma.term.findUnique({ where: { id: termId }, select: { id: true } }))) {
+    return fail("That term was removed.");
+  }
 
   const found = await prisma.grade.count({ where: { id: { in: grades } } });
   if (found !== new Set(grades).size) return fail("One of those grades no longer exists.");
@@ -114,7 +119,7 @@ export const publishVideo = async (_state: State, formData: FormData): Promise<S
   }
   await prisma.video.update({
     where: { id },
-    data: { status: "PUBLISHED", grades: { set: grades.map((g) => ({ id: g })) } },
+    data: { status: "PUBLISHED", termId, grades: { set: grades.map((g) => ({ id: g })) } },
   });
   // Claude writes its test for a teacher to check (see /list/tests)
   after(() => ensureQuiz({ videoId: id }).then(() => revalidatePath("/list/tests")));

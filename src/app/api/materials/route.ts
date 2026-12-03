@@ -60,6 +60,11 @@ export async function POST(request: Request) {
   if (!(await canUploadFor(role, userId, d.subjectId))) {
     return fail("You can only upload materials for subjects you teach.", 403);
   }
+  // The term its test counts towards; empty means the term it's published in
+  const termId = Number(form.get("termId")) || null;
+  if (termId && !(await prisma.term.findUnique({ where: { id: termId }, select: { id: true } }))) {
+    return fail("That term was removed.");
+  }
 
   const storedName = `${randomUUID()}${ext}`;
   await saveFile("materials", storedName, new Uint8Array(await file.arrayBuffer()), ALLOWED_FILES[ext]);
@@ -74,6 +79,7 @@ export async function POST(request: Request) {
         subjectId: d.subjectId,
         gradeId: d.gradeId || null,
         year: d.year || null,
+        termId,
         fileName: path.basename(file.name).slice(0, 200),
         storedName,
         mimeType: ALLOWED_FILES[ext],

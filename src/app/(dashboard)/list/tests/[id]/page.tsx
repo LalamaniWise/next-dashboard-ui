@@ -4,7 +4,14 @@ import { PublishTestButton, QuestionEditor, TakeTestForm } from "@/components/te
 import { auth } from "@/lib/auth";
 import { gradeLabel } from "@/lib/phases";
 import prisma from "@/lib/prisma";
-import { learnerQuizWhere, parseOptions, quizLearnersFor } from "@/lib/quizzes";
+import {
+  EXAM_UNLOCK_PERCENT,
+  learnerQuizWhere,
+  parseOptions,
+  quizLearnersFor,
+  termExamOpen,
+  xpOf,
+} from "@/lib/quizzes";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -30,6 +37,9 @@ const TestPage = async ({
     include: {
       video: { select: { title: true, subjectName: true, grade: true, youtubeUrl: true } },
       material: { select: { id: true, title: true, subject: { select: { name: true } }, grade: { select: { level: true } } } },
+      term: { select: { name: true } },
+      subject: { select: { name: true } },
+      grade: { select: { level: true } },
       questions: { orderBy: { position: "asc" } },
       _count: { select: { attempts: true } },
     },
@@ -38,7 +48,9 @@ const TestPage = async ({
 
   const questions = quiz.questions.map((q) => ({ ...q, options: parseOptions(q.options) }));
   const total = questions.reduce((sum, q) => sum + q.marks, 0);
-  const about = quiz.video
+  const about = quiz.term
+    ? `${quiz.subject?.name} · ${quiz.grade ? gradeLabel(quiz.grade.level) : ""} · Term exam: ${quiz.term.name}`
+    : quiz.video
     ? `${quiz.video.subjectName} · ${gradeLabel(quiz.video.grade)} · Lesson video: ${quiz.video.title}`
     : quiz.material
     ? `${quiz.material.subject.name} · ${quiz.material.grade ? gradeLabel(quiz.material.grade.level) : "All grades"} · Material: ${quiz.material.title}`
@@ -60,7 +72,7 @@ const TestPage = async ({
       </Link>
       <h1 className="text-lg font-semibold">{quiz.title}</h1>
       <p className="text-xs text-gray-500">
-        {about} · {questions.length} questions · {total} marks
+        {about} · {questions.length} questions · {total} marks · {xpOf(total)} XP
       </p>
       {sourceLink}
     </div>
@@ -78,6 +90,8 @@ const TestPage = async ({
         <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-3 py-2">
           {locked
             ? `${quiz._count.attempts} learner${quiz._count.attempts === 1 ? " has" : "s have"} taken this test, so its questions can no longer change.`
+            : quiz.term
+            ? "These questions were drawn from the term's published tests, with the options shuffled. Check them, edit or remove anything that doesn't fit, then publish. An exam must be out of 20 to 60 marks."
             : "Check every question and its correct answer (shown in green). Edit or remove anything that's wrong, then publish. A test must be out of 20 to 40 marks."}
         </p>
         <ol className="flex flex-col gap-3">
@@ -92,6 +106,21 @@ const TestPage = async ({
   const attempt = await prisma.quizAttempt.findUnique({
     where: { quizId_studentId: { quizId: quiz.id, studentId: learner.id } },
   });
+
+  if (!attempt && !(await termExamOpen(learner, quiz))) {
+    return (
+      <div className="flex-1 m-4 mt-0 card p-4 flex flex-col gap-4">
+        {header}
+        <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-3 py-2">
+          This exam opens once {role === "parent" ? `${learner.name} has` : "you have"} {EXAM_UNLOCK_PERCENT}% of the XP
+          from the term&apos;s tests in {quiz.subject?.name ?? "this subject"}.{" "}
+          <Link href="/list/progress" className="text-indigo-600 hover:underline">
+            See progress
+          </Link>
+        </p>
+      </div>
+    );
+  }
 
   if (!attempt) {
     return (

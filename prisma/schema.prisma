@@ -161,6 +161,7 @@ model Grade {
   playlists     Playlist[]
   videos        Video[]
   subjects      Subject[]
+  termExams     Quiz[]
 }
 
 model Class {
@@ -195,6 +196,7 @@ model Subject {
   materials     Material[]
   feeRates      FeeRate[]
   playlists     Playlist[]
+  termExams     Quiz[]
 }
 
 model Lesson {
@@ -424,14 +426,14 @@ enum LessonFormat {
 
 // A subject a student takes, and how they're taught it
 model StudentSubject {
-  studentId String
-  subjectId Int
-  format    LessonFormat
+  studentId     String
+  subjectId     Int
+  format        LessonFormat
   // Additional sessions a month on top of the lesson type's usual ones,
   // each billed at the rate's extraSessionAmount
-  extraSessions Int      @default(0)
-  student   Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  subject   Subject      @relation(fields: [subjectId], references: [id])
+  extraSessions Int          @default(0)
+  student       Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject       Subject      @relation(fields: [subjectId], references: [id])
 
   @@id([studentId, subjectId])
   @@index([subjectId])
@@ -496,9 +498,12 @@ model Material {
   mimeType     String
   size         Int
   uploadedById String
+  // The term its test counts towards; empty means the term its test was published in
+  termId       Int?
   createdAt    DateTime     @default(now())
   subject      Subject      @relation(fields: [subjectId], references: [id])
   grade        Grade?       @relation(fields: [gradeId], references: [id])
+  term         Term?        @relation(fields: [termId], references: [id], onDelete: SetNull)
   quiz         Quiz?
 
   @@index([subjectId])
@@ -541,16 +546,16 @@ model PlaylistVideo {
 // subject is the school-wide default; a subject's own row overrides it
 // field by field, so any empty field falls back to the default.
 model FeeRate {
-  id            Int          @id @default(autoincrement())
-  subjectId     Int?
-  format        LessonFormat
-  monthlyAmount Int?
+  id                 Int          @id @default(autoincrement())
+  subjectId          Int?
+  format             LessonFormat
+  monthlyAmount      Int?
   // Added to the monthly fee for each additional session a month; empty
   // when the school doesn't sell extra sessions for this lesson type
   extraSessionAmount Int?
   // How the lessons run, e.g. "2 sessions a week, 1 hour each"
-  schedule      String?
-  subject       Subject?     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  schedule           String?
+  subject            Subject?     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([subjectId, format])
 }
@@ -683,6 +688,9 @@ model Video {
   status      VideoStatus @default(PENDING)
   // Who sees it once published: learners in these grades
   grades      Grade[]
+  // The term its test counts towards; empty means the term its test was published in
+  termId      Int?
+  term        Term?       @relation(fields: [termId], references: [id], onDelete: SetNull)
   createdAt   DateTime    @default(now())
   quiz        Quiz?
 
@@ -722,11 +730,14 @@ enum SchoolPhase {
 // A school term, set by an admin. A learner's readiness for a term is worked
 // out from the tests published during it.
 model Term {
-  id        Int      @id @default(autoincrement())
+  id        Int        @id @default(autoincrement())
   name      String
   startDate DateTime
   endDate   DateTime
-  createdAt DateTime @default(now())
+  createdAt DateTime   @default(now())
+  videos    Video[]
+  materials Material[]
+  exams     Quiz[]
 
   @@index([startDate])
 }
@@ -748,6 +759,11 @@ model Quiz {
   title       String
   videoId     Int?           @unique
   materialId  Int?           @unique
+  // A term exam has no video or material: it's drawn from the questions of
+  // the term's published tests for one subject and grade
+  termId      Int?
+  subjectId   Int?
+  gradeId     Int?
   status      QuizStatus     @default(GENERATING)
   error       String?
   // The term a test counts towards is the one it was published in
@@ -756,9 +772,13 @@ model Quiz {
   updatedAt   DateTime       @updatedAt
   video       Video?         @relation(fields: [videoId], references: [id], onDelete: Cascade)
   material    Material?      @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  term        Term?          @relation(fields: [termId], references: [id], onDelete: Cascade)
+  subject     Subject?       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  grade       Grade?         @relation(fields: [gradeId], references: [id], onDelete: Cascade)
   questions   QuizQuestion[]
   attempts    QuizAttempt[]
 
+  @@unique([termId, subjectId, gradeId])
   @@index([status])
 }
 

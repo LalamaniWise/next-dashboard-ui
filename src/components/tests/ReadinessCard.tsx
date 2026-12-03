@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { currentTerm, QuizLearner, readinessBand, termReadiness } from "@/lib/quizzes";
+import { currentTerm, QuizLearner, readinessBand, termReadiness, xpOf } from "@/lib/quizzes";
 
 // A learner's readiness for this term's tests and exams, from the
 // multiple-choice tests on their lesson videos and study materials
@@ -18,8 +18,8 @@ const ReadinessCard = async ({ students, title = "Term readiness" }: { students:
               : "Shows once the school has set this year's term dates."}
           </p>
         </div>
-        <Link href="/list/tests" className="shrink-0 text-xs text-indigo-600 hover:underline">
-          Tests
+        <Link href="/list/progress" className="shrink-0 text-xs text-indigo-600 hover:underline">
+          XP &amp; milestones
         </Link>
       </div>
       {term &&
@@ -41,7 +41,9 @@ const ReadinessCard = async ({ students, title = "Term readiness" }: { students:
                   </span>
                 </div>
                 <p className="text-xs text-gray-500">
-                  {r.earned} of {r.total} marks · {r.taken} of {r.tests} test{r.tests === 1 ? "" : "s"} taken
+                  {xpOf(r.earned)} of {xpOf(r.total)} XP · {r.taken} of {r.tests} test{r.tests === 1 ? "" : "s"} taken
+                  {r.subjects.some((sub) => sub.certified) &&
+                    ` · ${r.subjects.filter((sub) => sub.certified).length} certificate${r.subjects.filter((sub) => sub.certified).length === 1 ? "" : "s"}`}
                 </p>
                 <ul className="flex flex-col gap-2">
                   {r.subjects.map((sub) => (
