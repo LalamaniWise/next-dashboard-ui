@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import AutoRefresh from "@/components/AutoRefresh";
 import Menu from "@/components/Menu";
 import Navbar from "@/components/Navbar";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
@@ -35,6 +36,7 @@ export default async function DashboardLayout({
       </aside>
 
       <div className="w-[86%] md:w-[92%] lg:w-[84%] xl:w-[86%] bg-[#F7F8FA] overflow-y-auto flex flex-col">
+        <AutoRefresh />
         <Navbar />
         {children}
       </div>
