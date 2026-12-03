@@ -1,0 +1,130 @@
+{
+  "title": "GAAP Principles: Matching and Prudence",
+  "subject": "Accounting",
+  "grade": 11,
+  "seriesGrades": [10, 11, 12],
+  "topic": "GAAP principles",
+  "subtopic": "Matching and prudence: the principles behind year-end adjustments",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Matching and Prudence",
+      "subheading": "Accounting · Grades 10 to 12 · Part 3",
+      "narration": "Welcome to part three of our GAAP series. Today we look at matching and prudence. These two principles are the reason we do year-end adjustments, so they are very important in Grade eleven and twelve."
+    },
+    {
+      "type": "bullets",
+      "heading": "The matching principle",
+      "bullets": [
+        "Income and expenses are recorded in the financial year they belong to",
+        "Not when the cash is received or paid",
+        "Expenses are matched with the income they help to earn",
+        "So the profit for the year is correct"
+      ],
+      "narration": "The matching principle says that income and expenses must be recorded in the financial year they belong to, and not in the year the cash is received or paid. The expenses of a year are matched with the income they helped to earn. Only then is the profit for that year correct. This is also called the accrual basis of accounting."
+    },
+    {
+      "type": "bullets",
+      "heading": "Matching: the year-end adjustments",
+      "bullets": [
+        "Accrued expenses: used this year, not yet paid",
+        "Prepaid expenses: paid now for next year",
+        "Accrued income: earned this year, not yet received",
+        "Income received in advance: received now for next year",
+        "Depreciation and consumable stores on hand"
+      ],
+      "narration": "Every year-end adjustment applies the matching principle. Accrued expenses were used this year but not yet paid, so we add them. Prepaid expenses were paid this year for next year, so we take them out. Accrued income was earned this year but not yet received, and income received in advance belongs to next year. Depreciation spreads the cost of an asset over the years that use it, and consumable stores on hand are not yet an expense."
+    },
+    {
+      "type": "steps",
+      "heading": "Example: rent paid in advance",
+      "lines": [
+        "\\text{Year end: 28 February 2027}",
+        "\\text{Rent paid: } 39\\,000 \\ \\text{for 13 months (to 31 March 2027)}",
+        "\\text{Per month: } 39\\,000 \\div 13 = 3\\,000",
+        "\\text{Rent expense: } 12 \\times 3\\,000 = 36\\,000",
+        "\\text{Prepaid (next year): } 3\\,000"
+      ],
+      "narration": "Here is an example. The financial year ends on twenty eight February twenty twenty seven. The business paid thirty nine thousand rand rent, covering thirteen months up to thirty one March twenty twenty seven. That is three thousand rand per month. Only twelve months belong to this year, so the rent expense is thirty six thousand rand. The extra three thousand is rent paid in advance for next year. It is shown as a current asset, prepaid expenses."
+    },
+    {
+      "type": "steps",
+      "heading": "Example: an unpaid account",
+      "lines": [
+        "\\text{Water and electricity (trial balance): } 20\\,150",
+        "+\\ 1\\,850 \\ \\text{(February account, not yet paid)}",
+        "= 22\\,000 \\ \\text{(expense for the year)}",
+        "\\text{Accrued expense (current liability): } 1\\,850"
+      ],
+      "narration": "Another example. The trial balance shows water and electricity of twenty thousand one hundred and fifty rand. The account for February, one thousand eight hundred and fifty rand, has not been paid yet. But the water and electricity were used in this financial year, so the expense must be in this year. The expense becomes twenty two thousand rand, and the one thousand eight hundred and fifty is shown as a current liability, accrued expenses."
+    },
+    {
+      "type": "bullets",
+      "heading": "The prudence principle",
+      "bullets": [
+        "Be careful (conservative) when there is uncertainty",
+        "Do not overstate assets or income",
+        "Do not understate liabilities or expenses",
+        "Rather show a realistic, careful profit"
+      ],
+      "narration": "The prudence principle means being careful when there is uncertainty. Accountants must not overstate assets or income, and must not understate liabilities or expenses. When in doubt, they rather show a careful, realistic profit than a profit that might be too high. Users who rely on the statements should not get a nasty surprise later."
+    },
+    {
+      "type": "steps",
+      "heading": "Prudence: debtors",
+      "lines": [
+        "\\text{Debtors control: } 48\\,000",
+        "-\\ 2\\,000 \\ \\text{(bad debt written off)} = 46\\,000",
+        "\\text{Provision for bad debts: } 5\\% \\times 46\\,000 = 2\\,300",
+        "\\text{Net debtors: } 46\\,000 - 2\\,300 = 43\\,700"
+      ],
+      "narration": "The best example of prudence is debtors. Debtors control shows forty eight thousand rand. One debtor who owes two thousand rand will never pay, so we write it off as a bad debt, leaving forty six thousand. We also know from experience that some other debtors will not pay, but we don't know who yet. So we create a provision for bad debts of five percent, two thousand three hundred rand. The Statement of Financial Position shows net debtors of forty three thousand seven hundred rand, a realistic amount the business expects to collect."
+    },
+    {
+      "type": "bullets",
+      "heading": "More examples of prudence",
+      "bullets": [
+        "Writing off bad debts and the provision for bad debts",
+        "Trading stock: lost or damaged stock is written off",
+        "Not recording income until it is earned",
+        "Recording a likely loss as soon as it is known"
+      ],
+      "narration": "Other examples of prudence: writing off bad debts and making a provision for bad debts, writing off trading stock that is lost, stolen or damaged, not recording income until it has really been earned, and recording a loss as soon as it becomes likely. In the exam, if the question mentions being careful, realistic or conservative, think prudence."
+    },
+    {
+      "type": "bullets",
+      "heading": "Exam tips",
+      "bullets": [
+        "Income and expenses in the correct financial year: matching",
+        "Year-end adjustments, accruals and prepayments: matching",
+        "Provision for bad debts, careful values: prudence",
+        "Assets and profit must not be overstated: prudence"
+      ],
+      "narration": "Exam tips. If income and expenses must be shown in the correct financial year, or the question is about accruals and prepayments, the answer is matching. If the question is about a provision for bad debts, or about not overstating assets and profit, the answer is prudence."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: materiality, relevance and reliability"
+    ],
+    "narration": "Thank you for watching part three. Download the activity and practise matching and prudence with real year-end adjustments. In part four we cover materiality, and relevance and reliability. Please like and share this lesson, and follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "Matching and Prudence",
+    "instructions": "The financial year of Ndlovu Traders ends on 28 February 2027. Answer all the questions and show your working.",
+    "questions": [
+      {"text": "Explain the matching principle.", "marks": 2, "answer": ["Income and expenses are recorded in the financial year to which they relate", "not when cash is received or paid, so the profit for the year is correct"]},
+      {"text": "Insurance of R18~200 was paid for 14 months, from 1 March 2026 to 30 April 2027. Calculate the insurance expense for the year and the amount prepaid.", "marks": 4, "answer": ["Per month: 18~200 / 14 = R1~300", "Expense: 12 $\\times$ 1~300 = R15~600", "Prepaid: 2 $\\times$ 1~300 = R2~600"]},
+      {"text": "The telephone account for February 2027, R940, has not been paid. The trial balance shows telephone of R10~460. Calculate the telephone expense for the year.", "marks": 2, "answer": ["10~460 + 940 = R11~400"]},
+      {"text": "Rent income of R96~000 was received for 16 months, up to 30 June 2027. Calculate the rent income for the year and the income received in advance.", "marks": 4, "answer": ["Per month: 96~000 / 16 = R6~000", "Rent income: 12 $\\times$ 6~000 = R72~000", "Received in advance: 4 $\\times$ 6~000 = R24~000"]},
+      {"text": "Explain the prudence principle.", "marks": 2, "answer": ["Be careful when there is uncertainty", "Do not overstate assets or income, or understate liabilities or expenses"]},
+      {"text": "Debtors control shows R62~000. A debt of R2~000 must be written off, and the provision for bad debts must be 4\\% of debtors. Calculate the provision and the net debtors.", "marks": 4, "answer": ["Debtors after the write-off: 62~000 - 2~000 = R60~000", "Provision: 4\\% $\\times$ 60~000 = R2~400", "Net debtors: 60~000 - 2~400 = R57~600"]},
+      {"text": "Name the GAAP principle: stationery on hand of R650 at year end is not shown as an expense for this year.", "marks": 1, "answer": ["Matching"]}
+    ]
+  }
+}

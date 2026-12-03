@@ -1,0 +1,181 @@
+{
+  "title": "Bank Overdraft Reconciliation: A Full Activity, Step by Step",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "An overdraft, stale and post-dated cheques, and a missing bank statement balance",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Overdraft: A Full Activity",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 10",
+      "narration": "Welcome to part ten of our reconciliations series. In part seven we worked through a full bank reconciliation with a favourable balance. Today the business has an overdraft, and the exam adds three twists: a stale cheque, a post-dated cheque, and a bank statement balance that we must calculate ourselves. Get a pen and paper and work along with me."
+    },
+    {
+      "type": "bullets",
+      "heading": "Information A: last month, 31 July",
+      "bullets": [
+        "Bongani's Bakery: bank reconciliation statement, 31 July 2026",
+        "Debit balance per bank statement (overdraft): R6 200",
+        "Credit outstanding deposit: R2 900",
+        "Debit cheque 402: R1 300 · cheque 391 (20 February 2026): R850",
+        "Credit balance per Bank account (overdraft): R5 450"
+      ],
+      "narration": "Here is the question. Information A is last month's bank reconciliation statement of Bongani's Bakery, on thirty one July. The bank statement shows a debit balance of six thousand two hundred rand. A debit balance on the bank statement means an overdraft: the business owes the bank. There was an outstanding deposit of two thousand nine hundred, and two outstanding cheques: cheque four hundred and two for one thousand three hundred, and cheque three hundred and ninety one, dated twenty February, for eight hundred and fifty. The Bank account had a credit balance, also an overdraft, of five thousand four hundred and fifty rand."
+    },
+    {
+      "type": "bullets",
+      "heading": "Information B and C: August",
+      "bullets": [
+        "Provisional totals: CRJ R36 400, CPJ R39 150",
+        "Bank statement: deposit R2 900 and cheque 402 R1 300; no cheque 391",
+        "Service fees R295, interest on overdraft R410",
+        "Debit order (insurance) R1 100, R/D cheque from debtor R. Shezi R900",
+        "EFT from debtor L. Moloi R2 600",
+        "Cheque 421: R1 460 on the statement, R1 640 in the CPJ"
+      ],
+      "narration": "Information B gives the provisional journal totals for August: the Cash Receipts Journal is thirty six thousand four hundred, and the Cash Payments Journal is thirty nine thousand one hundred and fifty. Information C is the August bank statement. It shows last month's deposit of two thousand nine hundred and cheque four hundred and two, but not cheque three hundred and ninety one. It also shows items that are not in our journals: service fees of two hundred and ninety five, interest on the overdraft of four hundred and ten, an insurance debit order of one thousand one hundred, a cheque of nine hundred from debtor R Shezi that was dishonoured, and an electronic transfer of two thousand six hundred from debtor L Moloi. Finally, cheque four hundred and twenty one is one thousand four hundred and sixty on the statement, but one thousand six hundred and forty in the C P J. The statement is correct."
+    },
+    {
+      "type": "bullets",
+      "heading": "Information D: our books only",
+      "bullets": [
+        "Deposit of 31 August: R3 750, not on the statement",
+        "Cheque 428: R2 080, not presented",
+        "Cheque 431: R1 500, dated 15 September 2026, entered in August's CPJ",
+        "The closing balance on the bank statement is not given"
+      ],
+      "narration": "Information D lists items in our books that are not on the bank statement. The deposit of thirty one August, three thousand seven hundred and fifty, has not reached the statement yet. Cheque four hundred and twenty eight, for two thousand and eighty, has not been presented. And cheque four hundred and thirty one, for one thousand five hundred, is dated fifteen September, but was entered in August's Cash Payments Journal. Notice one more thing: the closing balance on the bank statement is not given. We will have to calculate it."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 1: tick last month's items",
+      "bullets": [
+        "Deposit R2 900: on the August statement, tick it",
+        "Cheque 402 R1 300: on the statement, tick it",
+        "Cheque 391 R850: NOT on the statement",
+        "Dated 20 February: six months old on 20 August",
+        "So cheque 391 is now STALE"
+      ],
+      "narration": "Step one, as always, tick last month's outstanding items against this month's bank statement. The deposit of two thousand nine hundred is there: tick it. Cheque four hundred and two is there: tick it. Cheque three hundred and ninety one is not there. Look at its date: twenty February. A cheque older than six months is stale, and the bank will not pay it. On twenty August it became six months old, so on thirty one August it is stale."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 2: stale and post-dated cheques",
+      "bullets": [
+        "Stale cheque 391: cancel it, R850 in the CRJ",
+        "Post-dated cheque 431: cannot be paid before 15 September",
+        "Cancel it in August: R1 500 in the CRJ",
+        "Record it again in September's CPJ",
+        "Neither cheque is an outstanding cheque"
+      ],
+      "narration": "Step two, deal with the special cheques. The stale cheque can never be paid, so we cancel it: we enter eight hundred and fifty in the Cash Receipts Journal, which puts the money back in our Bank account. The post-dated cheque, four hundred and thirty one, cannot be paid before fifteen September, so it should not reduce our bank balance in August. We cancel it by entering one thousand five hundred in August's C R J, and we record it again in September's C P J. Very important: neither of these cheques appears as an outstanding cheque on the reconciliation statement."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 3: additional CRJ totals",
+      "lines": [
+        "850 \\ \\text{(stale cheque 391)}",
+        "+\\ 2\\,600 \\ \\text{(EFT from L. Moloi)}",
+        "+\\ 180 \\ \\text{(cheque 421: } 1\\,640 - 1\\,460 \\text{)}",
+        "+\\ 1\\,500 \\ \\text{(post-dated cheque 431)}",
+        "= 5\\,130 \\quad \\text{CRJ: } 36\\,400 + 5\\,130 = 41\\,530"
+      ],
+      "narration": "Step three, the additional Cash Receipts Journal entries. The stale cheque, eight hundred and fifty. The transfer from Moloi, two thousand six hundred. Cheque four hundred and twenty one was recorded as one thousand six hundred and forty, but it was really one thousand four hundred and sixty. We paid out one hundred and eighty too much in our books, so we put one hundred and eighty back in the C R J. And the post-dated cheque, one thousand five hundred. The additional receipts are five thousand one hundred and thirty, so the final C R J total is forty one thousand five hundred and thirty."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 4: additional CPJ totals",
+      "lines": [
+        "295 \\ \\text{(service fees)}",
+        "+\\ 410 \\ \\text{(interest on overdraft)}",
+        "+\\ 1\\,100 \\ \\text{(insurance debit order)}",
+        "+\\ 900 \\ \\text{(R/D cheque, R. Shezi)}",
+        "= 2\\,705 \\quad \\text{CPJ: } 39\\,150 + 2\\,705 = 41\\,855"
+      ],
+      "narration": "Step four, the additional Cash Payments Journal entries: service fees of two hundred and ninety five, interest on the overdraft of four hundred and ten, the insurance debit order of one thousand one hundred, and Shezi's dishonoured cheque of nine hundred. The additional payments are two thousand seven hundred and five, so the final C P J total is forty one thousand eight hundred and fifty five."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 5: the Bank account",
+      "lines": [
+        "\\text{Opening balance: } -5\\,450 \\ \\text{(overdraft)}",
+        "+\\ 41\\,530 \\ \\text{(CRJ)}",
+        "-\\ 41\\,855 \\ \\text{(CPJ)}",
+        "= -5\\,775",
+        "\\text{Bank account: Cr } 5\\,775 \\ \\text{(overdraft)}"
+      ],
+      "narration": "Step five, the Bank account. With an overdraft, use negative numbers, as we learnt in part three. The opening balance is minus five thousand four hundred and fifty. Add the receipts, forty one thousand five hundred and thirty, and subtract the payments, forty one thousand eight hundred and fifty five. The answer is minus five thousand seven hundred and seventy five. So the Bank account has a credit balance, an overdraft, of five thousand seven hundred and seventy five rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 6: the missing statement balance",
+      "lines": [
+        "\\text{Bank account: } -5\\,775",
+        "-\\ 3\\,750 \\ \\text{(deposit not yet at the bank)}",
+        "+\\ 2\\,080 \\ \\text{(cheque 428 not yet paid by the bank)}",
+        "= -7\\,445",
+        "\\text{Bank statement: Dr } 7\\,445 \\ \\text{(overdraft)}"
+      ],
+      "narration": "Step six, the missing bank statement balance. Think like the bank. Start with our balance, minus five thousand seven hundred and seventy five. The bank has not received the deposit of three thousand seven hundred and fifty yet, so the bank's balance is lower than ours: subtract it. The bank has not paid cheque four hundred and twenty eight yet, so the bank's balance is higher than ours: add two thousand and eighty. The answer is minus seven thousand four hundred and forty five. The bank statement shows a debit balance, an overdraft, of seven thousand four hundred and forty five rand. Notice that we did not use the stale or the post-dated cheque."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 7: the statement, 31 August 2026",
+      "lines": [
+        "\\text{Debit balance per bank statement: Dr } 7\\,445",
+        "\\text{Credit outstanding deposit: Cr } 3\\,750",
+        "\\text{Debit outstanding cheque 428: Dr } 2\\,080",
+        "\\text{Credit balance per Bank account: Cr } 5\\,775",
+        "\\text{Totals: Dr } 9\\,525 = \\text{Cr } 9\\,525"
+      ],
+      "narration": "Step seven, the bank reconciliation statement on thirty one August. Start with the debit balance per bank statement, seven thousand four hundred and forty five. The outstanding deposit, three thousand seven hundred and fifty, goes in the credit column. The outstanding cheque four hundred and twenty eight, two thousand and eighty, goes in the debit column. The credit balance per Bank account, five thousand seven hundred and seventy five, goes in the credit column. Both columns add up to nine thousand five hundred and twenty five. The statement balances."
+    },
+    {
+      "type": "bullets",
+      "heading": "Where learners lose marks",
+      "bullets": [
+        "Listing the stale or post-dated cheque as outstanding",
+        "Putting the cheque 421 error in the CPJ instead of the CRJ",
+        "Mixing up signs: a debit on the bank statement is an overdraft",
+        "Forgetting the overdraft interest in the CPJ",
+        "Not thinking like the bank when a balance is missing"
+      ],
+      "narration": "Here is where learners lose marks. They list the stale or the post-dated cheque as an outstanding cheque. They put the cheque four hundred and twenty one error in the C P J, when we overpaid in our books and must put the difference back in the C R J. They mix up the signs: remember, a debit balance on the bank statement, and a credit balance in the Bank account, both mean an overdraft. They forget the interest on the overdraft. And when a balance is missing, they forget to think like the bank. Follow the seven steps every time."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Now try the activity on your own"
+    ],
+    "narration": "Thank you for watching part ten. Now it is your turn: download the activity, work through a new overdraft reconciliation on your own using the same seven steps, and check your answers with the memo. If this lesson helped you, please like it and share it with your study group. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Grade 12 Accounting lessons, and write your questions in the comments. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "Bank Overdraft Reconciliation: A Full Activity",
+    "instructions": "Use the information below for Siya's Car Wash to answer the questions. Show all your working.",
+    "information": [
+      "A: Bank reconciliation statement on 31 August 2026: debit balance per bank statement (overdraft) R4~300; credit outstanding deposit R1~800; debit cheque 610 R950; debit cheque 588 (dated 10 March 2026) R600; credit balance per Bank account (overdraft) R4~050.",
+      "B: Provisional totals for September: CRJ R28~600; CPJ R30~250.",
+      "C: The September bank statement shows the deposit of R1~800 and cheque 610, but not cheque 588.",
+      "C: Items on the bank statement only: bank charges R340; interest on overdraft R260; debit order for telephone R780; EFT from debtor A. Khan R1~950; R/D cheque from debtor M. Naidoo R620.",
+      "C: Cheque 622 was entered in the CPJ as R2~350. It is R2~530 on the bank statement, which is correct.",
+      "D: The deposit of 30 September, R2~400, and cheque 631, R1~150, are not on the bank statement.",
+      "D: Cheque 634 of R900, dated 15 October 2026, was entered in the September CPJ.",
+      "The closing balance on the bank statement on 30 September is not given."
+    ],
+    "questions": [
+      {"text": "What happens to the outstanding items in Information A? Explain how cheque 588 must be treated.", "marks": 2, "answer": ["The deposit of R1~800 and cheque 610 appear on the September statement: tick them", "Cheque 588 became stale on 10 September: cancel it with R600 in the CRJ"]},
+      {"text": "Calculate the additional CRJ entries and the final CRJ total for September.", "marks": 4, "answer": ["600 (stale cheque 588) + 1~950 (A. Khan) + 900 (post-dated cheque 634) = R3~450", "28~600 + 3~450 = R32~050"]},
+      {"text": "Calculate the additional CPJ entries and the final CPJ total for September.", "marks": 5, "answer": ["340 + 260 + 780 + 620 + 180 (cheque 622: 2~530 - 2~350) = R2~180", "30~250 + 2~180 = R32~430"]},
+      {"text": "Calculate the balance of the Bank account on 30 September 2026. Is it favourable or an overdraft?", "marks": 3, "answer": ["-4~050 + 32~050 - 32~430 = -4~430", "Credit balance of R4~430: an overdraft"]},
+      {"text": "Calculate the closing balance on the bank statement on 30 September 2026.", "marks": 3, "answer": ["-4~430 - 2~400 (outstanding deposit) + 1~150 (cheque 631) = -5~680", "Debit balance (overdraft) of R5~680 on the bank statement"]},
+      {"text": "Explain why cheque 634 is not an outstanding cheque, and how it is recorded.", "marks": 2, "answer": ["It is post-dated: the bank cannot pay it before 15 October", "Cancel it in the September CRJ and record it again in the October CPJ"]},
+      {"text": "Prepare the bank reconciliation statement on 30 September 2026.", "marks": 5, "answer": ["Debit balance per bank statement: Dr R5~680", "Credit outstanding deposit: Cr R2~400", "Debit outstanding cheque 631: Dr R1~150", "Credit balance per Bank account: Cr R4~430", "Totals: Dr R6~830 = Cr R6~830"]}
+    ]
+  }
+}

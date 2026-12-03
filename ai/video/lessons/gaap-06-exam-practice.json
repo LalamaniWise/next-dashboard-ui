@@ -1,0 +1,125 @@
+{
+  "title": "GAAP Principles: Exam Practice, Name the Principle",
+  "subject": "Accounting",
+  "grade": 12,
+  "seriesGrades": [10, 11, 12],
+  "topic": "GAAP principles",
+  "subtopic": "Exam practice: read the scenario and name the principle",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Exam Practice: Name the Principle",
+      "subheading": "Accounting · Grades 10 to 12 · Part 6",
+      "narration": "Welcome to part six, the final part of our GAAP series. Today is exam practice. We read eight scenarios, like the ones in your exam papers, and name the GAAP principle step by step. Pause the video before each answer and try it yourself first."
+    },
+    {
+      "type": "bullets",
+      "heading": "The method",
+      "bullets": [
+        "Step 1: read the scenario and underline the key words",
+        "Step 2: ask what the rule is protecting",
+        "Step 3: name the principle exactly",
+        "Step 4: if asked, explain it in one sentence"
+      ],
+      "narration": "Here is the method. Step one: read the scenario and underline the key words. Step two: ask what the rule is protecting. Is it about who the business is, what an asset is worth, which year something belongs to, being careful, what is important, or whether the information can be trusted? Step three: name the principle exactly, using the GAAP name. Step four: if the question asks for an explanation, give one clear sentence."
+    },
+    {
+      "type": "bullets",
+      "heading": "The key words",
+      "bullets": [
+        "Owner's private use, separate, drawings: business entity",
+        "Cost price, not market value: historical cost",
+        "Will continue to operate, useful life: going concern",
+        "Correct financial year, accruals, prepaid: matching",
+        "Careful, not overstated, provision: prudence",
+        "Small amounts grouped, shown separately: materiality",
+        "Useful, on time, checked, audited: relevance and reliability"
+      ],
+      "narration": "These are the key words to look for. Owner, private use, separate, drawings: business entity. Cost price, not market value: historical cost. Will continue to operate, useful life: going concern. Correct financial year, accruals, prepaid: matching. Careful, not overstated, provision: prudence. Small amounts grouped, or shown separately: materiality. Useful, on time, checked, audited: relevance and reliability."
+    },
+    {
+      "type": "bullets",
+      "heading": "Scenarios 1 and 2",
+      "bullets": [
+        "1. The owner's private car is not shown as an asset of the business",
+        "Answer: business entity rule",
+        "2. Land bought for R600 000 is worth R950 000, but shown at R600 000",
+        "Answer: historical cost"
+      ],
+      "narration": "Scenario one. The owner's private car is not shown as an asset of the business. The key words are owner and private. The car belongs to the owner, not to the business. Answer: the business entity rule. Scenario two. Land bought for six hundred thousand rand is now worth nine hundred and fifty thousand, but is still shown at six hundred thousand. The key words are bought for, and the value it is not shown at. Answer: historical cost."
+    },
+    {
+      "type": "bullets",
+      "heading": "Scenarios 3 and 4",
+      "bullets": [
+        "3. Rent for March, paid in February, is not an expense of this year",
+        "Answer: matching",
+        "4. 5% of debtors is set aside because some will not pay",
+        "Answer: prudence"
+      ],
+      "narration": "Scenario three. The financial year ends in February. Rent for March, paid in February, is not an expense of this year. The key words are paid in advance and this year. The expense must be in the year it belongs to. Answer: matching. Scenario four. Five percent of debtors is set aside, because some debtors will probably not pay. That is a provision for bad debts, so we do not overstate debtors. Answer: prudence."
+    },
+    {
+      "type": "bullets",
+      "heading": "Scenarios 5 and 6",
+      "bullets": [
+        "5. Postage, a padlock and tea are shown together as sundry expenses",
+        "Answer: materiality",
+        "6. Equipment is depreciated over 8 years, the period it will be used",
+        "Answer: going concern"
+      ],
+      "narration": "Scenario five. Postage, a padlock and tea are shown together as sundry expenses. The key words are small amounts grouped. Answer: materiality. Scenario six. Equipment is depreciated over eight years, the period the business expects to use it. The business assumes it will still be operating for those eight years. Answer: going concern. Some textbooks also accept matching here, because depreciation spreads the cost over the years that use the asset, but going concern is the best answer when the question stresses the future of the business."
+    },
+    {
+      "type": "bullets",
+      "heading": "Scenarios 7 and 8",
+      "bullets": [
+        "7. Every entry is supported by a source document and the books are audited",
+        "Answer: relevance and reliability",
+        "8. The owner takes stock home; it is debited to Drawings, not an expense",
+        "Answer: business entity rule"
+      ],
+      "narration": "Scenario seven. Every entry is supported by a source document, and the financial statements are audited. The key words are supported and audited, so the information can be trusted. Answer: relevance and reliability. Scenario eight. The owner takes stock home for private use, and it is debited to drawings, not to an expense. The key words are owner and private use. Answer: the business entity rule."
+    },
+    {
+      "type": "bullets",
+      "heading": "Where learners lose marks",
+      "bullets": [
+        "Writing a description instead of the principle's name",
+        "Mixing up matching and prudence",
+        "Mixing up historical cost and going concern",
+        "Giving two principles when the question asks for one"
+      ],
+      "narration": "Here is where learners lose marks. They write a description instead of the name of the principle. They mix up matching, which is about the correct year, with prudence, which is about being careful. They mix up historical cost, which is about the value recorded, with going concern, which is about the business continuing. And they give two answers when the question asks for one, which usually earns no marks. Use the key words and the method every time."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this series",
+      "Now try the activity on your own"
+    ],
+    "narration": "Thank you for watching the whole GAAP series. Well done! Now download the activity, name the principle in ten new scenarios, and check your answers with the memo. Please like and share this series with every Accounting learner you know, and follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube. Write your questions in the comments. Good luck!"
+  },
+  "activity": {
+    "title": "Exam Practice: Name the Principle",
+    "instructions": "Name the GAAP principle that applies to each scenario. In Questions 11 and 12, also explain your answer.",
+    "questions": [
+      {"text": "The owner's home electricity account, paid by the business, is debited to Drawings.", "marks": 1, "answer": ["Business entity rule"]},
+      {"text": "A building bought for R1~200~000 is still shown at R1~200~000, although it is now worth R1~800~000.", "marks": 1, "answer": ["Historical cost"]},
+      {"text": "Salaries for the last week of the financial year are owed and added to the salaries expense.", "marks": 1, "answer": ["Matching"]},
+      {"text": "A provision for bad debts of 3\\% of debtors is created.", "marks": 1, "answer": ["Prudence"]},
+      {"text": "A pair of scissors costing R45 is recorded as stationery, not as equipment.", "marks": 1, "answer": ["Materiality"]},
+      {"text": "The financial statements are prepared on the basis that the business will continue trading next year.", "marks": 1, "answer": ["Going concern"]},
+      {"text": "The bank statements are reconciled with the Bank account every month so that errors are found.", "marks": 1, "answer": ["Relevance and reliability"]},
+      {"text": "Rent income received for the next financial year is shown as a current liability.", "marks": 1, "answer": ["Matching"]},
+      {"text": "Fraud of R3~000 by the cashier is disclosed separately in the notes.", "marks": 1, "answer": ["Materiality"]},
+      {"text": "A company's dividends are not shown as an expense.", "marks": 1, "answer": ["Business entity rule"]},
+      {"text": "The owner wants to show trading stock at its selling price because ``that is what it is worth''. Name the principle that does not allow this, and explain.", "marks": 3, "answer": ["Historical cost (and prudence)", "Stock must be shown at cost price, as proved by source documents", "Showing it at selling price would overstate assets and record profit before the goods are sold"]},
+      {"text": "A business has made losses for three years, and its liabilities are now more than its assets. Which principle is in doubt? Explain what this means for its financial statements.", "marks": 3, "answer": ["Going concern", "The business may not be able to continue operating", "Assets may have to be shown at what they can be sold for, and the doubt must be disclosed"]}
+    ]
+  }
+}
