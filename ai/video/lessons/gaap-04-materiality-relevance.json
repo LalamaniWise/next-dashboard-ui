@@ -1,0 +1,117 @@
+{
+  "title": "GAAP Principles: Materiality, Relevance and Reliability",
+  "subject": "Accounting",
+  "grade": 11,
+  "seriesGrades": [10, 11, 12],
+  "topic": "GAAP principles",
+  "subtopic": "Materiality, and relevance and reliability",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Materiality, Relevance and Reliability",
+      "subheading": "Accounting · Grades 10 to 12 · Part 4",
+      "narration": "Welcome to part four of our GAAP series. Today we look at materiality, and at relevance and reliability. These principles decide what information is shown in the financial statements, and whether it can be trusted."
+    },
+    {
+      "type": "bullets",
+      "heading": "The materiality principle",
+      "bullets": [
+        "An amount is material if it could change a user's decision",
+        "Material items are shown separately or explained in a note",
+        "Small, unimportant items may be grouped together",
+        "Materiality depends on the size AND the nature of the item"
+      ],
+      "narration": "The materiality principle says that an amount is material, or important, if leaving it out or showing it wrongly could change the decision of someone using the financial statements. Material items must be shown separately or explained in a note. Small, unimportant items may be grouped together, for example as sundry expenses. Materiality depends on the size of the amount, but also on its nature."
+    },
+    {
+      "type": "bullets",
+      "heading": "Materiality: size",
+      "bullets": [
+        "A small business: R5 000 can be material",
+        "A big company: R5 000 is not material",
+        "Postage R60, a padlock R95: grouped as sundry expenses",
+        "A stapler of R150: recorded as an expense, not an asset"
+      ],
+      "narration": "Size matters, but it depends on the business. For a small spaza shop, five thousand rand can be material. For a big company with sales of millions, five thousand rand is not. Small amounts like postage of sixty rand or a padlock of ninety five rand are grouped as sundry expenses. And a stapler of one hundred and fifty rand lasts for years, but it is so cheap that we record it as an expense, not as equipment to depreciate. That would not be worth the trouble."
+    },
+    {
+      "type": "bullets",
+      "heading": "Materiality: nature",
+      "bullets": [
+        "Some items are material even when they are small",
+        "Theft or fraud by an employee",
+        "Loans to directors, or directors' fees",
+        "These must be disclosed whatever the amount"
+      ],
+      "narration": "Some items are material because of their nature, even if the amount is small. Theft or fraud by an employee, loans to directors, and directors' fees in a company must be disclosed, because users want to know about them, no matter the amount. In Grade twelve, the notes to a company's financial statements show many material items separately for this reason."
+    },
+    {
+      "type": "bullets",
+      "heading": "Relevance and reliability",
+      "bullets": [
+        "Relevant: useful for making decisions, and on time",
+        "Reliable: free from errors and bias",
+        "Reliable: can be checked against source documents",
+        "Shows the true position of the business"
+      ],
+      "narration": "The principle of relevance and reliability says that accounting information must be relevant: useful for the decisions users need to make, and available in time to make them. Old financial statements are of little use to a bank deciding on a loan today. Information must also be reliable: free from errors and bias, supported by source documents so that it can be checked, and showing the true position of the business."
+    },
+    {
+      "type": "bullets",
+      "heading": "How businesses make information reliable",
+      "bullets": [
+        "Every entry is based on a source document",
+        "Reconciliations: bank, debtors and creditors",
+        "Internal control: division of duties, checking",
+        "Companies: an independent external audit"
+      ],
+      "narration": "How do businesses make their information reliable? Every entry is based on a source document, like an invoice or a receipt. Bank, debtors and creditors reconciliations are done every month to find errors. Internal control, such as division of duties, makes fraud harder. And in Grade twelve, companies have their financial statements checked by an independent external auditor, who reports on whether they are fair and reliable."
+    },
+    {
+      "type": "bullets",
+      "heading": "Relevance and historical cost",
+      "bullets": [
+        "Historical cost is very reliable: it can be checked",
+        "But an old cost may be less relevant today",
+        "Accounting balances the two",
+        "Notes can give extra relevant information, e.g. market value"
+      ],
+      "narration": "Sometimes relevance and reliability pull in different directions. Historical cost is very reliable, because it can be checked against an invoice. But a building bought twenty years ago may be worth much more today, so its old cost is less relevant. Accounting balances the two: the statements show the reliable cost, and a note can give extra relevant information, such as the current market value."
+    },
+    {
+      "type": "bullets",
+      "heading": "Exam tips",
+      "bullets": [
+        "Small amounts grouped together, or a cheap item expensed: materiality",
+        "Important items shown separately: materiality",
+        "Information useful, on time, free from errors: relevance and reliability",
+        "Source documents, audit, verifiable: relevance and reliability"
+      ],
+      "narration": "Exam tips. If small amounts are grouped, or a cheap item is treated as an expense, or important items are shown separately, the answer is materiality. If the question talks about information being useful, on time, free from errors, checked or audited, the answer is relevance and reliability."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: GAAP in companies"
+    ],
+    "narration": "Thank you for watching part four. Download the activity and test yourself on materiality, relevance and reliability. In part five we see how GAAP and IFRS apply to companies in Grade twelve. Please like and share this lesson, and follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "Materiality, Relevance and Reliability",
+    "instructions": "Answer all the questions.",
+    "questions": [
+      {"text": "Explain the materiality principle.", "marks": 2, "answer": ["An item is material if it could influence the decisions of users", "Material items are shown separately; small items may be grouped together"]},
+      {"text": "A business bought a calculator for R180. It will last for three years. Should it be recorded as equipment or as an expense? Explain, and name the principle.", "marks": 3, "answer": ["As an expense (e.g. stationery or sundry expenses)", "The amount is too small to be worth depreciating over three years", "Materiality"]},
+      {"text": "Explain why R5~000 could be material for a small business but not for a large company.", "marks": 2, "answer": ["Materiality depends on the size of the amount compared to the business", "R5~000 is a large part of a small business's income or expenses, but a tiny part of a large company's"]},
+      {"text": "Give ONE example of an item that is material because of its nature, even if the amount is small.", "marks": 1, "answer": ["Theft or fraud by an employee / loans to directors / directors' fees"]},
+      {"text": "Explain the principle of relevance and reliability.", "marks": 2, "answer": ["Relevant: useful for decision-making and available on time", "Reliable: free from errors and bias, and can be checked against source documents"]},
+      {"text": "Give THREE ways in which a business makes sure its accounting information is reliable.", "marks": 3, "answer": ["Record every transaction from a source document", "Do bank, debtors and creditors reconciliations", "Internal control (division of duties) / an external audit"]},
+      {"text": "A bank receives financial statements that are 18 months old. Which part of the principle is not met? Explain.", "marks": 2, "answer": ["Relevance", "The information is out of date, so it is not useful for a decision now"]}
+    ]
+  }
+}
