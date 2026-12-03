@@ -10,8 +10,8 @@ import { formatLabels, LESSON_FORMATS, parseFormats } from "@/lib/subjectDeliver
 type Row = { subjectId: number | null; name: string; formats: string | null };
 const key = (subjectId: number | null, format: LessonFormat) => `${subjectId ?? "default"}:${format}`;
 
-// Monthly fee per subject and lesson type. The top row is the default used
-// by any subject left empty.
+// Monthly fee, and price per additional session, for each subject and
+// lesson type. The top row is the default used by any subject left empty.
 const FeeRatesGrid = ({
   rows,
   initial,
@@ -38,6 +38,7 @@ const FeeRatesGrid = ({
             subjectId: r.subjectId,
             format: f,
             amount: (values[key(r.subjectId, f)] ?? "").trim(),
+            extraAmount: (values[`${key(r.subjectId, f)}:extra`] ?? "").trim(),
           }))
         ),
       })
@@ -69,14 +70,25 @@ const FeeRatesGrid = ({
                     return (
                       <td key={f} className="py-1.5 px-2">
                         {available ? (
-                          <input
-                            aria-label={`${r.name} ${formatLabels[f]} monthly fee`}
-                            inputMode="decimal"
-                            value={values[k] ?? ""}
-                            placeholder={r.subjectId === null ? "—" : "default"}
-                            onChange={(e) => setValues({ ...values, [k]: e.target.value })}
-                            className="form-control py-1.5"
-                          />
+                          <div className="flex flex-col gap-1">
+                            <input
+                              aria-label={`${r.name} ${formatLabels[f]} monthly fee`}
+                              inputMode="decimal"
+                              value={values[k] ?? ""}
+                              placeholder={r.subjectId === null ? "—" : "default"}
+                              onChange={(e) => setValues({ ...values, [k]: e.target.value })}
+                              className="form-control py-1.5"
+                            />
+                            <input
+                              aria-label={`${r.name} ${formatLabels[f]} price per additional session`}
+                              title="Per additional session a month"
+                              inputMode="decimal"
+                              value={values[`${k}:extra`] ?? ""}
+                              placeholder="+ extra session"
+                              onChange={(e) => setValues({ ...values, [`${k}:extra`]: e.target.value })}
+                              className="form-control py-1 text-xs"
+                            />
+                          </div>
                         ) : (
                           <span className="text-xs text-gray-300" title="Not offered for this subject">n/a</span>
                         )}
@@ -90,8 +102,9 @@ const FeeRatesGrid = ({
         </table>
       </div>
       <p className="text-xs text-gray-500">
-        Leave a subject&apos;s cell empty to use the default in the top row. &quot;n/a&quot;
-        means the subject isn&apos;t offered that way.
+        The small box under each fee is the price per additional session a month. Leave a
+        subject&apos;s cell empty to use the default in the top row. &quot;n/a&quot; means the
+        subject isn&apos;t offered that way.
       </p>
       {state.error && <p className="text-sm text-red-500">{state.message}</p>}
       <button type="button" onClick={save} className="btn-primary self-start" disabled={pending}>

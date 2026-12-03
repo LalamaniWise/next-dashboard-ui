@@ -16,6 +16,20 @@ export const formatLabels: Record<LessonFormat, string> = {
   HOUSE_CALL: "House call",
 };
 
+// Most additional sessions a month a learner can add to one subject
+export const MAX_EXTRA_SESSIONS = 8;
+
+export const extraSessionsLabel = (n: number) =>
+  `${n} extra session${n === 1 ? "" : "s"} a month`;
+
+// How each lesson type is scheduled, shown next to its price
+export const formatSessions: Record<LessonFormat, string | null> = {
+  ONLINE: "2 sessions a week, 1 hour each",
+  GROUP: "Sessions of 1 hour 30 minutes",
+  ONE_ON_ONE: "2 sessions a week",
+  HOUSE_CALL: null,
+};
+
 export const formatStyles: Record<LessonFormat, string> = {
   ONLINE: "bg-sky-100 text-sky-800",
   GROUP: "bg-amber-100 text-amber-800",

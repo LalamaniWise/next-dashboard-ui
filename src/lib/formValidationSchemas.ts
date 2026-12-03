@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseRandToCents } from "./money";
 import { LESSON_VIDEO_GRADES, LESSON_VIDEO_SUBJECTS } from "./lessonVideoOptions";
+import { MAX_EXTRA_SESSIONS } from "./subjectDelivery";
 
 export const subjectSchema = z.object({
   id: z.coerce.number().optional(),
@@ -277,6 +278,12 @@ const subjectChoicesSchema = z
       format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE"], {
         message: "Choose a lesson type for each subject!",
       }),
+      extraSessions: z.coerce
+        .number()
+        .int()
+        .min(0)
+        .max(MAX_EXTRA_SESSIONS, { message: `At most ${MAX_EXTRA_SESSIONS} extra sessions a month per subject!` })
+        .default(0),
     })
   )
   .min(1, { message: "Choose at least one subject!" });
@@ -553,6 +560,8 @@ export const feeRatesSchema = z.object({
       format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE"]),
       // "" removes the rate
       amount: randAmount.or(z.literal("")),
+      // Price per additional session a month; "" means none
+      extraAmount: randAmount.or(z.literal("")),
     })
   ),
 });

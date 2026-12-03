@@ -420,6 +420,9 @@ model StudentSubject {
   studentId String
   subjectId Int
   format    LessonFormat
+  // Additional sessions a month on top of the lesson type's usual ones,
+  // each billed at the rate's extraSessionAmount
+  extraSessions Int      @default(0)
   student   Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subject   Subject      @relation(fields: [subjectId], references: [id])
 
@@ -432,6 +435,7 @@ model RegistrationSubject {
   registrationId String
   subjectId      Int
   format         LessonFormat
+  extraSessions  Int                 @default(0)
   registration   StudentRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   subject        Subject             @relation(fields: [subjectId], references: [id])
 
@@ -533,6 +537,9 @@ model FeeRate {
   subjectId     Int?
   format        LessonFormat
   monthlyAmount Int
+  // Added to the monthly fee for each additional session a month; empty
+  // when the school doesn't sell extra sessions for this lesson type
+  extraSessionAmount Int?
   subject       Subject?     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([subjectId, format])

@@ -81,7 +81,11 @@ const StudentSubjectsEditor = ({
                 startTransition(() =>
                   action({
                     studentId,
-                    subjects: value.map((v) => ({ subjectId: v.subjectId, format: v.format! })),
+                    subjects: value.map((v) => ({
+                      subjectId: v.subjectId,
+                      format: v.format!,
+                      extraSessions: v.extraSessions ?? 0,
+                    })),
                   })
                 );
               }}

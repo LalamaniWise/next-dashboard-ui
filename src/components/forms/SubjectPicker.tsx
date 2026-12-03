@@ -2,7 +2,7 @@
 
 import type { LessonFormat } from "@prisma/client";
 import { formatRand } from "@/lib/money";
-import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
+import { formatLabels, formatSessions, MAX_EXTRA_SESSIONS, parseFormats } from "@/lib/subjectDelivery";
 
 export type SubjectOption = {
   id: number;
@@ -10,8 +10,10 @@ export type SubjectOption = {
   formats: string;
   // Monthly fee per lesson type, when the picker should show prices
   prices?: Partial<Record<LessonFormat, number>>;
+  // Price per additional session a month, per lesson type
+  extras?: Partial<Record<LessonFormat, number>>;
 };
-export type SubjectChoice = { subjectId: number; format?: LessonFormat };
+export type SubjectChoice = { subjectId: number; format?: LessonFormat; extraSessions?: number };
 
 // Tick subjects, then pick how each one is taught. Only the lesson types
 // the school offers the subject as can be picked.
@@ -41,13 +43,28 @@ const SubjectPicker = ({
     ]);
   };
 
+  // Extra sessions are priced per lesson type, so a new type starts at none
   const setFormat = (subjectId: number, format: LessonFormat) =>
-    onChange(value.map((c) => (c.subjectId === subjectId ? { ...c, format } : c)));
+    onChange(
+      value.map((c) => (c.subjectId === subjectId ? { ...c, format, extraSessions: 0 } : c))
+    );
+
+  const setExtraSessions = (subjectId: number, extraSessions: number) =>
+    onChange(value.map((c) => (c.subjectId === subjectId ? { ...c, extraSessions } : c)));
+
+  const extraPriceOf = (subjectId: number, format?: LessonFormat) =>
+    format ? subjects.find((s) => s.id === subjectId)?.extras?.[format] : undefined;
 
   const priceOf = (subjectId: number, format?: LessonFormat) =>
     format ? subjects.find((s) => s.id === subjectId)?.prices?.[format] : undefined;
   const showPrices = subjects.some((s) => s.prices);
-  const monthly = value.reduce((sum, c) => sum + (priceOf(c.subjectId, c.format) ?? 0), 0);
+  const monthly = value.reduce(
+    (sum, c) =>
+      sum +
+      (priceOf(c.subjectId, c.format) ?? 0) +
+      (extraPriceOf(c.subjectId, c.format) ?? 0) * (c.extraSessions ?? 0),
+    0
+  );
   const unpriced = value.some((c) => c.format && priceOf(c.subjectId, c.format) === undefined);
 
   return (
@@ -104,6 +121,38 @@ const SubjectPicker = ({
                       )}
                     </button>
                   ))}
+                </div>
+              )}
+              {choice?.format && formatSessions[choice.format] && (
+                <p className="pl-6 text-xs text-gray-500">{formatSessions[choice.format]}</p>
+              )}
+              {choice?.format && s.extras?.[choice.format] !== undefined && (
+                <div className="pl-6 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                  <span>Extra sessions a month</span>
+                  <div className="flex items-center rounded-full ring-1 ring-gray-300 bg-white">
+                    <button
+                      type="button"
+                      aria-label={`Fewer extra sessions for ${s.name}`}
+                      disabled={!choice.extraSessions}
+                      onClick={() => setExtraSessions(s.id, (choice.extraSessions ?? 0) - 1)}
+                      className="w-7 h-7 rounded-full hover:bg-gray-100 disabled:opacity-30"
+                    >
+                      −
+                    </button>
+                    <span aria-live="polite" className="w-5 text-center font-medium">
+                      {choice.extraSessions ?? 0}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`More extra sessions for ${s.name}`}
+                      disabled={(choice.extraSessions ?? 0) >= MAX_EXTRA_SESSIONS}
+                      onClick={() => setExtraSessions(s.id, (choice.extraSessions ?? 0) + 1)}
+                      className="w-7 h-7 rounded-full hover:bg-gray-100 disabled:opacity-30"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span className="text-gray-500">{formatRand(s.extras[choice.format]!)} each</span>
                 </div>
               )}
               {missingFormat && <p className="pl-6 text-xs text-red-500">Choose a lesson type.</p>}

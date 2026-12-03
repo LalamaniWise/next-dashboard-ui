@@ -212,9 +212,10 @@ export const registerStudent = async (
               contractSignature: d.contractSignature,
               contractSignedAt: new Date(),
               subjects: {
-                create: d.subjects.map(({ subjectId, format }) => ({
+                create: d.subjects.map(({ subjectId, format, extraSessions }) => ({
                   subjectId,
                   format,
+                  extraSessions,
                 })),
               },
             },
@@ -387,7 +388,7 @@ export const approveRegistration = async (
     await prisma.$transaction(async (tx) => {
       const reg = await tx.studentRegistration.findUnique({
         where: { id: parsed.data.id },
-        include: { subjects: { select: { subjectId: true, format: true } } },
+        include: { subjects: { select: { subjectId: true, format: true, extraSessions: true } } },
       });
       if (!reg || reg.status !== "PENDING") {
         throw new RegistrationError("This registration has already been handled.");

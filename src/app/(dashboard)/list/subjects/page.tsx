@@ -8,8 +8,8 @@ import TableSearch from "@/components/TableSearch";
 import prisma from "@/lib/prisma";
 import { ITEM_PER_PAGE } from "@/lib/settings";
 import { FeeRate, LessonFormat, Prisma, Subject, Teacher } from "@prisma/client";
-import { formatLabels, formatStyles, LESSON_FORMATS, parseFormats } from "@/lib/subjectDelivery";
-import { rateFor } from "@/lib/fees";
+import { formatLabels, formatSessions, formatStyles, LESSON_FORMATS, parseFormats } from "@/lib/subjectDelivery";
+import { extraSessionRateFor, rateFor } from "@/lib/fees";
 import { formatRand } from "@/lib/money";
 import Image from "next/image";
 import { auth } from "@/lib/auth";
@@ -57,14 +57,18 @@ const SubjectListPage = async ({
       <td>
         <div className="flex flex-wrap gap-1 py-2">
           {parseFormats(item.formats).map((f) => {
-            const amount = rateFor([...item.feeRates, ...defaultRates], item.id, f);
+            const rates = [...item.feeRates, ...defaultRates];
+            const amount = rateFor(rates, item.id, f);
+            const extra = extraSessionRateFor(rates, item.id, f);
             return (
               <span
                 key={f}
+                title={formatSessions[f] ?? undefined}
                 className={`rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${formatStyles[f]}`}
               >
                 {formatLabels[f]}
-                {amount !== null && ` · ${formatRand(amount)}`}
+                {amount !== null && ` · ${formatRand(amount)}/month`}
+                {extra !== null && ` · +${formatRand(extra)} per extra session`}
               </span>
             );
           })}

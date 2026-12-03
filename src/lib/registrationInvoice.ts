@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { LessonFormat, Prisma } from "@prisma/client";
 import { appUrl, emailConfigured, sendEmail } from "./email";
 import { invoicePdf } from "./feePdf";
-import { getAccount, invoiceNumbers, periodLabel, periodOf, rateFor } from "./fees";
+import { getAccount, invoiceNumbers, periodLabel, periodOf, subjectInvoiceLines } from "./fees";
 import { formatRand } from "./money";
 import prisma from "./prisma";
 import { getSettings } from "./schoolSettings";
@@ -22,7 +22,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export const createRegistrationInvoice = async (
   tx: Prisma.TransactionClient,
   registrationId: string,
-  subjects: { subjectId: number; format: LessonFormat }[],
+  subjects: { subjectId: number; format: LessonFormat; extraSessions: number }[],
   registrationFee: number
 ) => {
   const rates = await tx.feeRate.findMany();
@@ -36,17 +36,9 @@ export const createRegistrationInvoice = async (
   const lines = [
     ...(registrationFee > 0 ? [{ description: "Registration fee (once-off)", amount: registrationFee }] : []),
     ...subjects
-      .map((s) => ({
-        name: names.find((n) => n.id === s.subjectId)?.name ?? "Subject",
-        format: s.format,
-        amount: rateFor(rates, s.subjectId, s.format),
-      }))
-      .filter((s) => s.amount !== null)
+      .map((s) => ({ ...s, name: names.find((n) => n.id === s.subjectId)?.name ?? "Subject" }))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((s) => ({
-        description: `${s.name} – ${formatLabels[s.format]} (${month})`,
-        amount: s.amount!,
-      })),
+      .flatMap((s) => subjectInvoiceLines(rates, s, month) ?? []),
   ];
   if (lines.length === 0) return null;
 

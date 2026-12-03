@@ -1,9 +1,8 @@
 import StudentRegistrationForm from "@/components/forms/StudentRegistrationForm";
 import { getContractTerms } from "@/lib/contract";
 import prisma from "@/lib/prisma";
-import { rateFor } from "@/lib/fees";
+import { subjectOptions } from "@/lib/fees";
 import { getSettings } from "@/lib/schoolSettings";
-import { parseFormats } from "@/lib/subjectDelivery";
 
 const StudentRegisterPage = async () => {
   const [grades, subjects, rates, { schoolName, registrationFee }] = await Promise.all([
@@ -16,15 +15,7 @@ const StudentRegisterPage = async () => {
     getSettings(),
   ]);
   // Learners see what each choice costs; they're invoiced on submitting
-  const priced = subjects.map((s) => ({
-    ...s,
-    prices: Object.fromEntries(
-      parseFormats(s.formats).flatMap((f) => {
-        const amount = rateFor(rates, s.id, f);
-        return amount === null ? [] : [[f, amount]];
-      })
-    ),
-  }));
+  const priced = subjectOptions(subjects, rates);
 
   return (
     <>

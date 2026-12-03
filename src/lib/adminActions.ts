@@ -54,7 +54,12 @@ export const updateStudentSubjects = async (
   await prisma.$transaction([
     prisma.studentSubject.deleteMany({ where: { studentId } }),
     prisma.studentSubject.createMany({
-      data: subjects.map((s) => ({ studentId, subjectId: s.subjectId, format: s.format })),
+      data: subjects.map((s) => ({
+        studentId,
+        subjectId: s.subjectId,
+        format: s.format,
+        extraSessions: s.extraSessions,
+      })),
     }),
   ]);
 
