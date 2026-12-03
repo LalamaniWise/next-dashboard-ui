@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAccountEmail } from "./accountEmail";
+import { findAccounts, getAccountEmail } from "./accountEmail";
 import { auth, createSession, deleteSession, sessionRemembered } from "./auth";
 import { emailConfigured } from "./email";
 import {
@@ -45,31 +45,40 @@ const registrationStatusMessage = async (username: string, password: string) => 
       ? "Your registration is waiting for approval by the school. Try again once it has been approved."
       : "Your registration was not approved. Please contact the school.";
   }
-  return "Incorrect username or password.";
+  return "Incorrect username, email or password.";
 };
 
 export const signIn = async (
   _state: AuthFormState,
   formData: FormData
 ): Promise<AuthFormState> => {
-  const username = String(formData.get("username") ?? "").trim();
+  // A username, or the email address on the account's profile
+  const login = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const remember = formData.get("remember") === "on";
-  if (!username || !password) {
-    return { error: "Enter your username and password." };
+  if (!login || !password) {
+    return { error: "Enter your username or email, and your password." };
   }
 
-  const accountKey = `signin:user:${username.toLowerCase()}`;
+  const accountKey = `signin:user:${login.toLowerCase()}`;
   const ipKey = `signin:ip:${await clientIp()}`;
   const wait = Math.max(blockedFor(accountKey, ACCOUNT_LIMIT), blockedFor(ipKey, IP_LIMIT));
   if (wait) return { error: waitMessage("failed sign-in attempts", wait) };
 
-  const user = await prisma.user.findUnique({ where: { username } });
-  // Same message either way so usernames can't be probed
-  if (!user || !(await bcrypt.compare(password, user.password))) {
+  // Several accounts can share an email (a parent and their child), so the
+  // password decides which one is signing in
+  let user = null;
+  for (const account of await findAccounts(login)) {
+    if (await bcrypt.compare(password, account.password)) {
+      user = account;
+      break;
+    }
+  }
+  // Same message either way so usernames and emails can't be probed
+  if (!user) {
     recordAttempt(accountKey, WINDOW_MINUTES);
     recordAttempt(ipKey, WINDOW_MINUTES);
-    return { error: await registrationStatusMessage(username, password) };
+    return { error: await registrationStatusMessage(login, password) };
   }
 
   clearAttempts(accountKey);

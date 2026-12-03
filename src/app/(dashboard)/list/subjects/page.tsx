@@ -8,13 +8,18 @@ import TableSearch from "@/components/TableSearch";
 import prisma from "@/lib/prisma";
 import { ITEM_PER_PAGE } from "@/lib/settings";
 import { FeeRate, LessonFormat, Prisma, Subject, Teacher } from "@prisma/client";
-import { formatLabels, formatSessions, formatStyles, LESSON_FORMATS, parseFormats } from "@/lib/subjectDelivery";
-import { extraSessionRateFor, rateFor } from "@/lib/fees";
+import { formatLabels, formatStyles, LESSON_FORMATS, parseFormats } from "@/lib/subjectDelivery";
+import { extraSessionRateFor, rateFor, scheduleFor } from "@/lib/fees";
+import { gradesSummary } from "@/lib/phases";
 import { formatRand } from "@/lib/money";
 import Image from "next/image";
 import { auth } from "@/lib/auth";
 
-type SubjectList = Subject & { teachers: Teacher[]; feeRates: FeeRate[] };
+type SubjectList = Subject & {
+  teachers: Teacher[];
+  feeRates: FeeRate[];
+  grades: { id: number; level: number }[];
+};
 
 const SORTS: SortMap<Prisma.SubjectOrderByWithRelationInput> = {
   "name-asc": { label: "Name (A–Z)", orderBy: { name: "asc" } },
@@ -32,6 +37,11 @@ const SubjectListPage = async ({
     {
       header: "Subject Name",
       accessor: "name",
+    },
+    {
+      header: "Grades",
+      accessor: "grades",
+      className: "hidden lg:table-cell",
     },
     {
       header: "Offered",
@@ -54,6 +64,9 @@ const SubjectListPage = async ({
       className="border-b border-gray-200 even:bg-slate-50 text-sm hover:bg-lamaPurpleLight"
     >
       <td className="flex items-center gap-4 p-4">{item.name}</td>
+      <td className="hidden lg:table-cell text-xs text-gray-600">
+        {gradesSummary(item.grades.map((g) => g.level))}
+      </td>
       <td>
         <div className="flex flex-wrap gap-1 py-2">
           {parseFormats(item.formats).map((f) => {
@@ -63,7 +76,7 @@ const SubjectListPage = async ({
             return (
               <span
                 key={f}
-                title={formatSessions[f] ?? undefined}
+                title={scheduleFor(rates, item.id, f) ?? undefined}
                 className={`rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${formatStyles[f]}`}
               >
                 {formatLabels[f]}
@@ -124,6 +137,7 @@ const SubjectListPage = async ({
       include: {
         teachers: true,
         feeRates: true,
+        grades: { select: { id: true, level: true }, orderBy: { level: "asc" } },
       },
       take: ITEM_PER_PAGE,
       skip: ITEM_PER_PAGE * (p - 1),

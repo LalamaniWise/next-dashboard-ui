@@ -21,8 +21,9 @@ const FeeSettingsPage = async () => {
     rates.flatMap((r) => {
       const k = `${r.subjectId ?? "default"}:${r.format}`;
       return [
-        [k, centsToInput(r.monthlyAmount)],
+        ...(r.monthlyAmount !== null ? [[k, centsToInput(r.monthlyAmount)]] : []),
         ...(r.extraSessionAmount !== null ? [[`${k}:extra`, centsToInput(r.extraSessionAmount)]] : []),
+        ...(r.schedule ? [[`${k}:schedule`, r.schedule]] : []),
       ];
     })
   );
@@ -39,7 +40,7 @@ const FeeSettingsPage = async () => {
       <div className="card p-6">
         <h1 className="text-lg font-semibold">Monthly fees</h1>
         <p className="text-sm text-gray-500 mb-4">
-          What a learner pays per month for each subject, depending on how it&apos;s taught, and what each additional session a month costs. You can also set these when adding or editing a subject. New registrations are invoiced the registration fee plus their first month.
+          What a learner pays per month for each subject, depending on how it&apos;s taught, what each additional session a month costs, and the default schedule for each lesson type. You can also set these when adding or editing a subject. New registrations are invoiced the registration fee plus their first month.
         </p>
         <FeeRatesGrid rows={rows} initial={initial} />
       </div>

@@ -158,6 +158,7 @@ model Grade {
   materials     Material[]
   playlists     Playlist[]
   videos        Video[]
+  subjects      Subject[]
 }
 
 model Class {
@@ -185,6 +186,10 @@ model Subject {
   // The lesson types the school offers it as, comma separated LessonFormat
   // values ("ONLINE,GROUP"); students can only pick from these
   formats       String                @default("ONLINE,GROUP,ONE_ON_ONE,HOUSE_CALL")
+  // What the subject covers, shown on the public Subjects page
+  description   String?
+  // The grades it's offered for; none means every grade
+  grades        Grade[]
   materials     Material[]
   feeRates      FeeRate[]
   playlists     Playlist[]
@@ -530,16 +535,19 @@ model PlaylistVideo {
 
 // FEES. All amounts are in cents (R450.00 = 45000) to avoid rounding errors.
 
-// Monthly fee for a subject taught a given way. A row without a subject is
-// the default for every subject that has no rate of its own.
+// Fees and schedule for a subject taught a given way. A row without a
+// subject is the school-wide default; a subject's own row overrides it
+// field by field, so any empty field falls back to the default.
 model FeeRate {
   id            Int          @id @default(autoincrement())
   subjectId     Int?
   format        LessonFormat
-  monthlyAmount Int
+  monthlyAmount Int?
   // Added to the monthly fee for each additional session a month; empty
   // when the school doesn't sell extra sessions for this lesson type
   extraSessionAmount Int?
+  // How the lessons run, e.g. "2 sessions a week, 1 hour each"
+  schedule      String?
   subject       Subject?     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([subjectId, format])

@@ -238,13 +238,11 @@ export const saveFeeRates = async (_state: State, data: FeeRatesSchema): Promise
 
   await prisma.$transaction(async (tx) => {
     for (const r of parsed.data.rates) {
-      await setRate(
-        tx,
-        r.subjectId,
-        r.format,
-        r.amount ? parseRandToCents(r.amount) : null,
-        r.extraAmount ? parseRandToCents(r.extraAmount) : null
-      );
+      await setRate(tx, r.subjectId, r.format, {
+        monthlyAmount: r.amount ? parseRandToCents(r.amount) : null,
+        extraSessionAmount: r.extraAmount ? parseRandToCents(r.extraAmount) : null,
+        ...(r.schedule !== undefined && { schedule: r.schedule || null }),
+      });
     }
   });
   refresh();

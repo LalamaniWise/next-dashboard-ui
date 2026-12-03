@@ -2,7 +2,7 @@
 
 import type { LessonFormat } from "@prisma/client";
 import { formatRand } from "@/lib/money";
-import { formatLabels, formatSessions, MAX_EXTRA_SESSIONS, parseFormats } from "@/lib/subjectDelivery";
+import { formatLabels, MAX_EXTRA_SESSIONS, parseFormats } from "@/lib/subjectDelivery";
 
 export type SubjectOption = {
   id: number;
@@ -12,6 +12,10 @@ export type SubjectOption = {
   prices?: Partial<Record<LessonFormat, number>>;
   // Price per additional session a month, per lesson type
   extras?: Partial<Record<LessonFormat, number>>;
+  // How each lesson type runs
+  schedules?: Partial<Record<LessonFormat, string>>;
+  // Grades it's offered for; empty means every grade
+  gradeIds?: number[];
 };
 export type SubjectChoice = { subjectId: number; format?: LessonFormat; extraSessions?: number };
 
@@ -123,8 +127,8 @@ const SubjectPicker = ({
                   ))}
                 </div>
               )}
-              {choice?.format && formatSessions[choice.format] && (
-                <p className="pl-6 text-xs text-gray-500">{formatSessions[choice.format]}</p>
+              {choice?.format && s.schedules?.[choice.format] && (
+                <p className="pl-6 text-xs text-gray-500">{s.schedules[choice.format]}</p>
               )}
               {choice?.format && s.extras?.[choice.format] !== undefined && (
                 <div className="pl-6 flex flex-wrap items-center gap-2 text-xs text-gray-600">

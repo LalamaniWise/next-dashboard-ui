@@ -95,16 +95,34 @@ const syncLogin = async (
   }
 };
 
-// A subject's own monthly fee for each lesson type it's offered as. Empty
-// prices, and types no longer offered, fall back to the school default.
+// A subject's own fees and schedule for each lesson type it's offered as.
+// Empty fields, and types no longer offered, fall back to the school default.
 const saveSubjectPrices = async (
   tx: Prisma.TransactionClient,
   subjectId: number,
-  { formats, prices }: { formats: string[]; prices?: Record<string, string> }
+  {
+    formats,
+    prices,
+    extras,
+    schedules,
+  }: {
+    formats: string[];
+    prices?: Record<string, string>;
+    extras?: Record<string, string>;
+    schedules?: Record<string, string>;
+  }
 ) => {
   for (const f of LESSON_FORMATS) {
-    const price = formats.includes(f) ? prices?.[f]?.trim() : "";
-    await setRate(tx, subjectId, f, price ? parseRandToCents(price) : null);
+    const offered = formats.includes(f);
+    const amount = (values?: Record<string, string>) => {
+      const v = offered ? values?.[f]?.trim() : "";
+      return v ? parseRandToCents(v) : null;
+    };
+    await setRate(tx, subjectId, f, {
+      monthlyAmount: amount(prices),
+      extraSessionAmount: amount(extras),
+      schedule: (offered && schedules?.[f]?.trim()) || null,
+    });
   }
 };
 
@@ -120,10 +138,12 @@ export const createSubject = async (
       const subject = await tx.subject.create({
         data: {
           name: parsedData.name,
+          description: parsedData.description || null,
           formats: joinFormats(parsedData.formats),
           teachers: {
             connect: parsedData.teachers.map((teacherId) => ({ id: teacherId })),
           },
+          grades: { connect: (parsedData.grades ?? []).map((id) => ({ id })) },
         },
       });
       await saveSubjectPrices(tx, subject.id, parsedData);
@@ -159,10 +179,12 @@ export const updateSubject = async (
         where: { id },
         data: {
           name: parsedData.name,
+          description: parsedData.description || null,
           formats: joinFormats(parsedData.formats),
           teachers: {
             set: parsedData.teachers.map((teacherId) => ({ id: teacherId })),
           },
+          grades: { set: (parsedData.grades ?? []).map((id) => ({ id })) },
         },
       });
       await saveSubjectPrices(tx, id, parsedData);
