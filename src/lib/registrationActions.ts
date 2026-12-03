@@ -3,10 +3,10 @@
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
-import { auth, createSession } from "./auth";
+import { auth } from "./auth";
 import { CONTRACT_VERSION } from "./contract";
+import { appUrl, emailConfigured, sendEmail } from "./email";
 import {
   approveRegistrationSchema,
   ApproveRegistrationSchema,
@@ -298,7 +298,7 @@ export const registerParent = async (
       }
 
       await tx.user.create({
-        data: { id, username: d.username, password, role: "parent" },
+        data: { id, username: d.username, password, role: "parent", approved: false },
       });
       await tx.parent.create({
         data: {
@@ -324,9 +324,78 @@ export const registerParent = async (
     return fail(errorMessage(err, "The registration could not be saved."));
   }
 
-  // The child check stands in for approval, so sign them straight in
-  await createSession(id, "parent");
-  redirect("/parent");
+  // They can sign in once an admin approves the account
+  revalidatePath("/list/registrations");
+  return { success: true, error: false };
+};
+
+// ---------- Parents waiting for approval
+
+export const approveParent = async (
+  _state: RegistrationState,
+  formData: FormData
+): Promise<RegistrationState> => {
+  if (!(await isAdmin())) return fail("You are not allowed to do this.");
+  const id = String(formData.get("id") ?? "");
+
+  const { count } = await prisma.user.updateMany({
+    where: { id, role: "parent", approved: false },
+    data: { approved: true },
+  });
+  if (count === 0) return fail("This parent has already been handled.");
+
+  // Best effort: approval still counts if the email can't be sent
+  const parent = await prisma.parent.findUnique({
+    where: { id },
+    select: { name: true, username: true, email: true },
+  });
+  if (parent?.email && emailConfigured()) {
+    try {
+      const { schoolName } = await getSettings();
+      await sendEmail({
+        to: parent.email,
+        subject: `Your ${schoolName} parent account is approved`,
+        text: [
+          `Hello ${parent.name},`,
+          "",
+          `Your parent account at ${schoolName} has been approved. You can now sign in with your username (${parent.username}) or this email address:`,
+          `${await appUrl()}/sign-in`,
+        ].join("\n"),
+      });
+    } catch (err) {
+      console.log(err);
+    }
+  }
+
+  revalidatePath("/list/registrations");
+  return { success: true, error: false };
+};
+
+// Removes the account and frees the child, so the right parent can still
+// claim them
+export const rejectParent = async (
+  _state: RegistrationState,
+  formData: FormData
+): Promise<RegistrationState> => {
+  if (!(await isAdmin())) return fail("You are not allowed to do this.");
+  const id = String(formData.get("id") ?? "");
+
+  const handled = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findFirst({ where: { id, role: "parent", approved: false } });
+    if (!user) return false;
+    await tx.student.updateMany({ where: { parentId: id }, data: { parentId: null } });
+    await tx.studentRegistration.updateMany({ where: { parentId: id }, data: { parentId: null } });
+    await tx.parent.delete({ where: { id } });
+    await tx.emailCode.deleteMany({ where: { userId: id } });
+    await tx.passwordResetToken.deleteMany({ where: { userId: id } });
+    await tx.passwordResetRequest.deleteMany({ where: { userId: id } });
+    await tx.user.delete({ where: { id } });
+    return true;
+  });
+  if (!handled) return fail("This parent has already been handled.");
+
+  revalidatePath("/list/registrations");
+  return { success: true, error: false };
 };
 
 // For parents with more than one child at the school

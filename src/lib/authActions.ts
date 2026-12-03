@@ -83,6 +83,14 @@ export const signIn = async (
 
   clearAttempts(accountKey);
 
+  // Only someone who knows the password learns the account is waiting
+  if (!user.approved) {
+    return {
+      error:
+        "Your account is waiting for approval by the school. You can sign in once it has been approved.",
+    };
+  }
+
   // Two-step sign-in: the password was right, now prove access to the email
   if (user.twoFactorEnabled) {
     const email = await getAccountEmail(user.id, user.role);
