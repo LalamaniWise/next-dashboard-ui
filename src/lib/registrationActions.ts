@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { Prisma } from "@prisma/client";
 import { auth } from "./auth";
 import { CONTRACT_VERSION } from "./contract";
@@ -141,6 +142,33 @@ const linkChildToParent = (
         data: { parentId },
       });
 
+// Tells the school someone is waiting for approval: the website's contact
+// email and every admin with an email address. Sent after the response, so
+// a slow or failing mail server never holds up or breaks a registration.
+const notifySchool = async (subject: string, lines: string[]) => {
+  if (!emailConfigured()) return;
+  const link = `${await appUrl()}/list/registrations`;
+  after(async () => {
+    try {
+      const [{ contactEmail }, admins] = await Promise.all([
+        getSettings(),
+        prisma.admin.findMany({ where: { email: { not: null } }, select: { email: true } }),
+      ]);
+      const to = [
+        ...new Set([contactEmail, ...admins.map((a) => a.email)].filter((e): e is string => !!e).map((e) => e.toLowerCase())),
+      ];
+      if (to.length === 0) return;
+      await sendEmail({
+        to: to.join(", "),
+        subject,
+        text: [...lines, "", `Approve or reject it under Registrations: ${link}`].join("\n"),
+      });
+    } catch (err) {
+      console.log(err);
+    }
+  });
+};
+
 // Thrown inside a transaction to roll it back with a message for the user
 class RegistrationError extends Error {}
 
@@ -230,6 +258,10 @@ export const registerStudent = async (
         });
         recordAttempt(registerKey, 60);
         revalidatePath("/list/registrations");
+        await notifySchool(`New student registration: ${d.name} ${d.surname}, ${gradeLabel(grade.level)}`, [
+          `${d.name} ${d.surname} registered for ${gradeLabel(grade.level)} (student number ${registration.studentNumber}).`,
+          `Parent or guardian: ${d.guardianName} (${d.guardianRelationship}), ${d.guardianPhone}${d.guardianEmail ? `, ${d.guardianEmail}` : ""}`,
+        ]);
         return {
           success: true,
           error: false,
@@ -326,6 +358,11 @@ export const registerParent = async (
 
   // They can sign in once an admin approves the account
   revalidatePath("/list/registrations");
+  await notifySchool(`New parent account to approve: ${d.name} ${d.surname}`, [
+    `${d.name} ${d.surname} (@${d.username}) signed up as a parent of student number ${d.studentNumber}.`,
+    `Contact: ${[d.phone, d.email].filter(Boolean).join(", ")}`,
+    "They can't sign in until the account is approved.",
+  ]);
   return { success: true, error: false };
 };
 
