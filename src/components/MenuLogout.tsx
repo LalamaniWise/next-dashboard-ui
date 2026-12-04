@@ -7,10 +7,10 @@ const MenuLogout = () => {
       <button
         type="submit"
         title="Logout"
-        className="flex items-center justify-center lg:justify-start gap-3 text-gray-500 py-2 md:px-2 lg:px-3 rounded-lg transition-colors hover:bg-red-50 hover:text-red-600 w-full"
+        className="flex items-center justify-center lg:justify-start group-data-[open=true]/side:justify-start gap-3 text-gray-500 py-2 md:px-2 lg:px-3 group-data-[open=true]/side:px-3 rounded-lg transition-colors hover:bg-red-50 hover:text-red-600 w-full"
       >
         <Image src="/logout.png" alt="" width={20} height={20} />
-        <span className="hidden lg:block">Logout</span>
+        <span className="hidden lg:block group-data-[open=true]/side:block">Logout</span>
       </button>
     </form>
   );
