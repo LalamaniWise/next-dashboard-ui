@@ -195,6 +195,17 @@ const Menu = async () => {
     role === "admin" && !locked
       ? await prisma.passwordResetRequest.count({ where: { handledAt: null } })
       : 0;
+  // Students and parents who signed up and are waiting for approval
+  const waitingRegistrations =
+    role === "admin" && !locked
+      ? (
+          await Promise.all([
+            prisma.studentRegistration.count({ where: { status: "PENDING" } }),
+            prisma.user.count({ where: { role: "parent", approved: false } }),
+          ])
+        ).reduce((a, b) => a + b, 0)
+      : 0;
+  const badges: Record<string, number> = { "/list/registrations": waitingRegistrations };
 
   const getHref = (href: string) => {
     if (href === "home") return homeHref;
@@ -236,6 +247,7 @@ const Menu = async () => {
                 href={getHref(item.href)}
                 icon={item.icon}
                 label={item.label}
+                badge={badges[item.href]}
                 disabled={locked && item.href !== "/profile"}
               />
             );
