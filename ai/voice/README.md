@@ -13,19 +13,21 @@ to tell students when narration is AI-generated in your voice.
 
 ## The recorder page (used for both)
 
-The page needs to run on `localhost` so the browser lets it use the microphone:
+It's on the live site, so it works on your phone:
+**https://capitalmaths.vercel.app/voice/recorder.html** (the source is `public/voice/recorder.html`).
 
-```bash
-cd ai/voice
-python -m http.server 8000
-```
+- For option 2 it lists the recording sessions from `public/voice/sessions.json`, about
+  10 minutes each. Make them with `python make_sessions.py`, and run it again after adding
+  lessons (existing sessions keep their sentences).
+- For option 1, tap **Open a file** and choose a lesson `.json`.
+- On a phone: tap **Record**, read the line, tap **Stop**; it moves to the next line by
+  itself. On a computer: **Space** to start/stop, **Enter** for the next line, **P** to play back.
+- Recordings are kept in the browser, so you can stop and continue another day.
+- **Send recordings (.zip)** gives you the audio files plus `metadata.csv`. On a phone it
+  opens the share sheet, so you can send the zip to yourself on WhatsApp, Google Drive or email.
 
-Open http://localhost:8000/recorder.html, then open a lesson `.json` (option 1) or a
-`sentences_*.txt` file (option 2).
-
-- **Space** to start/stop, **Enter** for the next line, **P** to play back.
-- Recordings are kept in your browser, so you can stop and continue another day.
-- **Download all (.zip)** gives you the audio files plus `metadata.csv`.
+To use it offline, serve the folder locally (the microphone only works on https or `localhost`):
+`cd public/voice && python -m http.server 8000`, then open http://localhost:8000/recorder.html.
 
 Tips: a quiet room (curtains, cupboards and carpets help), the same mic and place
 every time, about 20-30 cm from your mouth, and a natural teaching pace. Re-record
@@ -49,17 +51,18 @@ levelled automatically, and the animation stretches to match your pace.
 
 ## Option 2: Train a voice model of your voice
 
-1. **Record** `sentences_en.txt` (and `sentences_af.txt` for an Afrikaans voice).
-   Together they are about 10 and 5 minutes. For a natural result aim for 30-60+
-   minutes, so make more lines from your lessons or notes:
+1. **Record** the sessions on the recorder page: Session 1 (everyday speech) and at
+   least five lesson sessions, about an hour. More sessions sound more natural. Send each
+   session's zip to your computer. For other text, make a sentences file and open it:
    ```bash
-   python make_sentences.py ../video/lessons/*.json my_notes.txt --out sentences_more.txt
+   python make_sentences.py my_notes.txt --out sentences_more.txt
    ```
-   Have an Afrikaans teacher check `sentences_af.txt` before you record it.
+   For an Afrikaans voice, record `sentences_af.txt` (open it as a file) after an
+   Afrikaans teacher has checked it.
 2. **Prepare** the dataset (one per language):
    ```bash
    pip install numpy
-   python prepare_piper_dataset.py sentences_en-recordings.zip sentences_more-recordings.zip --out dataset_en
+   python prepare_piper_dataset.py session01-recordings.zip session02-recordings.zip ... --out dataset_en
    ```
    Clips that are clipped, silent or too long are listed in `dataset_en/problems.csv`.
    Re-record those lines and run it again. Then zip the `dataset_en` folder.
