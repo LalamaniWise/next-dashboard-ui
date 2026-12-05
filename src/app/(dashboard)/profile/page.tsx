@@ -1,4 +1,5 @@
 import ChangePasswordForm from "@/components/forms/ChangePasswordForm";
+import StudentProfileDetails from "@/components/StudentProfileDetails";
 import TwoFactorSettings from "@/components/forms/TwoFactorSettings";
 import { getAccountEmail } from "@/lib/accountEmail";
 import { auth, getDisplayName } from "@/lib/auth";
@@ -32,6 +33,7 @@ const ProfilePage = async () => {
           </p>
         </div>
       </div>
+      {role === "student" && <StudentProfileDetails studentId={userId!} />}
       <div className="card p-6">
         <h2 className="text-lg font-semibold mb-4">Change password</h2>
         {mustChange && (
@@ -44,7 +46,7 @@ const ProfilePage = async () => {
       </div>
       {!mustChange && (
         <div className="card p-6">
-          <h2 className="text-lg font-semibold">Email and two-step sign-in</h2>
+          <h2 className="text-lg font-semibold">Email and two-step sign-in (2FA)</h2>
           <p className="text-sm text-gray-500 mb-4 max-w-2xl">
             Your email address is where password reset links go. With two-step sign-in on,
             you also enter a code we email you each time you sign in, so a stolen password
