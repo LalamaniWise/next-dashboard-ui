@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { toast } from "react-toastify";
 import { updateStudentSubjects } from "@/lib/adminActions";
 import SubjectPicker, { SubjectChoice, SubjectOption } from "./forms/SubjectPicker";
@@ -19,19 +19,20 @@ const StudentSubjectsEditor = ({
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<SubjectChoice[]>(current);
   const [tried, setTried] = useState(false);
-  const [state, action, pending] = useActionState(updateStudentSubjects, {
-    success: false,
-    error: false,
-  });
   const router = useRouter();
-
-  useEffect(() => {
-    if (state.success) {
-      toast("Subjects updated!");
-      setOpen(false);
-      router.refresh();
-    }
-  }, [state, router]);
+  // Closes the dialog as soon as the server confirms the save
+  const [state, action, pending] = useActionState(
+    async (...args: Parameters<typeof updateStudentSubjects>) => {
+      const result = await updateStudentSubjects(...args);
+      if (result.success) {
+        toast("Subjects updated!");
+        setOpen(false);
+        router.refresh();
+      }
+      return result;
+    },
+    { success: false, error: false }
+  );
 
   const missing =
     value.length === 0

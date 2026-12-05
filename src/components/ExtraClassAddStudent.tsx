@@ -2,7 +2,7 @@
 
 import { setExtraClassRegistration } from "@/lib/actions";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { toast } from "react-toastify";
 
 type State = { success: boolean; error: boolean; message?: string };
@@ -19,20 +19,24 @@ const ExtraClassAddStudent = ({
 }) => {
   const router = useRouter();
   const [studentId, setStudentId] = useState("");
-  const [state, action, pending] = useActionState<
-    State,
-    { extraClassId: number; studentId: string; register: boolean }
-  >(setExtraClassRegistration, { success: false, error: false });
-
-  useEffect(() => {
-    if (state.success) {
-      toast("Student added!");
-      setStudentId("");
-      router.refresh();
-    } else if (state.error) {
-      toast.error(state.message || "Something went wrong!");
-    }
-  }, [state, router]);
+  // Reacts to the result as soon as the server answers
+  const [, action, pending] = useActionState(
+    async (
+      prev: State,
+      payload: { extraClassId: number; studentId: string; register: boolean }
+    ) => {
+      const result: State = await setExtraClassRegistration(prev, payload);
+      if (result.success) {
+        toast("Student added!");
+        setStudentId("");
+        router.refresh();
+      } else if (result.error) {
+        toast.error(result.message || "Something went wrong!");
+      }
+      return result;
+    },
+    { success: false, error: false }
+  );
 
   if (full) {
     return <p className="text-sm text-gray-500">This class is full.</p>;
