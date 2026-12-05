@@ -28,6 +28,7 @@ export type QuizLearner = {
   gradeId: number;
   grade: { level: number };
   subjects: { subjectId: number }[];
+  fullAccess?: boolean;
 };
 
 export const learnerSelect = {
@@ -37,23 +38,28 @@ export const learnerSelect = {
   gradeId: true,
   grade: { select: { level: true } },
   subjects: { select: { subjectId: true } },
+  fullAccess: true,
 } as const;
 
 // Published tests a learner may take: those for videos published to their
 // grade, for materials they can download, and their grade's term exams in
-// the subjects they registered for
-export const learnerQuizWhere = (student: QuizLearner): Prisma.QuizWhereInput => ({
-  status: "PUBLISHED",
-  OR: [
-    { video: { status: "PUBLISHED", grades: { some: { level: student.grade.level } } } },
-    { material: learnerWhere(student) },
-    {
-      termId: { not: null },
-      gradeId: student.gradeId,
-      ...(student.subjects.length > 0 && { subjectId: { in: student.subjects.map((s) => s.subjectId) } }),
-    },
-  ],
-});
+// the subjects they registered for. A full-access (demo) learner gets every
+// published test.
+export const learnerQuizWhere = (student: QuizLearner): Prisma.QuizWhereInput =>
+  student.fullAccess
+    ? { status: "PUBLISHED" }
+    : {
+        status: "PUBLISHED",
+        OR: [
+          { video: { status: "PUBLISHED", grades: { some: { level: student.grade.level } } } },
+          { material: learnerWhere(student) },
+          {
+            termId: { not: null },
+            gradeId: student.gradeId,
+            ...(student.subjects.length > 0 && { subjectId: { in: student.subjects.map((s) => s.subjectId) } }),
+          },
+        ],
+      };
 
 // A term exam is a quiz with no video or material behind it
 export const isTermExam = (quiz: { videoId: number | null; materialId: number | null }) =>

@@ -103,6 +103,9 @@ model Student {
   studentNumber           String?                  @unique
   // Empty until a parent links themselves with the student number
   parentId                String?
+  // Demo accounts: sees every grade's and subject's videos, material and
+  // tests, and is never sent monthly invoices
+  fullAccess              Boolean                  @default(false)
   classId                 Int
   gradeId                 Int
   attendances             Attendance[]
