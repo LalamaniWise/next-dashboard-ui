@@ -356,7 +356,6 @@ export const studentRegistrationSchema = z
       .date({ message: "Date of birth is required!" })
       .max(new Date(), { message: "Date of birth must be in the past!" }),
     sex: z.enum(["MALE", "FEMALE"], { message: "Sex is required!" }),
-    bloodType: z.string().trim().min(1, { message: "Blood type is required!" }),
     email: z
       .string()
       .trim()
