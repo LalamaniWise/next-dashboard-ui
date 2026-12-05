@@ -127,7 +127,9 @@ export const viewableLearner = async (
 export const termOptions = () =>
   prisma.term.findMany({ orderBy: { startDate: "desc" }, select: { id: true, name: true } });
 
-// The term running today, or the last one that has started
+// The term running today, or the last one that has started. Before the
+// first term starts (e.g. the holidays before a new school year), the next
+// one, so learners can already work towards it.
 export const currentTerm = async () =>
   (await prisma.term.findFirst({
     where: { startDate: { lte: new Date() }, endDate: { gte: new Date() } },
@@ -136,6 +138,10 @@ export const currentTerm = async () =>
   (await prisma.term.findFirst({
     where: { startDate: { lte: new Date() } },
     orderBy: { startDate: "desc" },
+  })) ??
+  (await prisma.term.findFirst({
+    where: { startDate: { gt: new Date() } },
+    orderBy: { startDate: "asc" },
   }));
 
 // XP: every mark a learner gets on a test is worth this much. A term's
