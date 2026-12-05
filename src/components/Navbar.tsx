@@ -6,6 +6,12 @@ import Link from "next/link";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+// Announcements from the past week count as new
+const pastWeek = () => {
+  const now = Date.now();
+  return { gte: new Date(now - WEEK_MS), lte: new Date(now) };
+};
+
 const CountBadge = ({ count, label }: { count: number; label: string }) =>
   count > 0 ? (
     <span
@@ -28,7 +34,7 @@ const Navbar = async () => {
         prisma.announcement.count({
           where: {
             ...classScopedWhere(role, userId),
-            date: { gte: new Date(Date.now() - WEEK_MS), lte: new Date() },
+            date: pastWeek(),
           },
         }),
       ])

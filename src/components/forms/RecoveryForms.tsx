@@ -106,12 +106,6 @@ export const ResetWithLinkForm = ({ token, username }: { token: string; username
 export const VerifyCodeForm = ({ email }: { email: string }) => {
   const [state, action, pending] = useActionState(verifySignInCode, {});
   const [resent, resend, resending] = useActionState(resendSignInCode, {});
-  const [code, setCode] = useState("");
-
-  // A wrong code clears the box for the next try
-  useEffect(() => {
-    if (state.error) setCode("");
-  }, [state]);
 
   return (
     <div className="card w-full max-w-sm p-8 flex flex-col gap-5">
@@ -128,8 +122,8 @@ export const VerifyCodeForm = ({ email }: { email: string }) => {
             maxLength={7}
             required
             autoFocus
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
+            // Left uncontrolled so React clears it after each try, ready
+            // for the next code if this one was wrong
             className="form-control text-center font-mono text-2xl tracking-[0.4em]"
           />
         </div>
