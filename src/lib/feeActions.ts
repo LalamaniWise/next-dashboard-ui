@@ -44,7 +44,8 @@ export const generateMonthlyInvoices = async (
     getSettings(),
     prisma.feeRate.findMany(),
     prisma.student.findMany({
-      where: { subjects: { some: {} } },
+      // Demo accounts are never billed
+      where: { subjects: { some: {} }, fullAccess: false },
       select: {
         id: true,
         parentId: true,

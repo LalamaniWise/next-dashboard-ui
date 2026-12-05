@@ -148,18 +148,21 @@ export const saveFinishedVideos = async (jobs: VideoJob[]) => {
 };
 
 // Grades whose lesson videos a learner sees: their own, or a parent's
-// children's. null means every grade (admins and teachers).
+// children's. null means every grade (admins, teachers and full-access
+// demo learners).
 export const videoGradesFor = async (
   role: string | undefined,
   userId: string | null
 ): Promise<number[] | null> => {
   if (role === "admin" || role === "teacher") return null;
   if (!userId) return [];
+  const select = { grade: { select: { level: true } }, fullAccess: true } as const;
   const students =
     role === "student"
-      ? await prisma.student.findMany({ where: { id: userId }, select: { grade: { select: { level: true } } } })
+      ? await prisma.student.findMany({ where: { id: userId }, select })
       : role === "parent"
-      ? await prisma.student.findMany({ where: { parentId: userId }, select: { grade: { select: { level: true } } } })
+      ? await prisma.student.findMany({ where: { parentId: userId }, select })
       : [];
+  if (role === "student" && students[0]?.fullAccess) return null;
   return [...new Set(students.map((s) => s.grade.level))];
 };
