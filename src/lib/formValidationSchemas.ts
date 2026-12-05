@@ -28,7 +28,7 @@ export const subjectSchema = z.object({
   // Grade ids; none ticked means every grade
   grades: z.array(z.coerce.number()).optional(),
   formats: z
-    .array(z.enum(["ONLINE", "GROUP", "ONE_ON_ONE", "HOUSE_CALL"]))
+    .array(z.enum(["ONLINE", "GROUP", "ONE_ON_ONE", "HOUSE_CALL", "UPGRADING"]))
     .min(1, { message: "Tick at least one way the subject is offered!" }),
   // Monthly fee and price per additional session, per lesson type
   prices: subjectAmounts,
@@ -290,7 +290,7 @@ const subjectChoicesSchema = z
   .array(
     z.object({
       subjectId: z.coerce.number(),
-      format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE"], {
+      format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE", "UPGRADING"], {
         message: "Choose a lesson type for each subject!",
       }),
       extraSessions: z.coerce
@@ -572,7 +572,7 @@ export const feeRatesSchema = z.object({
   rates: z.array(
     z.object({
       subjectId: z.number().int().nullable(),
-      format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE"]),
+      format: z.enum(["ONE_ON_ONE", "GROUP", "HOUSE_CALL", "ONLINE", "UPGRADING"]),
       // "" removes the rate
       amount: randAmount.or(z.literal("")),
       // Price per additional session a month; "" means none

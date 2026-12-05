@@ -422,6 +422,8 @@ enum LessonFormat {
   GROUP
   HOUSE_CALL
   ONLINE
+  // Upgrading marks or writing supplementary exams
+  UPGRADING
 }
 
 // A subject a student takes, and how they're taught it
