@@ -176,7 +176,9 @@ const FormModal = ({
   const [open, setOpen] = useState(false);
   const deleteAction = deleteActions[table];
 
-  const Form = () => {
+  // A plain function, not a component, so a re-render never remounts the
+  // form and throws away what has been typed
+  const renderForm = () => {
     if (type === "delete" && id) {
       if (!deleteAction) {
         return (
@@ -231,7 +233,7 @@ const FormModal = ({
             aria-modal="true"
             className="bg-white p-6 rounded-2xl shadow-xl relative w-full md:w-[70%] lg:w-[60%] xl:w-[50%] 2xl:w-[40%] max-h-[90vh] overflow-y-auto"
           >
-            <Form />
+            {renderForm()}
             <button
               type="button"
               aria-label="Close"
