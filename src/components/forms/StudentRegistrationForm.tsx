@@ -14,8 +14,6 @@ import { registerStudent } from "@/lib/registrationActions";
 import { Section, SelectField, TextAreaField, TextField } from "./RegistrationFields";
 import SubjectPicker, { SubjectChoice, SubjectOption } from "./SubjectPicker";
 
-const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Unknown"];
-
 type Props = {
   grades: { id: number; level: number }[];
   subjects: SubjectOption[];
@@ -136,13 +134,6 @@ const StudentRegistrationForm = ({
           ]}
           registration={register("sex")}
           error={errors.sex}
-        />
-        <SelectField
-          label="Blood type"
-          placeholder="Select"
-          options={BLOOD_TYPES.map((b) => ({ value: b, label: b }))}
-          registration={register("bloodType")}
-          error={errors.bloodType}
         />
         <TextField
           label="Phone"

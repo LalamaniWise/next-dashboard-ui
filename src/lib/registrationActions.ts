@@ -224,7 +224,8 @@ export const registerStudent = async (
               email: d.email || null,
               phone: d.phone || null,
               address: d.address,
-              bloodType: d.bloodType,
+              // No longer asked on the form; the column is still required
+              bloodType: "Unknown",
               sex: d.sex,
               birthday: d.birthday,
               gradeId: d.gradeId,
