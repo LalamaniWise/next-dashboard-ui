@@ -189,7 +189,7 @@ class LessonScene(Scene):
 
     def draw_teacher(self):
         """The CMS teacher: a cartoon stick man with a big round head, curly
-        hair and a CMS-blue T-shirt, standing to the right of the board and
+        hair and a CMS-blue vest, standing to the right of the board and
         facing it. His left arm holds a laser pointer aimed at self.tip; his
         right arm can wave. His eyes follow the laser, he blinks, and his
         mouth and eyebrows move while his narration is playing."""
@@ -205,8 +205,8 @@ class LessonScene(Scene):
         feet = np.array([TEACHER_X, FLOOR_Y, 0])
         hip = feet + UP * 1.05
         top = feet + UP * 2.0                    # top of the shirt
-        self.shoulder = top + LEFT * 0.3 + DOWN * 0.08     # pointing (left) arm
-        back_shoulder = top + RIGHT * 0.3 + DOWN * 0.08    # waving (right) arm
+        self.shoulder = top + LEFT * 0.33 + DOWN * 0.14    # pointing (left) arm
+        back_shoulder = top + RIGHT * 0.33 + DOWN * 0.14   # waving (right) arm
         head_c = feet + UP * 2.66
         R = 0.64
         face = head_c + LEFT * 0.12              # features sit towards the board
@@ -230,16 +230,18 @@ class LessonScene(Scene):
         shorts = Polygon(*[hip + RIGHT * x + UP * y for x, y in (
             (-0.36, 0.1), (0.36, 0.1), (0.38, -0.44), (0.04, -0.44), (0.0, -0.16), (-0.06, -0.44), (-0.44, -0.44))],
             color=OUT, stroke_width=W, fill_color=SHORTS, fill_opacity=1).round_corners(0.04)
-        # T-shirt: a slightly flared body with short sleeves and a yellow collar
-        shirt = Polygon(top + LEFT * 0.34, top + RIGHT * 0.34, hip + RIGHT * 0.38 + UP * 0.05,
-                        hip + LEFT * 0.38 + UP * 0.05, color=OUT, stroke_width=W,
-                        fill_color=SHIRT, fill_opacity=1).round_corners(0.08)
-        sleeves = VGroup(*[
-            Polygon(sh + UP * 0.1 + o * 0.02, sh + o * 0.3 + DOWN * 0.08, sh + o * 0.16 + DOWN * 0.3,
-                    sh + DOWN * 0.2, color=OUT, stroke_width=W, fill_color=SHIRT, fill_opacity=1).round_corners(0.05)
-            for sh, o in ((self.shoulder, LEFT), (back_shoulder, RIGHT))])
-        collar = Polygon(top + LEFT * 0.16, top + RIGHT * 0.16, top + DOWN * 0.2, color=OUT, stroke_width=3,
-                         fill_color=COLLAR, fill_opacity=1)
+        # Vest: a sleeveless top with shoulder straps, a scoop neck with a yellow
+        # trim, and armholes the arms come out of
+        def at(x, y, base=top):
+            return base + RIGHT * x + UP * y
+        outline = [at(-0.3, 0), at(-0.14, 0), at(-0.09, -0.14), at(0, -0.19), at(0.09, -0.14), at(0.14, 0),
+                   at(0.3, 0), at(0.31, -0.18), at(0.36, -0.36), at(0.4, -0.46),
+                   at(0.38, 0.05, hip), at(-0.38, 0.05, hip),
+                   at(-0.4, -0.46), at(-0.36, -0.36), at(-0.31, -0.18)]
+        shirt = Polygon(*outline, color=OUT, stroke_width=W, fill_color=SHIRT, fill_opacity=1).round_corners(0.05)
+        neck_trim = VMobject(stroke_color=COLLAR, stroke_width=6).set_points_smoothly(
+            [at(-0.13, -0.03), at(-0.08, -0.13), at(0, -0.165), at(0.08, -0.13), at(0.13, -0.03)])
+        sleeves, collar = VGroup(), neck_trim
         neck = Line(top + UP * 0.02, head_c + DOWN * R * 0.9, color=LIMB, stroke_width=W)
 
         # Head, ear and curly hair
