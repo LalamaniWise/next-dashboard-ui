@@ -196,6 +196,7 @@ class LessonScene(Scene):
         OUT = "#111111"     # outline, always dark so he looks the same on both boards
         SKIN = "#FFFFFF"
         SHIRT, COLLAR = "#007AC7", "#FFCD03"   # CMS blue and yellow
+        SHORTS = "#C9A86A"                      # khaki
         W = 5                                   # limb and outline thickness
         # On the chalkboard, dark limbs and hair would vanish: draw them in chalk
         LIMB = self.c["ink"] if self.board == "black" else OUT
@@ -225,6 +226,10 @@ class LessonScene(Scene):
             Ellipse(width=0.36, height=0.16, color=LIMB, fill_color=LIMB, fill_opacity=1).move_to(feet + LEFT * 0.42 + UP * 0.05),
             Ellipse(width=0.36, height=0.16, color=LIMB, fill_color=LIMB, fill_opacity=1).move_to(feet + RIGHT * 0.12 + UP * 0.05),
         )
+        # Shorts: down to just above the knees, with a leg opening for each leg
+        shorts = Polygon(*[hip + RIGHT * x + UP * y for x, y in (
+            (-0.36, 0.1), (0.36, 0.1), (0.38, -0.44), (0.04, -0.44), (0.0, -0.16), (-0.06, -0.44), (-0.44, -0.44))],
+            color=OUT, stroke_width=W, fill_color=SHORTS, fill_opacity=1).round_corners(0.04)
         # T-shirt: a slightly flared body with short sleeves and a yellow collar
         shirt = Polygon(top + LEFT * 0.34, top + RIGHT * 0.34, hip + RIGHT * 0.38 + UP * 0.05,
                         hip + LEFT * 0.38 + UP * 0.05, color=OUT, stroke_width=W,
@@ -322,7 +327,7 @@ class LessonScene(Scene):
         # A thin chalk edge around the hair, so black hair shows on the chalkboard
         halo = VGroup(*[c.copy().scale(1.25).set_fill(self.c["ink"], 1).set_stroke(width=0) for c in curls]) \
             if on_chalk else VGroup()
-        body = VGroup(legs, neck, shirt, sleeves, collar, ear, halo, cap, curls, head)
+        body = VGroup(legs, neck, shorts, shirt, sleeves, collar, ear, halo, cap, curls, head)
         hair_front = VGroup(
             AnnularSector(inner_radius=R - 0.16, outer_radius=R + 0.04, angle=np.pi * 0.86,
                           start_angle=np.pi * 0.07, color=OUT, fill_opacity=1).move_arc_center_to(head_c + DOWN * 0.02),
