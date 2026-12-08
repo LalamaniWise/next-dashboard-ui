@@ -28,9 +28,9 @@ import manimpango
 import numpy as np
 from manim import (
     DL, DOWN, DR, LEFT, RIGHT, UL, UP, UR,
-    Arc, Axes, Circle, Create, DashedLine, Dot, Ellipse, FadeIn, FadeOut, Flash, GrowFromCenter,
-    Line, MathTex, MoveAlongPath, Rectangle, RoundedRectangle, Scene, Tex, Text,
-    ValueTracker, VGroup, VMobject, Write,
+    AnnularSector, Arc, Axes, Circle, Create, DashedLine, Dot, Ellipse, FadeIn, FadeOut, Flash, GrowFromCenter,
+    Line, MathTex, MoveAlongPath, Polygon, Rectangle, RoundedRectangle, Scene, Tex, Text,
+    ValueTracker, VGroup, VMobject, WHITE, Write,
     always_redraw, config, linear, tempconfig, there_and_back,
 )
 
@@ -188,69 +188,147 @@ class LessonScene(Scene):
         return [frame, ledge]
 
     def draw_teacher(self):
-        """A stick man facing the board. His left arm holds a laser pointer
-        aimed at self.tip; his right arm can wave. He talks while his
-        narration is playing."""
-        ink = self.c["ink"]
-        feet = np.array([TEACHER_X, FLOOR_Y, 0])
-        neck, hip = feet + UP * 2.45, feet + UP * 1.15
-        self.shoulder = feet + UP * 2.2
-        head_c = feet + UP * 2.8
+        """The CMS teacher: a cartoon stick man with a big round head, curly
+        hair and a CMS-blue T-shirt, standing to the right of the board and
+        facing it. His left arm holds a laser pointer aimed at self.tip; his
+        right arm can wave. His eyes follow the laser, he blinks, and his
+        mouth and eyebrows move while his narration is playing."""
+        OUT = "#111111"     # outline, always dark so he looks the same on both boards
+        SKIN = "#FFFFFF"
+        SHIRT, COLLAR = "#007AC7", "#FFCD03"   # CMS blue and yellow
+        W = 5                                   # limb and outline thickness
+        # On the chalkboard, dark limbs and hair would vanish: draw them in chalk
+        LIMB = self.c["ink"] if self.board == "black" else OUT
+        on_chalk = self.board == "black"
 
-        # Where the laser points. Invisible itself: laser() draws the dot.
+        feet = np.array([TEACHER_X, FLOOR_Y, 0])
+        hip = feet + UP * 1.05
+        top = feet + UP * 2.0                    # top of the shirt
+        self.shoulder = top + LEFT * 0.3 + DOWN * 0.08     # pointing (left) arm
+        back_shoulder = top + RIGHT * 0.3 + DOWN * 0.08    # waving (right) arm
+        head_c = feet + UP * 2.66
+        R = 0.64
+        face = head_c + LEFT * 0.12              # features sit towards the board
+
         self.tip = Dot(radius=0.01).set_opacity(0).move_to(self.shoulder + LEFT + DOWN)
         self.beam = ValueTracker(0)   # 0 = laser off and arm down, 1 = pointing
         self.wave = ValueTracker(0)   # angle of the free arm while waving
         self.talk_until = 0
 
-        body = VGroup(
-            Circle(radius=0.34, color=ink, stroke_width=6).move_to(head_c),
-            Line(neck, hip, color=ink, stroke_width=6),
-            Line(hip, feet + LEFT * 0.4, color=ink, stroke_width=6),
-            Line(hip, feet + RIGHT * 0.4, color=ink, stroke_width=6),
-            Dot(head_c + LEFT * 0.15 + UP * 0.07, radius=0.035, color=ink),
-            Dot(head_c + LEFT * 0.01 + UP * 0.07, radius=0.035, color=ink),
+        def talking():
+            return self.time < self.talk_until
+
+        # Legs and shoes
+        legs = VGroup(
+            Line(hip + LEFT * 0.12, feet + LEFT * 0.32, color=LIMB, stroke_width=W),
+            Line(hip + RIGHT * 0.12, feet + RIGHT * 0.22, color=LIMB, stroke_width=W),
+            Ellipse(width=0.36, height=0.16, color=LIMB, fill_color=LIMB, fill_opacity=1).move_to(feet + LEFT * 0.42 + UP * 0.05),
+            Ellipse(width=0.36, height=0.16, color=LIMB, fill_color=LIMB, fill_opacity=1).move_to(feet + RIGHT * 0.12 + UP * 0.05),
         )
+        # T-shirt: a slightly flared body with short sleeves and a yellow collar
+        shirt = Polygon(top + LEFT * 0.34, top + RIGHT * 0.34, hip + RIGHT * 0.38 + UP * 0.05,
+                        hip + LEFT * 0.38 + UP * 0.05, color=OUT, stroke_width=W,
+                        fill_color=SHIRT, fill_opacity=1).round_corners(0.08)
+        sleeves = VGroup(*[
+            Polygon(sh + UP * 0.1 + o * 0.02, sh + o * 0.3 + DOWN * 0.08, sh + o * 0.16 + DOWN * 0.3,
+                    sh + DOWN * 0.2, color=OUT, stroke_width=W, fill_color=SHIRT, fill_opacity=1).round_corners(0.05)
+            for sh, o in ((self.shoulder, LEFT), (back_shoulder, RIGHT))])
+        collar = Polygon(top + LEFT * 0.16, top + RIGHT * 0.16, top + DOWN * 0.2, color=OUT, stroke_width=3,
+                         fill_color=COLLAR, fill_opacity=1)
+        neck = Line(top + UP * 0.02, head_c + DOWN * R * 0.9, color=LIMB, stroke_width=W)
+
+        # Head, ear and curly hair
+        head = Circle(radius=R, color=OUT, stroke_width=7, fill_color=SKIN, fill_opacity=1).move_to(head_c)
+        ear = VGroup(
+            Ellipse(width=0.2, height=0.28, color=OUT, stroke_width=5, fill_color=SKIN, fill_opacity=1)
+            .move_to(head_c + RIGHT * (R - 0.02) + DOWN * 0.05),
+            Arc(radius=0.06, start_angle=np.pi * 0.6, angle=np.pi * 0.9, color=OUT, stroke_width=3)
+            .move_to(head_c + RIGHT * (R - 0.02) + DOWN * 0.05))
+        cap = AnnularSector(inner_radius=0, outer_radius=R + 0.04, angle=np.pi * 0.86,
+                            start_angle=np.pi * 0.07, color=OUT, fill_opacity=1).move_arc_center_to(head_c + DOWN * 0.02)
+        curls = VGroup(*[
+            Circle(radius=0.12, color=OUT, fill_color=OUT, fill_opacity=1)
+            .move_to(head_c + (R + 0.02) * np.array([np.cos(a), np.sin(a), 0]))
+            for a in np.linspace(np.pi * 0.1, np.pi * 0.92, 9)])
+        nose = Arc(radius=0.07, start_angle=np.pi * 0.55, angle=np.pi * 0.9, color=OUT,
+                   stroke_width=3).move_to(face + LEFT * 0.33 + DOWN * 0.05)
+
+        eyes = [face + LEFT * 0.24 + DOWN * 0.02, face + RIGHT * 0.06 + DOWN * 0.02]
+
+        def eyes_now():
+            blink = 3.55 < (self.time % 3.7) < 3.67   # a quick blink every few seconds
+            group = VGroup()
+            look = unit(self.tip.get_center() - head_c) if self.beam.get_value() > 0.5 else LEFT * 0.6 + DOWN * 0.1
+            for c in eyes:
+                if blink:
+                    group.add(Line(c + LEFT * 0.09, c + RIGHT * 0.09, color=OUT, stroke_width=4))
+                    continue
+                group.add(Ellipse(width=0.21, height=0.27, color=OUT, stroke_width=4,
+                                  fill_color=WHITE, fill_opacity=1).move_to(c))
+                group.add(Dot(c + look * 0.055, radius=0.045, color=OUT))
+            return group
+
+        def brows():
+            lift = 0.05 * abs(np.sin(self.time * 3)) if talking() else 0
+            return VGroup(*[
+                Arc(radius=0.13, start_angle=np.pi * 0.25, angle=np.pi * 0.5, color=OUT, stroke_width=5)
+                .move_to(c + UP * (0.22 + lift)) for c in eyes])
 
         def mouth():
-            talking = self.time < self.talk_until
-            open_by = 0.03 + (0.07 * abs(np.sin(self.time * 11)) if talking else 0)
-            if talking:
-                return Ellipse(width=0.14, height=open_by, color=ink, stroke_width=3,
-                               fill_color=ink, fill_opacity=1).move_to(head_c + LEFT * 0.08 + DOWN * 0.13)
-            return Arc(radius=0.1, start_angle=np.pi * 1.15, angle=np.pi * 0.7, color=ink,
-                       stroke_width=3).move_to(head_c + LEFT * 0.08 + DOWN * 0.13)
+            at = face + LEFT * 0.12 + DOWN * 0.3
+            if talking():
+                open_by = 0.05 + 0.11 * abs(np.sin(self.time * 11))
+                lips = Ellipse(width=0.2, height=open_by, color=OUT, stroke_width=4,
+                               fill_color="#5A1A1A", fill_opacity=1).move_to(at)
+                tongue = Ellipse(width=0.1, height=open_by * 0.4, color="#E8676B", fill_color="#E8676B",
+                                 fill_opacity=1, stroke_width=0).move_to(at + DOWN * open_by * 0.22)
+                return VGroup(lips, tongue)
+            return Arc(radius=0.11, start_angle=np.pi * 1.2, angle=np.pi * 0.6, color=OUT,
+                       stroke_width=4).move_to(at)
+
+        def hand_at(p):
+            return Circle(radius=0.075, color=OUT, stroke_width=4, fill_color=SKIN, fill_opacity=1).move_to(p)
 
         def hand():
             # Arm hangs down when the laser is off, points at the tip when on
-            rest = self.shoulder + DOWN * 0.95 + LEFT * 0.15
-            aim = self.shoulder + unit(self.tip.get_center() - self.shoulder) * 0.95
+            rest = self.shoulder + DOWN * 0.85 + LEFT * 0.12
+            aim = self.shoulder + unit(self.tip.get_center() - self.shoulder) * 0.9
             b = self.beam.get_value()
             return rest * (1 - b) + aim * b
 
         def pointing_arm():
             h = hand()
-            pointer = unit(h - self.shoulder) * 0.25
-            return VGroup(Line(self.shoulder, h, color=ink, stroke_width=6),
-                          Line(h, h + pointer, color=self.c["muted"], stroke_width=9))
+            pointer = unit(h - self.shoulder) * 0.28
+            return VGroup(Line(self.shoulder, h, color=LIMB, stroke_width=W),
+                          Line(h, h + pointer, color="#555555", stroke_width=8),
+                          hand_at(h))
 
         def free_arm():
-            angle = -np.pi / 2.6 + self.wave.get_value()
-            end = self.shoulder + 0.95 * np.array([np.cos(angle), np.sin(angle), 0])
-            return Line(self.shoulder, end, color=ink, stroke_width=6)
+            angle = -np.pi / 2.4 + self.wave.get_value()
+            end = back_shoulder + 0.85 * np.array([np.cos(angle), np.sin(angle), 0])
+            return VGroup(Line(back_shoulder, end, color=LIMB, stroke_width=W), hand_at(end))
 
         def laser():
             b = self.beam.get_value()
             h = hand()
-            start = h + unit(h - self.shoulder) * 0.25
+            start = h + unit(h - self.shoulder) * 0.28
             beam = Line(start, self.tip.get_center(), color=self.c["laser"], stroke_width=2,
                         stroke_opacity=0.35 * b)
             glow = Dot(self.tip.get_center(), radius=0.15, color=self.c["laser"], fill_opacity=0.25 * b)
             dot = Dot(self.tip.get_center(), radius=0.06, color=self.c["laser"], fill_opacity=b)
             return VGroup(beam, glow, dot)
 
-        parts = [body, always_redraw(mouth), always_redraw(pointing_arm), always_redraw(free_arm),
-                 always_redraw(laser)]
+        # The head goes over the cap; the front of the hair is drawn again on top of it
+        # A thin chalk edge around the hair, so black hair shows on the chalkboard
+        halo = VGroup(*[c.copy().scale(1.25).set_fill(self.c["ink"], 1).set_stroke(width=0) for c in curls]) \
+            if on_chalk else VGroup()
+        body = VGroup(legs, neck, shirt, sleeves, collar, ear, halo, cap, curls, head)
+        hair_front = VGroup(
+            AnnularSector(inner_radius=R - 0.16, outer_radius=R + 0.04, angle=np.pi * 0.86,
+                          start_angle=np.pi * 0.07, color=OUT, fill_opacity=1).move_arc_center_to(head_c + DOWN * 0.02),
+            curls.copy())
+        parts = [body, hair_front, nose, always_redraw(eyes_now), always_redraw(brows), always_redraw(mouth),
+                 always_redraw(free_arm), always_redraw(pointing_arm), always_redraw(laser)]
         self.add(*parts)
         return parts + [self.tip, self.beam, self.wave]
 
