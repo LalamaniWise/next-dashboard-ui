@@ -157,6 +157,7 @@ const TestPage = async ({
             timeLimit={quiz.timeLimit}
             startedAt={start?.startedAt.toISOString() ?? null}
             serverNow={new Date().toISOString()}
+            title={quiz.title}
             watermark={[me ? `${me.name} ${me.surname}` : learner.name, me?.studentNumber].filter(Boolean).join(" · ")}
           />
         ) : (

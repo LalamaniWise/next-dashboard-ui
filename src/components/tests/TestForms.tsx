@@ -320,6 +320,15 @@ export const QuestionEditor = ({
   );
 };
 
+// Leaving the test screen (another app or tab, or out of full screen) is
+// allowed this many times with a warning; the next time hands the test in
+const LEAVE_WARNINGS = 1;
+
+const enterFullScreen = () => {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+};
+
 const clock = (seconds: number) => {
   const s = Math.max(0, Math.ceil(seconds));
   const h = Math.floor(s / 3600);
@@ -346,7 +355,10 @@ const StartTest = ({
   const [state, action, pending] = useActionState(startTest, initial);
   useResult(state, { quiet: true });
   const formRef = useRef<HTMLFormElement>(null);
+  const [quiet, setQuiet] = useState(false);
   const begin = async () => {
+    // Full screen has to be asked for straight from the tap
+    enterFullScreen();
     if (await startCamera()) formRef.current?.requestSubmit();
   };
   const busy = pending || camera === "starting";
@@ -363,16 +375,51 @@ const StartTest = ({
           Your front camera stays on during the test to check that no other phone is used. If it sees a phone, the
           screen switches off. Nothing is recorded or sent: the check happens on your device.
         </li>
-        <li>Stay on this screen: the questions hide when you switch apps or tabs, and your teacher sees how often you left.</li>
+        <li>
+          Once you start, stay on the test until you hand it in. If you leave it (another app or tab, or out of full
+          screen) you get one warning; the next time, your test is handed in with the answers you have.
+        </li>
         <li>Screenshots, copying and printing aren&apos;t allowed during a test.</li>
       </ul>
+      {/* A website can't silence calls or notifications, so the learner
+          does it, and confirms before starting */}
+      <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 flex flex-col gap-2">
+        <p className="font-medium">First, turn on Do Not Disturb</p>
+        <p>
+          A call or notification takes you out of the test, and that counts as leaving it. Silence them before you
+          start:
+        </p>
+        <ul className="list-disc pl-5 flex flex-col gap-0.5">
+          <li>
+            <span className="font-medium">Android:</span> swipe down from the top of the screen and tap{" "}
+            <span className="font-medium">Do Not Disturb</span>.
+          </li>
+          <li>
+            <span className="font-medium">iPhone:</span> swipe down from the top-right corner, tap{" "}
+            <span className="font-medium">Focus</span>, then <span className="font-medium">Do Not Disturb</span>.
+          </li>
+          <li>
+            <span className="font-medium">Computer:</span> turn on Do Not Disturb (Windows: Notifications; Mac:
+            Control Centre, Focus) and close other apps.
+          </li>
+        </ul>
+        <label className="flex items-start gap-2 font-medium">
+          <input
+            type="checkbox"
+            className="mt-0.5 accent-indigo-500"
+            checked={quiet}
+            onChange={(e) => setQuiet(e.target.checked)}
+          />
+          I&apos;ve turned on Do Not Disturb and closed other apps
+        </label>
+      </div>
       {camera === "denied" && (
         <p className="text-sm text-red-600">
           The camera isn&apos;t allowed. Allow it in your browser&apos;s settings for this site, then try again. You
           need a front camera to take tests.
         </p>
       )}
-      <button type="button" className="btn-primary self-start" disabled={busy} onClick={begin}>
+      <button type="button" className="btn-primary self-start" disabled={busy || !quiet} onClick={begin}>
         {camera === "starting" ? "Turning on the camera..." : pending ? "Starting..." : "Turn on camera and start"}
       </button>
     </form>
@@ -386,8 +433,11 @@ export const TakeTestForm = ({
   startedAt,
   serverNow,
   watermark,
+  title,
 }: {
   quizId: number;
+  // Shown at the top, since the test covers the page's own heading
+  title: string;
   questions: { id: number; question: string; options: string[]; marks: number }[];
   timeLimit: number;
   // When the learner pressed Start; null until they do
@@ -407,12 +457,16 @@ export const TakeTestForm = ({
   const [hidden, setHidden] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const [timeUp, setTimeUp] = useState(false);
+  // Why the test handed itself in early, if it did
+  const [forced, setForced] = useState<"" | "left">("");
+  const awayRef = useRef(0);
   const sent = useRef(false);
   const hiddenRef = useRef(false);
   const [phones, setPhones] = useState(0);
   const show = () => {
     hiddenRef.current = false;
     setHidden(false);
+    if (!sent.current) enterFullScreen();
   };
 
   // Answers and the away count survive a refresh: they're saved as they
@@ -432,7 +486,10 @@ export const TakeTestForm = ({
       const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved.answers) setAnswers(saved.answers);
-      if (saved.away) setAway(saved.away);
+      if (saved.away) {
+        setAway(saved.away);
+        awayRef.current = saved.away;
+      }
       if (saved.phones) setPhones(saved.phones);
     } catch {}
   }, [storeKey]);
@@ -491,10 +548,18 @@ export const TakeTestForm = ({
       if (sent.current || hiddenRef.current) return;
       hiddenRef.current = true;
       setHidden(true);
-      setAway((n) => {
-        save({ away: n + 1 });
-        return n + 1;
-      });
+      awayRef.current += 1;
+      setAway(awayRef.current);
+      save({ away: awayRef.current });
+      if (awayRef.current > LEAVE_WARNINGS) {
+        // Left again after the warning: the test is handed in now
+        sent.current = true;
+        setForced("left");
+        setTimeout(() => formRef.current?.requestSubmit(), 50);
+      }
+    };
+    const onFullScreen = () => {
+      if (!document.fullscreenElement) leave();
     };
     const onVisibility = () => document.hidden && leave();
     const onKey = (e: KeyboardEvent) => {
@@ -507,16 +572,64 @@ export const TakeTestForm = ({
       navigator.clipboard?.writeText("").catch(() => {});
     };
     document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("fullscreenchange", onFullScreen);
     window.addEventListener("blur", leave);
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("fullscreenchange", onFullScreen);
       window.removeEventListener("blur", leave);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
     };
   }, [startedAt, save]);
+
+  // Came back (a refresh or reopened page) after already using the warning
+  // and leaving again: hand in straight away
+  useEffect(() => {
+    if (!startedAt || sent.current) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
+      if ((saved.away ?? 0) > LEAVE_WARNINGS) {
+        sent.current = true;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setForced("left");
+        setTimeout(() => formRef.current?.requestSubmit(), 300);
+      }
+    } catch {}
+  }, [startedAt, storeKey]);
+
+  // While the test is open there's no way out but handing in: refreshing or
+  // closing asks first, and the Back button stays on the test
+  useEffect(() => {
+    if (!startedAt) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (sent.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onBack = () => {
+      if (sent.current) return;
+      history.pushState(null, "", location.href);
+      toast.error("Hand in the test before you leave it.");
+    };
+    history.pushState(null, "", location.href);
+    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("popstate", onBack);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("popstate", onBack);
+    };
+  }, [startedAt]);
+
+  // Out of full screen once handed in (the results replace the test)
+  useEffect(() => {
+    if (!startedAt) return;
+    return () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [startedAt]);
 
   // A hand-in that failed (e.g. no connection) can be tried again
   useEffect(() => {
@@ -565,17 +678,24 @@ export const TakeTestForm = ({
     <form
       ref={formRef}
       action={action}
-      // No selecting or copying, including the long-press menu on phones
-      className="flex flex-col gap-4 select-none [-webkit-touch-callout:none] [-webkit-user-select:none]"
+      // Covers the whole screen (no menu or links to leave by), and no
+      // selecting or copying, including the long-press menu on phones
+      className="fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6 flex flex-col gap-4 select-none [-webkit-touch-callout:none] [-webkit-user-select:none]"
       onCopy={block}
       onCut={block}
       onContextMenu={block}
       onDragStart={block}
       onSelect={block}
+      // Handing in isn't leaving
+      onSubmit={() => {
+        sent.current = true;
+      }}
     >
       <input type="hidden" name="quizId" value={quizId} />
       <input type="hidden" name="awayCount" value={away} />
       <input type="hidden" name="phoneCount" value={phones} />
+      <input type="hidden" name="forced" value={forced} />
+      <p className="text-sm font-semibold text-gray-900">{title}</p>
 
       {/* The clock stays in view while scrolling */}
       <div
@@ -676,7 +796,9 @@ export const TakeTestForm = ({
             <span className="rounded-lg bg-white px-4 py-3 shadow-md text-sm text-gray-800">
               <span className="block font-semibold">The questions are hidden</span>
               <span className="block text-gray-600">
-                You left the test screen. The clock kept running. Tap here to carry on.
+                {forced
+                  ? "You left the test screen again, so your test is being handed in."
+                  : "You left the test screen. The clock kept running. If you leave again, your test will be handed in. Tap here to carry on."}
               </span>
             </span>
           </button>
@@ -694,13 +816,15 @@ export const TakeTestForm = ({
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-sm text-gray-500">
-          {timeUp
+          {forced
+            ? "You left the test screen again. Handing in your answers..."
+            : timeUp
             ? "Time's up. Handing in your answers..."
             : toGo > 0
             ? `${toGo} question${toGo === 1 ? "" : "s"} still to answer. You get one go, so check your answers first.`
             : "All answered. You get one go, so check your answers before you hand in."}
         </p>
-        <button className="btn-primary" disabled={pending || timeUp || toGo > 0}>
+        <button className="btn-primary" disabled={pending || timeUp || !!forced || toGo > 0}>
           {pending ? "Marking..." : "Hand in"}
         </button>
       </div>

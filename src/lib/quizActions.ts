@@ -277,6 +277,8 @@ export const submitTest = async (_state: State, formData: FormData): Promise<Sta
   const limit = quiz.timeLimit * 60;
   const elapsed = Math.floor((Date.now() - start.startedAt.getTime()) / 1000);
   const timeUp = elapsed >= limit - 5;
+  // The test handed itself in because the learner left the screen again
+  const leftScreen = formData.get("forced") === "left";
   const tooLate = elapsed > limit + LATE_GRACE_SECONDS;
 
   const answers: Record<number, number> = {};
@@ -284,7 +286,7 @@ export const submitTest = async (_state: State, formData: FormData): Promise<Sta
     for (const q of quiz.questions) {
       const chosen = formData.get(`q${q.id}`);
       if (chosen === null || chosen === "") {
-        if (timeUp) continue;
+        if (timeUp || leftScreen) continue;
         return fail("Answer every question before handing in.");
       }
       const index = Number(chosen);
@@ -319,6 +321,7 @@ export const submitTest = async (_state: State, formData: FormData): Promise<Sta
   }
   refresh();
   if (tooLate) return done(`Time ran out before the test was handed in, so it was marked as not answered: ${score} out of ${total}.`);
+  if (leftScreen) return done(`You left the test screen again, so it was handed in. You got ${score} out of ${total}.`);
   return done(timeUp ? `Time's up! You got ${score} out of ${total}.` : `You got ${score} out of ${total}.`);
 };
 
