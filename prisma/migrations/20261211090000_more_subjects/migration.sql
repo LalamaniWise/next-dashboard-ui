@@ -4,6 +4,7 @@
 --   Every grade: English Home Language, English First Additional Language
 --   and Afrikaans First Additional Language
 --   Grades 10 to 12: History and Tourism (both online only)
+--   Every other subject (apart from Mathematics) becomes Grades 10 to 12
 -- Safe to run on a database that already has some of these: subjects are
 -- matched by name, added when missing and otherwise corrected.
 
@@ -77,3 +78,9 @@ INSERT OR IGNORE INTO "_GradeToSubject" ("A", "B")
     SELECT g."id", s."id" FROM "Grade" g, "Subject" s
     WHERE g."level" IN (8, 9) AND s."name" = 'Mathematics'
       AND EXISTS (SELECT 1 FROM "_GradeToSubject" x WHERE x."B" = s."id");
+
+-- Every other subject is for Grades 10 to 12 only
+DELETE FROM "_GradeToSubject" WHERE "B" IN (SELECT "id" FROM "Subject" WHERE "name" NOT IN ('Mathematics', 'Economic and Management Sciences', 'Natural Sciences', 'Social Sciences', 'Creative Arts', 'English Home Language', 'English First Additional Language', 'Afrikaans First Additional Language', 'History', 'Tourism'));
+INSERT INTO "_GradeToSubject" ("A", "B")
+    SELECT g."id", s."id" FROM "Grade" g, "Subject" s
+    WHERE g."level" IN (10, 11, 12) AND s."name" NOT IN ('Mathematics', 'Economic and Management Sciences', 'Natural Sciences', 'Social Sciences', 'Creative Arts', 'English Home Language', 'English First Additional Language', 'Afrikaans First Additional Language', 'History', 'Tourism');
