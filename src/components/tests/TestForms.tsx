@@ -487,11 +487,13 @@ export const TakeTestForm = ({
     <form
       ref={formRef}
       action={action}
-      className="flex flex-col gap-4 select-none"
+      // No selecting or copying, including the long-press menu on phones
+      className="flex flex-col gap-4 select-none [-webkit-touch-callout:none] [-webkit-user-select:none]"
       onCopy={block}
       onCut={block}
       onContextMenu={block}
       onDragStart={block}
+      onSelect={block}
     >
       <input type="hidden" name="quizId" value={quizId} />
       <input type="hidden" name="awayCount" value={away} />
