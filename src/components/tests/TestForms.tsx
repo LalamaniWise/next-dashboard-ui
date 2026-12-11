@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import {
   addTerm,
@@ -11,6 +11,8 @@ import {
   publishTest,
   saveQuestion,
   setTestTerm,
+  setTimeLimit,
+  startTest,
   submitTest,
   writeMissingTests,
   writeTest,
@@ -317,63 +319,301 @@ export const QuestionEditor = ({
   );
 };
 
+const clock = (seconds: number) => {
+  const s = Math.max(0, Math.ceil(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+
+// Before the questions show: what the test is, and a Start button. The
+// clock starts on the server when it's pressed.
+const StartTest = ({ quizId, count, timeLimit }: { quizId: number; count: number; timeLimit: number }) => {
+  const [state, action, pending] = useActionState(startTest, initial);
+  useResult(state, { quiet: true });
+  return (
+    <form action={action} className="rounded-lg border border-gray-200 p-4 flex flex-col gap-3 max-w-xl">
+      <input type="hidden" name="quizId" value={quizId} />
+      <p className="text-sm font-medium text-gray-900">
+        {count} questions · {timeLimit} minute{timeLimit === 1 ? "" : "s"}
+      </p>
+      <ul className="list-disc pl-5 text-sm text-gray-600 flex flex-col gap-1">
+        <li>The clock starts when you press Start and keeps running if you leave or refresh the page.</li>
+        <li>When the time runs out, the test is handed in with the answers you have. Unanswered questions get no marks.</li>
+        <li>Stay on this screen: the questions hide when you switch apps or tabs, and your teacher sees how often you left.</li>
+        <li>Screenshots, copying and printing aren&apos;t allowed during a test.</li>
+      </ul>
+      <button className="btn-primary self-start" disabled={pending}>
+        {pending ? "Starting..." : "Start test"}
+      </button>
+    </form>
+  );
+};
+
 export const TakeTestForm = ({
   quizId,
   questions,
+  timeLimit,
+  startedAt,
+  serverNow,
+  watermark,
 }: {
   quizId: number;
   questions: { id: number; question: string; options: string[]; marks: number }[];
+  timeLimit: number;
+  // When the learner pressed Start; null until they do
+  startedAt: string | null;
+  // The server's clock when the page was made, so a wrong phone clock
+  // doesn't change the time left
+  serverNow: string;
+  // Name and student number, written faintly across the questions
+  watermark: string;
 }) => {
   const [state, action, pending] = useActionState(submitTest, initial);
-  const [answered, setAnswered] = useState<Record<number, boolean>>({});
   useResult(state);
-  const left = questions.length - Object.keys(answered).length;
+  const formRef = useRef<HTMLFormElement>(null);
+  const storeKey = `test-${quizId}`;
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [away, setAway] = useState(0);
+  const [hidden, setHidden] = useState(false);
+  const [left, setLeft] = useState<number | null>(null);
+  const [timeUp, setTimeUp] = useState(false);
+  const sent = useRef(false);
+  const hiddenRef = useRef(false);
+  const show = () => {
+    hiddenRef.current = false;
+    setHidden(false);
+  };
+
+  // Answers and the away count survive a refresh: they're saved as they
+  // change, and read back after the first render (the server can't see
+  // this browser's storage)
+  const save = useCallback(
+    (next: { answers?: Record<number, number>; away?: number }) => {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
+        sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, ...next }));
+      } catch {}
+    },
+    [storeKey],
+  );
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved.answers) setAnswers(saved.answers);
+      if (saved.away) setAway(saved.away);
+    } catch {}
+  }, [storeKey]);
+  const choose = (questionId: number, option: number) => {
+    if (sent.current) return;
+    setAnswers((a) => {
+      const next = { ...a, [questionId]: option };
+      save({ answers: next });
+      return next;
+    });
+  };
+
+  // The countdown, measured against the server's clock
+  useEffect(() => {
+    if (!startedAt) return;
+    const offset = new Date(serverNow).getTime() - Date.now();
+    const deadline = new Date(startedAt).getTime() + timeLimit * 60_000;
+    const tick = () => setLeft((deadline - (Date.now() + offset)) / 1000);
+    tick();
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [startedAt, serverNow, timeLimit]);
+
+  // At 0:00 the test hands itself in, once
+  useEffect(() => {
+    if (left === null || left > 0 || sent.current) return;
+    sent.current = true;
+    setTimeUp(true);
+    show();
+    setTimeout(() => formRef.current?.requestSubmit(), 50);
+  }, [left]);
+
+  // Hide the questions whenever the learner leaves the test screen, or
+  // presses a screenshot key, and count it
+  useEffect(() => {
+    if (!startedAt) return;
+    const leave = () => {
+      if (sent.current || hiddenRef.current) return;
+      hiddenRef.current = true;
+      setHidden(true);
+      setAway((n) => {
+        save({ away: n + 1 });
+        return n + 1;
+      });
+    };
+    const onVisibility = () => document.hidden && leave();
+    const onKey = (e: KeyboardEvent) => {
+      const shot =
+        e.key === "PrintScreen" ||
+        ((e.metaKey || e.ctrlKey) && e.shiftKey && ["3", "4", "5", "s", "S"].includes(e.key));
+      if (!shot) return;
+      leave();
+      toast.error("Screenshots aren't allowed during a test.");
+      navigator.clipboard?.writeText("").catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", leave);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", leave);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+    };
+  }, [startedAt, save]);
+
+  // A hand-in that failed (e.g. no connection) can be tried again
+  useEffect(() => {
+    if (state.error) sent.current = false;
+  }, [state]);
+
+  if (!startedAt) return <StartTest quizId={quizId} count={questions.length} timeLimit={timeLimit} />;
+
+  const answered = questions.filter((q) => answers[q.id] !== undefined).length;
+  const toGo = questions.length - answered;
+  const urgent = left !== null && left <= 60;
+  const soon = left !== null && left <= 300;
+  const block = (e: React.SyntheticEvent) => e.preventDefault();
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      ref={formRef}
+      action={action}
+      className="flex flex-col gap-4 select-none"
+      onCopy={block}
+      onCut={block}
+      onContextMenu={block}
+      onDragStart={block}
+    >
       <input type="hidden" name="quizId" value={quizId} />
-      <ol className="flex flex-col gap-4">
-        {questions.map((q, n) => (
-          <li key={q.id} className="rounded-lg border border-gray-200 p-4">
-            <fieldset className="flex flex-col gap-2">
-              <legend className="flex w-full items-start justify-between gap-4 text-sm font-medium text-gray-900">
-                <span className="whitespace-pre-line">
-                  {n + 1}. {q.question}
-                </span>
-                <span className="shrink-0 text-xs font-normal text-gray-500">{q.marks} marks</span>
-              </legend>
-              {q.options.map((option, i) => (
-                <label
-                  key={i}
-                  className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 has-[:checked]:bg-lamaSkyLight"
-                >
-                  <input
-                    type="radio"
-                    name={`q${q.id}`}
-                    value={i}
-                    required
-                    className="mt-0.5 accent-indigo-500"
-                    onChange={() => setAnswered((a) => ({ ...a, [q.id]: true }))}
-                  />
-                  <span>
-                    {LETTERS[i]}. {option}
+      <input type="hidden" name="awayCount" value={away} />
+
+      {/* The clock stays in view while scrolling */}
+      <div
+        className={`sticky top-0 z-20 flex items-center justify-between gap-3 rounded-lg px-4 py-2 shadow-sm ${
+          urgent ? "bg-red-600 text-white" : soon ? "bg-amber-100 text-amber-900" : "bg-lamaSkyLight text-gray-900"
+        }`}
+        role="timer"
+        aria-live={urgent ? "assertive" : "off"}
+      >
+        <span className="text-xs font-medium">
+          {answered} of {questions.length} answered
+        </span>
+        <span className="font-mono text-xl font-semibold tabular-nums" aria-label="Time left">
+          {timeUp ? "0:00" : left === null ? "…" : clock(left)}
+        </span>
+      </div>
+
+      <p className="hidden print:block text-sm">Tests can&apos;t be printed.</p>
+      <div className="relative print:hidden">
+        <ol className={`flex flex-col gap-4 transition ${hidden ? "blur-xl" : ""}`} aria-hidden={hidden}>
+          {questions.map((q, n) => (
+            <li key={q.id} className="rounded-lg border border-gray-200 p-4 bg-white/90">
+              {/* Not "disabled" when time is up: disabled answers aren't sent */}
+              <fieldset className={`flex flex-col gap-2 ${timeUp ? "pointer-events-none opacity-70" : ""}`}>
+                <legend className="flex w-full items-start justify-between gap-4 text-sm font-medium text-gray-900">
+                  <span className="whitespace-pre-line">
+                    {n + 1}. {q.question}
                   </span>
-                </label>
-              ))}
-            </fieldset>
-          </li>
-        ))}
-      </ol>
+                  <span className="shrink-0 text-xs font-normal text-gray-500">{q.marks} marks</span>
+                </legend>
+                {q.options.map((option, i) => (
+                  <label
+                    key={i}
+                    className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 has-[:checked]:bg-lamaSkyLight"
+                  >
+                    <input
+                      type="radio"
+                      name={`q${q.id}`}
+                      value={i}
+                      checked={answers[q.id] === i}
+                      className="mt-0.5 accent-indigo-500"
+                      onChange={() => choose(q.id, i)}
+                    />
+                    <span>
+                      {LETTERS[i]}. {option}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            </li>
+          ))}
+        </ol>
+
+        {/* The learner's name across the questions: a screenshot or photo
+            that gets shared shows whose test it was */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          <div className="absolute -inset-1/2 flex flex-wrap content-start gap-x-16 gap-y-20 rotate-[-24deg] opacity-[0.07]">
+            {Array.from({ length: 80 }, (_, i) => (
+              <span key={i} className="text-sm font-semibold text-gray-900 whitespace-nowrap">
+                {watermark}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {hidden && (
+          <button
+            type="button"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-start gap-2 pt-24 text-center"
+            onClick={show}
+          >
+            <span className="rounded-lg bg-white px-4 py-3 shadow-md text-sm text-gray-800">
+              <span className="block font-semibold">The questions are hidden</span>
+              <span className="block text-gray-600">
+                You left the test screen. The clock kept running. Tap here to carry on.
+              </span>
+            </span>
+          </button>
+        )}
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-sm text-gray-500">
-          {left > 0
-            ? `${left} question${left === 1 ? "" : "s"} still to answer. You get one go, so check your answers first.`
+          {timeUp
+            ? "Time's up. Handing in your answers..."
+            : toGo > 0
+            ? `${toGo} question${toGo === 1 ? "" : "s"} still to answer. You get one go, so check your answers first.`
             : "All answered. You get one go, so check your answers before you hand in."}
         </p>
-        <button className="btn-primary" disabled={pending || left > 0}>
+        <button className="btn-primary" disabled={pending || timeUp || toGo > 0}>
           {pending ? "Marking..." : "Hand in"}
         </button>
       </div>
+    </form>
+  );
+};
+
+// A teacher sets how many minutes learners get for a test
+export const TimeLimitForm = ({ id, minutes }: { id: number; minutes: number }) => {
+  const [state, action, pending] = useActionState(setTimeLimit, initial);
+  useResult(state);
+  return (
+    <form action={action} className="flex items-end gap-2">
+      <input type="hidden" name="id" value={id} />
+      <label className="flex flex-col gap-1 text-xs text-gray-500">
+        Time limit (minutes)
+        <input
+          type="number"
+          name="timeLimit"
+          min={1}
+          max={180}
+          defaultValue={minutes}
+          required
+          className="w-24 rounded-md p-2 text-sm ring-[1.5px] ring-gray-300"
+        />
+      </label>
+      <button className={`${smallButton} bg-indigo-500 text-white hover:bg-indigo-600 mb-1.5`} disabled={pending}>
+        {pending ? "Saving..." : "Save"}
+      </button>
     </form>
   );
 };

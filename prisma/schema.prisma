@@ -118,6 +118,7 @@ model Student {
   invoices                Invoice[]
   payments                Payment[]
   quizAttempts            QuizAttempt[]
+  quizStarts              QuizStart[]
 }
 
 model Teacher {
@@ -780,8 +781,11 @@ model Quiz {
   term        Term?          @relation(fields: [termId], references: [id], onDelete: Cascade)
   subject     Subject?       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   grade       Grade?         @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  // Minutes a learner has, from pressing Start, before it hands itself in
+  timeLimit   Int            @default(20)
   questions   QuizQuestion[]
   attempts    QuizAttempt[]
+  starts      QuizStart[]
 
   @@unique([termId, subjectId, gradeId])
   @@index([status])
@@ -813,10 +817,27 @@ model QuizAttempt {
   total     Int
   // JSON object of question id -> chosen option index
   answers   String
+  // Seconds from pressing Start to handing in
+  seconds   Int?
+  // Times the learner left the test screen while taking it
+  awayCount Int      @default(0)
   createdAt DateTime @default(now())
   quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([quizId, studentId])
+  @@index([studentId])
+}
+
+// When a learner pressed Start on a test: the clock runs from here, so
+// refreshing or reopening the page doesn't give them more time
+model QuizStart {
+  quizId    Int
+  studentId String
+  startedAt DateTime @default(now())
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([quizId, studentId])
   @@index([studentId])
 }
