@@ -205,50 +205,141 @@ export const deleteQuestion = async (_state: State, formData: FormData): Promise
   return done("Question removed.");
 };
 
+// Time limits teachers can set, in minutes
+const MIN_TIME_LIMIT = 1;
+const MAX_TIME_LIMIT = 180;
+// Extra seconds allowed for a hand-in that left the browser at 0:00 but
+// arrived late (a slow connection)
+const LATE_GRACE_SECONDS = 60;
+
+// Checks a learner may take this test now, and returns what's needed to
+// start or hand it in
+const takeableTest = async (userId: string, quizId: number) => {
+  const student = await prisma.student.findUnique({ where: { id: userId }, select: learnerSelect });
+  if (!student) return { error: "Your student account wasn't found." } as const;
+  const quiz = await prisma.quiz.findFirst({
+    where: { AND: [{ id: quizId }, learnerQuizWhere(student)] },
+    select: {
+      termId: true,
+      subjectId: true,
+      timeLimit: true,
+      questions: { select: { id: true, answer: true, marks: true, options: true } },
+    },
+  });
+  if (!quiz) return { error: "That test isn't available to you." } as const;
+  if (!(await termExamOpen(student, quiz))) return { error: "This term exam isn't open to you yet." } as const;
+  return { quiz } as const;
+};
+
+// A learner presses Start: the clock starts now, on the server, so
+// refreshing or reopening the page doesn't give them more time
+export const startTest = async (_state: State, formData: FormData): Promise<State> => {
+  const { userId, role } = await auth();
+  if (!userId || role !== "student") return fail("Only students can take tests.");
+  const quizId = Number(formData.get("quizId"));
+  if (!Number.isInteger(quizId)) return fail("Unknown test.");
+  const found = await takeableTest(userId, quizId);
+  if ("error" in found) return fail(found.error!);
+  const handedIn = await prisma.quizAttempt.findUnique({
+    where: { quizId_studentId: { quizId, studentId: userId } },
+    select: { id: true },
+  });
+  if (handedIn) return fail("You've already handed in this test.");
+  // Pressing Start twice keeps the first start time
+  await prisma.quizStart.upsert({
+    where: { quizId_studentId: { quizId, studentId: userId } },
+    create: { quizId, studentId: userId },
+    update: {},
+  });
+  refresh();
+  return done();
+};
+
 // A learner hands in a test: it's marked here, never in the browser, and
-// each learner gets one go so their readiness reflects what they knew
+// each learner gets one go so their readiness reflects what they knew.
+// When the time is up, unanswered questions get no marks; a hand-in that
+// arrives well after the time ran out is marked as if nothing was answered.
 export const submitTest = async (_state: State, formData: FormData): Promise<State> => {
   const { userId, role } = await auth();
   if (!userId || role !== "student") return fail("Only students can take tests.");
   const quizId = Number(formData.get("quizId"));
   if (!Number.isInteger(quizId)) return fail("Unknown test.");
 
-  const student = await prisma.student.findUnique({ where: { id: userId }, select: learnerSelect });
-  if (!student) return fail("Your student account wasn't found.");
-  const quiz = await prisma.quiz.findFirst({
-    where: { AND: [{ id: quizId }, learnerQuizWhere(student)] },
-    select: {
-      termId: true,
-      subjectId: true,
-      questions: { select: { id: true, answer: true, marks: true, options: true } },
-    },
+  const found = await takeableTest(userId, quizId);
+  if ("error" in found) return fail(found.error!);
+  const { quiz } = found;
+  const start = await prisma.quizStart.findUnique({
+    where: { quizId_studentId: { quizId, studentId: userId } },
+    select: { startedAt: true },
   });
-  if (!quiz) return fail("That test isn't available to you.");
-  if (!(await termExamOpen(student, quiz))) return fail("This term exam isn't open to you yet.");
+  if (!start) return fail("Press Start before answering the test.");
+
+  const limit = quiz.timeLimit * 60;
+  const elapsed = Math.floor((Date.now() - start.startedAt.getTime()) / 1000);
+  const timeUp = elapsed >= limit - 5;
+  // The test handed itself in because the learner left the screen again
+  const leftScreen = formData.get("forced") === "left";
+  const tooLate = elapsed > limit + LATE_GRACE_SECONDS;
 
   const answers: Record<number, number> = {};
-  for (const q of quiz.questions) {
-    const chosen = formData.get(`q${q.id}`);
-    if (chosen === null) return fail("Answer every question before handing in.");
-    const index = Number(chosen);
-    if (!Number.isInteger(index) || index < 0 || index >= parseOptions(q.options).length) {
-      return fail("Answer every question before handing in.");
+  if (!tooLate) {
+    for (const q of quiz.questions) {
+      const chosen = formData.get(`q${q.id}`);
+      if (chosen === null || chosen === "") {
+        if (timeUp || leftScreen) continue;
+        return fail("Answer every question before handing in.");
+      }
+      const index = Number(chosen);
+      if (!Number.isInteger(index) || index < 0 || index >= parseOptions(q.options).length) {
+        return fail("Answer every question before handing in.");
+      }
+      answers[q.id] = index;
     }
-    answers[q.id] = index;
   }
   const score = quiz.questions.reduce((sum, q) => sum + (answers[q.id] === q.answer ? q.marks : 0), 0);
   const total = quiz.questions.reduce((sum, q) => sum + q.marks, 0);
+  const count = (name: string) => Math.min(Math.max(Math.floor(Number(formData.get(name)) || 0), 0), 999);
+  const away = count("awayCount");
+  const phones = count("phoneCount");
 
   try {
     await prisma.quizAttempt.create({
-      data: { quizId, studentId: userId, score, total, answers: JSON.stringify(answers) },
+      data: {
+        quizId,
+        studentId: userId,
+        score,
+        total,
+        answers: JSON.stringify(answers),
+        seconds: Math.min(elapsed, limit),
+        awayCount: away,
+        phoneCount: phones,
+      },
     });
   } catch {
     // The unique index stops a second go, e.g. from a double click
     return fail("You've already handed in this test.");
   }
   refresh();
-  return done(`You got ${score} out of ${total}.`);
+  if (tooLate) return done(`Time ran out before the test was handed in, so it was marked as not answered: ${score} out of ${total}.`);
+  if (leftScreen) return done(`You left the test screen again, so it was handed in. You got ${score} out of ${total}.`);
+  return done(timeUp ? `Time's up! You got ${score} out of ${total}.` : `You got ${score} out of ${total}.`);
+};
+
+// A teacher sets how many minutes learners get for a test
+export const setTimeLimit = async (_state: State, formData: FormData): Promise<State> => {
+  const { userId, role } = await auth();
+  if (!userId || !isStaff(role)) return fail("Only admins and teachers can change a test's time limit.");
+  const id = Number(formData.get("id"));
+  const minutes = Number(formData.get("timeLimit"));
+  if (!Number.isInteger(id)) return fail("Unknown test.");
+  if (!Number.isInteger(minutes) || minutes < MIN_TIME_LIMIT || minutes > MAX_TIME_LIMIT) {
+    return fail(`The time limit must be ${MIN_TIME_LIMIT} to ${MAX_TIME_LIMIT} minutes.`);
+  }
+  const quiz = await prisma.quiz.findUnique({ where: { id }, select: { id: true } });
+  if (!quiz) return fail("That test was removed.");
+  await prisma.quiz.update({ where: { id }, data: { timeLimit: minutes } });
+  refresh();
+  return done(`Learners now get ${minutes} minute${minutes === 1 ? "" : "s"} for this test.`);
 };
 
 const examSchema = z.object({
@@ -328,7 +419,14 @@ export const makeTermExam = async (_state: State, formData: FormData): Promise<S
       };
     });
 
-  const fields = { title: `${subject.name} ${term.name} exam`, status: "PENDING" as const, error: null, publishedAt: null };
+  const fields = {
+    title: `${subject.name} ${term.name} exam`,
+    status: "PENDING" as const,
+    error: null,
+    publishedAt: null,
+    // Two minutes a question, at least 20 minutes
+    timeLimit: Math.max(20, questions.length * 2),
+  };
   if (existing) {
     await prisma.quiz.update({
       where: { id: existing.id },
