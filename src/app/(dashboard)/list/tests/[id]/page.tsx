@@ -192,6 +192,11 @@ const TestPage = async ({
             Left the test screen {attempt.awayCount} time{attempt.awayCount === 1 ? "" : "s"} while taking it.
           </p>
         )}
+        {attempt.phoneCount > 0 && (
+          <p className="text-xs text-red-700 mt-1">
+            The camera saw another phone {attempt.phoneCount} time{attempt.phoneCount === 1 ? "" : "s"} during the test.
+          </p>
+        )}
       </div>
       <ol className="flex flex-col gap-3">
         {questions.map((q, n) => {

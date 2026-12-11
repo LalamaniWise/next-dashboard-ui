@@ -17,6 +17,7 @@ import {
   writeMissingTests,
   writeTest,
 } from "@/lib/quizActions";
+import { useCameraGuard, type CameraState } from "./useCameraGuard";
 
 type State = { success: boolean; error: boolean; message?: string };
 const initial: State = { success: false, error: false };
@@ -328,12 +329,29 @@ const clock = (seconds: number) => {
 };
 
 // Before the questions show: what the test is, and a Start button. The
-// clock starts on the server when it's pressed.
-const StartTest = ({ quizId, count, timeLimit }: { quizId: number; count: number; timeLimit: number }) => {
+// camera must be on first; then the clock starts on the server.
+const StartTest = ({
+  quizId,
+  count,
+  timeLimit,
+  camera,
+  startCamera,
+}: {
+  quizId: number;
+  count: number;
+  timeLimit: number;
+  camera: CameraState;
+  startCamera: () => Promise<boolean>;
+}) => {
   const [state, action, pending] = useActionState(startTest, initial);
   useResult(state, { quiet: true });
+  const formRef = useRef<HTMLFormElement>(null);
+  const begin = async () => {
+    if (await startCamera()) formRef.current?.requestSubmit();
+  };
+  const busy = pending || camera === "starting";
   return (
-    <form action={action} className="rounded-lg border border-gray-200 p-4 flex flex-col gap-3 max-w-xl">
+    <form ref={formRef} action={action} className="rounded-lg border border-gray-200 p-4 flex flex-col gap-3 max-w-xl">
       <input type="hidden" name="quizId" value={quizId} />
       <p className="text-sm font-medium text-gray-900">
         {count} questions · {timeLimit} minute{timeLimit === 1 ? "" : "s"}
@@ -341,11 +359,21 @@ const StartTest = ({ quizId, count, timeLimit }: { quizId: number; count: number
       <ul className="list-disc pl-5 text-sm text-gray-600 flex flex-col gap-1">
         <li>The clock starts when you press Start and keeps running if you leave or refresh the page.</li>
         <li>When the time runs out, the test is handed in with the answers you have. Unanswered questions get no marks.</li>
+        <li>
+          Your front camera stays on during the test to check that no other phone is used. If it sees a phone, the
+          screen switches off. Nothing is recorded or sent: the check happens on your device.
+        </li>
         <li>Stay on this screen: the questions hide when you switch apps or tabs, and your teacher sees how often you left.</li>
         <li>Screenshots, copying and printing aren&apos;t allowed during a test.</li>
       </ul>
-      <button className="btn-primary self-start" disabled={pending}>
-        {pending ? "Starting..." : "Start test"}
+      {camera === "denied" && (
+        <p className="text-sm text-red-600">
+          The camera isn&apos;t allowed. Allow it in your browser&apos;s settings for this site, then try again. You
+          need a front camera to take tests.
+        </p>
+      )}
+      <button type="button" className="btn-primary self-start" disabled={busy} onClick={begin}>
+        {camera === "starting" ? "Turning on the camera..." : pending ? "Starting..." : "Turn on camera and start"}
       </button>
     </form>
   );
@@ -381,6 +409,7 @@ export const TakeTestForm = ({
   const [timeUp, setTimeUp] = useState(false);
   const sent = useRef(false);
   const hiddenRef = useRef(false);
+  const [phones, setPhones] = useState(0);
   const show = () => {
     hiddenRef.current = false;
     setHidden(false);
@@ -390,7 +419,7 @@ export const TakeTestForm = ({
   // change, and read back after the first render (the server can't see
   // this browser's storage)
   const save = useCallback(
-    (next: { answers?: Record<number, number>; away?: number }) => {
+    (next: { answers?: Record<number, number>; away?: number; phones?: number }) => {
       try {
         const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
         sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, ...next }));
@@ -404,8 +433,27 @@ export const TakeTestForm = ({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved.answers) setAnswers(saved.answers);
       if (saved.away) setAway(saved.away);
+      if (saved.phones) setPhones(saved.phones);
     } catch {}
   }, [storeKey]);
+
+  // The front camera, watching for a second phone
+  const {
+    videoRef,
+    state: cameraState,
+    start: startCamera,
+    stop: stopCamera,
+  } = useCameraGuard({
+    onPhone: useCallback(() => {
+      setPhones((n) => {
+        save({ phones: n + 1 });
+        return n + 1;
+      });
+    }, [save]),
+  });
+  useEffect(() => {
+    if (state.success) stopCamera();
+  }, [state, stopCamera]);
   const choose = (questionId: number, option: number) => {
     if (sent.current) return;
     setAnswers((a) => {
@@ -475,7 +523,37 @@ export const TakeTestForm = ({
     if (state.error) sent.current = false;
   }, [state]);
 
-  if (!startedAt) return <StartTest quizId={quizId} count={questions.length} timeLimit={timeLimit} />;
+  // One video element for the whole page, so the camera keeps running
+  // when the start screen turns into the test
+  const preview = (
+    <video
+      ref={videoRef}
+      muted
+      playsInline
+      aria-label="Your front camera"
+      className={
+        startedAt
+          ? "h-10 w-12 rounded object-cover -scale-x-100 bg-black"
+          : `w-40 rounded-lg object-cover -scale-x-100 bg-black ${cameraState === "off" || cameraState === "denied" ? "hidden" : ""}`
+      }
+    />
+  );
+
+  if (!startedAt) {
+    return (
+      <div className="flex flex-col gap-3">
+        <StartTest
+          quizId={quizId}
+          count={questions.length}
+          timeLimit={timeLimit}
+          camera={cameraState}
+          startCamera={startCamera}
+        />
+        {preview}
+      </div>
+    );
+  }
+  const cameraOk = cameraState === "on" || timeUp;
 
   const answered = questions.filter((q) => answers[q.id] !== undefined).length;
   const toGo = questions.length - answered;
@@ -497,6 +575,7 @@ export const TakeTestForm = ({
     >
       <input type="hidden" name="quizId" value={quizId} />
       <input type="hidden" name="awayCount" value={away} />
+      <input type="hidden" name="phoneCount" value={phones} />
 
       {/* The clock stays in view while scrolling */}
       <div
@@ -506,7 +585,8 @@ export const TakeTestForm = ({
         role="timer"
         aria-live={urgent ? "assertive" : "off"}
       >
-        <span className="text-xs font-medium">
+        <span className="flex items-center gap-2 text-xs font-medium">
+          {preview}
           {answered} of {questions.length} answered
         </span>
         <span className="font-mono text-xl font-semibold tabular-nums" aria-label="Time left">
@@ -516,7 +596,10 @@ export const TakeTestForm = ({
 
       <p className="hidden print:block text-sm">Tests can&apos;t be printed.</p>
       <div className="relative print:hidden">
-        <ol className={`flex flex-col gap-4 transition ${hidden ? "blur-xl" : ""}`} aria-hidden={hidden}>
+        <ol
+          className={`flex flex-col gap-4 transition ${hidden || !cameraOk ? "blur-xl" : ""}`}
+          aria-hidden={hidden || !cameraOk}
+        >
           {questions.map((q, n) => (
             <li key={q.id} className="rounded-lg border border-gray-200 p-4 bg-white/90">
               {/* Not "disabled" when time is up: disabled answers aren't sent */}
@@ -562,6 +645,28 @@ export const TakeTestForm = ({
           </div>
         </div>
 
+        {!cameraOk && cameraState !== "phone" && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-start pt-24 text-center">
+            <div className="rounded-lg bg-white px-4 py-3 shadow-md text-sm text-gray-800 flex flex-col items-center gap-2 max-w-xs">
+              <span className="font-semibold">
+                {cameraState === "covered" ? "Your camera is covered" : "Your camera is off"}
+              </span>
+              <span className="text-gray-600">
+                {cameraState === "covered"
+                  ? "Uncover the front camera to see the questions. The clock is still running."
+                  : cameraState === "denied"
+                  ? "Allow the camera in your browser's settings for this site, then tap below. The clock is still running."
+                  : "The camera must be on while you take the test. The clock is still running."}
+              </span>
+              {cameraState !== "covered" && (
+                <button type="button" className="btn-primary" onClick={() => void startCamera()} disabled={cameraState === "starting"}>
+                  {cameraState === "starting" ? "Turning on..." : "Turn on camera"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {hidden && (
           <button
             type="button"
@@ -577,6 +682,15 @@ export const TakeTestForm = ({
           </button>
         )}
       </div>
+
+      {cameraState === "phone" && !timeUp && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black p-6 text-center" role="alert">
+          <p className="text-sm text-gray-500 max-w-xs">
+            Another phone was seen. The test screen is off until it&apos;s out of view. Your teacher will see this
+            with your mark.
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-sm text-gray-500">

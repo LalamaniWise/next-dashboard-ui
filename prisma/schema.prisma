@@ -820,7 +820,9 @@ model QuizAttempt {
   // Seconds from pressing Start to handing in
   seconds   Int?
   // Times the learner left the test screen while taking it
-  awayCount Int      @default(0)
+  awayCount  Int      @default(0)
+  // Times the front camera saw another phone during the test
+  phoneCount Int      @default(0)
   createdAt DateTime @default(now())
   quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)

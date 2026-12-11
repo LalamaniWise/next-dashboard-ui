@@ -1,9 +1,12 @@
 -- Tests get a time limit (existing tests: 20 minutes)
 ALTER TABLE "Quiz" ADD COLUMN "timeLimit" INTEGER NOT NULL DEFAULT 20;
 
--- How long a learner took, and how often they left the test screen
+-- How long a learner took, how often they left the test screen, and how
+-- often the camera saw another phone
 ALTER TABLE "QuizAttempt" ADD COLUMN "seconds" INTEGER;
 ALTER TABLE "QuizAttempt" ADD COLUMN "awayCount" INTEGER NOT NULL DEFAULT 0;
+-- Times the front camera saw another phone during the test
+ALTER TABLE "QuizAttempt" ADD COLUMN "phoneCount" INTEGER NOT NULL DEFAULT 0;
 
 -- When each learner pressed Start on a test
 CREATE TABLE "QuizStart" (

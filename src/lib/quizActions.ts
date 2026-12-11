@@ -296,7 +296,9 @@ export const submitTest = async (_state: State, formData: FormData): Promise<Sta
   }
   const score = quiz.questions.reduce((sum, q) => sum + (answers[q.id] === q.answer ? q.marks : 0), 0);
   const total = quiz.questions.reduce((sum, q) => sum + q.marks, 0);
-  const away = Math.min(Math.max(Math.floor(Number(formData.get("awayCount")) || 0), 0), 999);
+  const count = (name: string) => Math.min(Math.max(Math.floor(Number(formData.get(name)) || 0), 0), 999);
+  const away = count("awayCount");
+  const phones = count("phoneCount");
 
   try {
     await prisma.quizAttempt.create({
@@ -308,6 +310,7 @@ export const submitTest = async (_state: State, formData: FormData): Promise<Sta
         answers: JSON.stringify(answers),
         seconds: Math.min(elapsed, limit),
         awayCount: away,
+        phoneCount: phones,
       },
     });
   } catch {
