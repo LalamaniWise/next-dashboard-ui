@@ -72,3 +72,12 @@ export type VideoProgress = {
 export const LESSON_VIDEO_HANDLE = "Lalamani Ramaru";
 
 export const PROGRESS_POLL_MS = 5000;
+
+// VIDEOS TEACHERS UPLOAD. The file waits in storage ("videos" area) as
+// <uuid>.mp4 until the video service has put it on YouTube; until then the
+// Video's youtubeUrl is "upload:<file>" and only staff can see it.
+export const MAX_VIDEO_UPLOAD_MB = 2048;
+export const UPLOAD_PREFIX = "upload:";
+export const UPLOAD_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$/;
+
+export const isUploadedFile = (youtubeUrl: string) => youtubeUrl.startsWith(UPLOAD_PREFIX);

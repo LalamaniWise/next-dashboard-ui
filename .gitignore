@@ -63,5 +63,6 @@ __pycache__/
 # lesson video service
 /ai/service/jobs.json
 /ai/service/work/
+/ai/service/social_tokens.json*
 /ai/service/*.log
 /ai/video/*.log

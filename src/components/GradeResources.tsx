@@ -39,6 +39,8 @@ const GradeResources = async ({
 
   const videoWhere: Prisma.VideoWhereInput = {
     status: "PUBLISHED",
+    // An uploaded video shows once it's on YouTube
+    youtubeUrl: { startsWith: "https://" },
     grades: { some: { id: grade.id } },
     ...(subject && { subjectName: subject.name }),
   };

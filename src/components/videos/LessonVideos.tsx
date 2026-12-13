@@ -1,22 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
+import { usesBlob } from "@/lib/fileStore";
+import { isUploadedFile } from "@/lib/lessonVideoOptions";
 import prisma from "@/lib/prisma";
 import { currentTerm, termOptions } from "@/lib/quizzes";
 import { Prisma } from "@prisma/client";
+import { PLATFORM_NAMES, SOCIAL_PLATFORMS } from "@/lib/socialQueue";
 import { recentJobs, saveFinishedVideos, VideoJob, videoGradesFor, VideoServiceError } from "@/lib/videoService";
 import { embedUrl, parseYouTubeId } from "@/lib/youtube";
 import {
   JobDownloads,
   JobProgress,
   LessonVideoCreate,
+  PostStatuses,
   VideoAdd,
   VideoDelete,
   VideoEdit,
   VideoPublish,
+  VideoUpload,
 } from "./LessonVideoForms";
 
 const PER_PAGE = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Posts waiting this long without the video service checking in get a warning
+const WORKER_QUIET_MS = 15 * 60 * 1000;
 
 type Query = { [key: string]: string | undefined };
 
@@ -55,6 +62,12 @@ const serviceJobs = async (): Promise<{ jobs: VideoJob[]; ready: VideoJob[]; pro
   }
 };
 
+const postsWaiting = (videos: { posts: { status: string }[] }[]) =>
+  videos.some((v) => v.posts.some((p) => p.status === "QUEUED" || p.status === "POSTING"));
+
+// The video service on the school's PC hasn't asked for posts lately
+const serviceQuiet = (seenAt: number) => Date.now() - seenAt > WORKER_QUIET_MS;
+
 const LessonVideos = async ({
   role,
   userId,
@@ -67,10 +80,10 @@ const LessonVideos = async ({
   const canCreate = role === "admin" || role === "teacher";
   const isAdmin = role === "admin";
   const grades = await videoGradesFor(role, userId);
-  // Learners see published videos for their grades; staff see every video,
-  // those waiting for approval first
+  // Learners see published videos for their grades (uploaded ones once
+  // they're on YouTube); staff see every video, those waiting for approval first
   const where: Prisma.VideoWhereInput = grades
-    ? { status: "PUBLISHED", grades: { some: { level: { in: grades } } } }
+    ? { status: "PUBLISHED", youtubeUrl: { startsWith: "https://" }, grades: { some: { level: { in: grades } } } }
     : {};
   const page = Math.max(1, parseInt(query.lvpage ?? "1") || 1);
 
@@ -78,10 +91,13 @@ const LessonVideos = async ({
   const service = canCreate
     ? await serviceJobs()
     : { jobs: [] as VideoJob[], ready: [] as VideoJob[], problem: undefined };
-  const [videos, count, schoolGrades, terms, term] = await Promise.all([
+  const [videos, count, schoolGrades, terms, term, setting] = await Promise.all([
     prisma.video.findMany({
       where,
-      include: { grades: { select: { id: true, level: true }, orderBy: { level: "asc" } } },
+      include: {
+        grades: { select: { id: true, level: true }, orderBy: { level: "asc" } },
+        posts: { select: { id: true, platform: true, status: true, url: true, error: true } },
+      },
       orderBy: [...(canCreate ? [{ status: "asc" as const }] : []), { createdAt: "desc" }],
       take: PER_PAGE,
       skip: PER_PAGE * (page - 1),
@@ -90,6 +106,7 @@ const LessonVideos = async ({
     isAdmin ? prisma.grade.findMany({ select: { id: true, level: true }, orderBy: { level: "asc" } }) : [],
     isAdmin ? termOptions() : [],
     isAdmin ? currentTerm() : null,
+    isAdmin ? prisma.setting.findUnique({ where: { id: 1 }, select: { socialWorkerSeenAt: true } }) : null,
   ]);
 
   // Learners and parents with nothing to watch don't need this section
@@ -112,6 +129,10 @@ const LessonVideos = async ({
     </div>
   );
 
+  const seen = setting?.socialWorkerSeenAt?.getTime() ?? 0;
+  const workerQuiet =
+    isAdmin && postsWaiting(videos) && serviceQuiet(seen);
+
   const playing = videos.find((v) => String(v.id) === query.lv) ?? videos[0];
   const playingId = playing ? parseYouTubeId(playing.youtubeUrl) : null;
 
@@ -131,6 +152,7 @@ const LessonVideos = async ({
         {canCreate && (
           <div className="flex items-center gap-2">
             <VideoAdd />
+            <VideoUpload direct={usesBlob()} />
             <LessonVideoCreate />
           </div>
         )}
@@ -140,6 +162,16 @@ const LessonVideos = async ({
           {isAdmin
             ? "New videos wait for you to approve them. Approve one to publish it to the grades you choose, or decline it to remove it."
             : "New videos wait for an admin to approve them before students and parents can see them."}
+        </p>
+      )}
+
+      {workerQuiet && (
+        <p className="mt-2 rounded-lg bg-lamaYellowLight p-3 text-xs text-gray-700">
+          {seen
+            ? `The video service last checked for videos to post on ${dateText(new Date(seen))}.`
+            : "The video service hasn't checked for videos to post yet."}{" "}
+          Posts to YouTube playlists, Facebook and TikTok wait until it&apos;s running on the school&apos;s PC
+          (python ai/service/app.py).
         </p>
       )}
 
@@ -183,6 +215,7 @@ const LessonVideos = async ({
                   <th className="py-2 pr-4 font-medium hidden md:table-cell">Subject</th>
                   <th className="py-2 pr-4 font-medium">Status</th>
                   <th className="py-2 pr-4 font-medium">YouTube</th>
+                  <th className="py-2 pr-4 font-medium hidden lg:table-cell">Shared</th>
                   <th className="py-2 pr-4 font-medium hidden md:table-cell">Added</th>
                   <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
                 </tr>
@@ -208,9 +241,32 @@ const LessonVideos = async ({
                         )}
                       </td>
                       <td className="py-2 pr-4">
-                        <a href={v.youtubeUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
-                          Open
-                        </a>
+                        {isUploadedFile(v.youtubeUrl) ? (
+                          <span className="text-xs text-gray-500">
+                            Not on YouTube yet ·{" "}
+                            <a href={`/api/videos/uploads/${v.id}`} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                              Watch
+                            </a>
+                          </span>
+                        ) : (
+                          <a href={v.youtubeUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                            Open
+                          </a>
+                        )}
+                      </td>
+                      <td className="py-2 pr-4 hidden lg:table-cell">
+                        {v.posts.length ? (
+                          <PostStatuses
+                            canRetry={isAdmin}
+                            posts={SOCIAL_PLATFORMS.flatMap((platform) =>
+                              v.posts
+                                .filter((p) => p.platform === platform)
+                                .map((p) => ({ ...p, name: PLATFORM_NAMES[platform] }))
+                            )}
+                          />
+                        ) : (
+                          <span className="text-xs text-gray-400">{published ? "Not shared" : "—"}</span>
+                        )}
                       </td>
                       <td className="py-2 pr-4 hidden md:table-cell text-gray-600">{dateText(v.createdAt)}</td>
                       <td className="py-2">

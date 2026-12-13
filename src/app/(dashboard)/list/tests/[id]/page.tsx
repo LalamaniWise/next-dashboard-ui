@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublishTestButton, QuestionEditor, TakeTestForm, TimeLimitForm } from "@/components/tests/TestForms";
 import { auth } from "@/lib/auth";
+import { UPLOAD_PREFIX } from "@/lib/lessonVideoOptions";
 import { gradeLabel } from "@/lib/phases";
 import prisma from "@/lib/prisma";
 import {
@@ -61,7 +62,9 @@ const TestPage = async ({
     : quiz.material
     ? `${quiz.material.subject.name} · ${quiz.material.grade ? gradeLabel(quiz.material.grade.level) : "All grades"} · Material: ${quiz.material.title}`
     : "";
-  const sourceLink = quiz.video ? (
+  const sourceLink = quiz.video?.youtubeUrl.startsWith(UPLOAD_PREFIX) ? (
+    <span className="text-xs text-gray-500">The video isn&apos;t on YouTube yet</span>
+  ) : quiz.video ? (
     <a href={quiz.video.youtubeUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-600 hover:underline">
       Watch the video
     </a>

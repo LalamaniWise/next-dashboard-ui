@@ -51,6 +51,10 @@ JOB_FILES = {
 }
 # Finished jobs whose files are kept
 KEEP_OUTPUTS = 30
+# ...and older ones whose video hasn't been posted to Facebook and TikTok yet,
+# for up to this many days
+KEEP_UNPOSTED_DAYS = 30
+TIKTOK_PRIVACY = ("PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY")
 
 
 def library_model(voice: str) -> str:
@@ -100,6 +104,27 @@ class Settings:
     school_name: str = "Capital Mathematics Studies"
     # On the cover, the YouTube description and the share caption; empty leaves it off
     social_handle: str = "Lalamani Ramaru"
+    # POSTING published videos (social_worker.py): the apps to collect them
+    # from (the live site, and the copy on this PC) and their shared secret
+    social_app_urls: list = field(default_factory=list)
+    social_queue_secret: str = ""
+    social_poll_seconds: int = 60
+    # Most posts a day to Facebook and to TikTok, so a backlog (the series
+    # videos) goes out a few at a time instead of all at once
+    social_daily_limit: int = 10
+    # Pretend to post, for testing against a local copy of the app
+    social_dry_run: bool = False
+    # The school's YouTube playlists: private, unlisted or public
+    youtube_playlist_privacy: str = "public"
+    facebook_page_id: str = ""
+    facebook_page_token: str = ""
+    tiktok_client_key: str = ""
+    tiktok_client_secret: str = ""
+    # What TikTok posts should be; until TikTok audits the app it only allows SELF_ONLY
+    tiktok_privacy: str = "PUBLIC_TO_EVERYONE"
+    # TikTok's tokens change every time they're renewed, so they're kept here
+    # (git-ignored) rather than in .env
+    tokens_file: str = os.path.join(HERE, "social_tokens.json")
 
     @property
     def uploads_dir(self) -> str:
@@ -108,6 +133,26 @@ class Settings:
     @property
     def outputs_dir(self) -> str:
         return os.path.join(self.work_dir, "outputs")
+
+    @property
+    def posted_file(self) -> str:
+        # Which AI videos have been posted where, so their MP4 can go
+        return os.path.join(self.work_dir, "posted.json")
+
+    @property
+    def post_log_file(self) -> str:
+        # When each Facebook and TikTok post went out, for SOCIAL_DAILY_LIMIT
+        return os.path.join(self.work_dir, "post_log.json")
+
+    @property
+    def uploaded_file(self) -> str:
+        # Uploaded videos this service has put on YouTube, and their ids
+        return os.path.join(self.work_dir, "uploaded.json")
+
+    @property
+    def downloads_dir(self) -> str:
+        # Copies of uploaded videos, while they're being posted
+        return os.path.join(self.work_dir, "downloads")
 
     def problems(self, language: str, voice: str) -> list:
         """Reasons a job with these options can't run, so the app can say so
@@ -157,7 +202,27 @@ def load_settings() -> Settings:
         logo_path=os.environ.get("SCHOOL_LOGO", "").strip(),
         school_name=os.environ.get("SCHOOL_NAME", "").strip() or "Capital Mathematics Studies",
         social_handle=os.environ.get("SOCIAL_HANDLE", "Lalamani Ramaru").strip(),
+        social_app_urls=[u.strip().rstrip("/") for u in os.environ.get("SOCIAL_APP_URLS", "").split(",")
+                         if u.strip()],
+        social_queue_secret=os.environ.get("SOCIAL_QUEUE_SECRET", "").strip(),
+        social_poll_seconds=max(15, int(os.environ.get("SOCIAL_POLL_SECONDS", "60"))),
+        social_daily_limit=max(1, int(os.environ.get("SOCIAL_DAILY_LIMIT", "10"))),
+        social_dry_run=_flag("SOCIAL_DRY_RUN"),
+        youtube_playlist_privacy=_choice("YOUTUBE_PLAYLIST_PRIVACY", "public", PRIVACY),
+        facebook_page_id=os.environ.get("FACEBOOK_PAGE_ID", "").strip(),
+        facebook_page_token=os.environ.get("FACEBOOK_PAGE_TOKEN", "").strip(),
+        tiktok_client_key=os.environ.get("TIKTOK_CLIENT_KEY", "").strip(),
+        tiktok_client_secret=os.environ.get("TIKTOK_CLIENT_SECRET", "").strip(),
+        tiktok_privacy=_choice("TIKTOK_PRIVACY", "PUBLIC_TO_EVERYONE", TIKTOK_PRIVACY, upper=True),
     )
+
+
+def _choice(name, default, allowed, upper=False):
+    value = os.environ.get(name, "").strip() or default
+    value = value.upper() if upper else value.lower()
+    if value not in allowed:
+        raise SystemExit(f"{name} must be one of {', '.join(allowed)}")
+    return value
 
 
 def add_tools_to_path():
