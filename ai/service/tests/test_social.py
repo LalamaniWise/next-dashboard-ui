@@ -27,6 +27,7 @@ from social_worker import Fail, Skip, Worker, source_path  # noqa: E402
 from youtube_upload import Playlists  # noqa: E402
 
 JOB = "a" * 32
+UPLOAD = "0f8fad5b-d9cb-469f-a165-70867728950e.mp4"
 APP = "http://app.test"
 
 
@@ -62,16 +63,23 @@ def test_source_path_finds_job_and_series_videos(tmp_path, monkeypatch):
     settings = make_settings(tmp_path)
     path = job_video(settings)
     assert source_path(f"job:{JOB}", settings) == path
-    series = tmp_path / "video" / "gaap-series"
-    series.mkdir(parents=True)
-    (series / "gaap-01.mp4").write_bytes(b"x")
+    lesson = series_video(tmp_path, monkeypatch)
+    assert source_path("series:gaap-series/gaap-01-what", settings) == str(lesson)
+
+
+def series_video(tmp_path, monkeypatch, caption="Written caption"):
+    folder = tmp_path / "video" / "gaap-series" / "gaap-01-what"
+    folder.mkdir(parents=True)
+    (folder / "gaap-01-what.mp4").write_bytes(b"x")
+    (folder.parent / "uploads.json").write_text(json.dumps({"gaap-01-what": {"shareCaption": caption}}))
     monkeypatch.setattr(social_worker, "VIDEO_DIR", str(tmp_path / "video"))
-    assert source_path("series:gaap-series/gaap-01.mp4", settings) == str(series / "gaap-01.mp4")
+    return folder / "gaap-01-what.mp4"
 
 
 @pytest.mark.parametrize("source", [
-    None, "", "job:../../etc", "job:" + "a" * 31, "series:../secret/x.mp4", "series:gaap-series/../x.mp4",
-    "series:gaap-series/x.exe", "series:a/b/c.mp4", "upload:whatever", "job:" + "b" * 32,
+    None, "", "job:../../etc", "job:" + "a" * 31, "series:../secret", "series:gaap-series/..",
+    "series:gaap-series/X.mp4", "series:a/b/c", "series:gaap-series/missing", "upload:whatever",
+    "upload:../" + UPLOAD, "upload:" + UPLOAD, "job:" + "b" * 32,
 ])
 def test_source_path_skips_unknown_or_missing_files(tmp_path, source):
     with pytest.raises(Skip):
@@ -370,3 +378,127 @@ def test_prune_keeps_videos_waiting_to_be_posted(tmp_path, monkeypatch):
     os.utime(os.path.join(settings.outputs_dir, ids["old"]), (old, old))
     pipeline.prune_outputs(settings)
     assert sorted(os.listdir(settings.outputs_dir)) == [ids["waiting"]]
+
+
+# --- series videos ---------------------------------------------------------------------
+
+def test_series_video_uses_its_written_caption(tmp_path, monkeypatch):
+    series_video(tmp_path, monkeypatch, caption="GAAP caption #Accounting")
+    video = task(source="series:gaap-series/gaap-01-what")["video"]
+    assert social_worker.caption_for(video, make_settings(tmp_path)) == "GAAP caption #Accounting"
+
+
+# --- uploaded videos --------------------------------------------------------------------
+
+def test_upload_is_downloaded_from_blob_without_the_secret(tmp_path):
+    seen = []
+
+    def handler(request):
+        seen.append((request.url.host, request.headers.get("X-Social-Secret")))
+        if request.url.host == "app.test":
+            assert request.url.path == "/api/social/queue/7/file"
+            return httpx.Response(302, headers={"location": "https://blob.test/videos/x?sig=1"})
+        return httpx.Response(200, content=b"video bytes")
+
+    settings = make_settings(tmp_path)
+    worker = Worker(settings, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    t = task(source=f"upload:{UPLOAD}")
+    t["_fetch"] = lambda path: worker.download(APP, 7, path)
+    path = source_path(t["video"]["source"], settings, t["_fetch"])
+    with open(path, "rb") as fh:
+        assert fh.read() == b"video bytes"
+    assert seen == [("app.test", "queue-secret-0123456789"), ("blob.test", None)]
+    # Downloaded once, then reused
+    source_path(t["video"]["source"], settings, lambda p: pytest.fail("downloaded twice"))
+
+
+def test_missing_upload_is_skipped(tmp_path):
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404, json={})))
+    settings = make_settings(tmp_path)
+    worker = Worker(settings, client=client)
+    with pytest.raises(Skip):
+        source_path(f"upload:{UPLOAD}", settings, lambda path: worker.download(APP, 7, path))
+
+
+def test_upload_goes_on_youtube_once(tmp_path, monkeypatch):
+    import youtube_upload
+    settings = make_settings(tmp_path)
+    os.makedirs(settings.downloads_dir)
+    with open(os.path.join(settings.downloads_dir, UPLOAD), "wb") as fh:
+        fh.write(b"x")
+    uploads = []
+
+    def fake_upload(path, title, description, language, settings):
+        uploads.append((title, description))
+        return "NEWvideo123", "unlisted"
+
+    monkeypatch.setattr(youtube_upload, "upload", fake_upload)
+    t = task("YOUTUBE", youtubeId=None, source=f"upload:{UPLOAD}", title="My <lesson>")
+    assert social_worker.post_youtube(t, settings, None) == {"status": "DONE", "youtubeId": "NEWvideo123"}
+    # The app didn't hear back and hands it out again: not uploaded twice
+    assert social_worker.post_youtube(t, settings, None) == {"status": "DONE", "youtubeId": "NEWvideo123"}
+    assert len(uploads) == 1
+    title, description = uploads[0]
+    assert title == "My lesson" and "Subject: Accounting" in description and "Narration" not in description
+
+
+def test_video_not_on_youtube_without_a_file_is_skipped(tmp_path):
+    with pytest.raises(Skip):
+        social_worker.post_youtube(task("YOUTUBE", youtubeId=None, source=None), make_settings(tmp_path), None)
+
+
+def test_old_downloads_are_removed(tmp_path):
+    settings = make_settings(tmp_path)
+    os.makedirs(settings.downloads_dir)
+    old, new = (os.path.join(settings.downloads_dir, n) for n in ("old.mp4", "new.mp4"))
+    for path in (old, new):
+        open(path, "wb").close()
+    os.utime(old, (time.time() - 3 * 86400,) * 2)
+    social_worker.prune_downloads(settings)
+    assert os.listdir(settings.downloads_dir) == ["new.mp4"]
+
+
+# --- the daily limit ----------------------------------------------------------------
+
+def test_daily_limit_holds_back_a_platform(tmp_path):
+    settings = make_settings(tmp_path, social_daily_limit=2)
+    now = time.time()
+    social_worker.mark_posted("series:x-series/y", "TIKTOK", settings, now=lambda: now - 90000)
+    social_worker.mark_posted("series:x-series/y", "TIKTOK", settings, now=lambda: now - 60)
+    assert social_worker.full_platforms(settings) == []
+    social_worker.mark_posted("series:x-series/y", "TIKTOK", settings)
+    assert social_worker.full_platforms(settings) == ["TIKTOK"]
+
+    asked = []
+
+    def handler(request):
+        asked.append(dict(request.url.params))
+        return httpx.Response(200, json={"tasks": []})
+
+    Worker(settings, client=httpx.Client(transport=httpx.MockTransport(handler)), handlers={}).round()
+    assert asked == [{"limit": "3", "skip": "TIKTOK"}]
+
+
+def test_series_scan_matches_youtube_links_to_mp4s(tmp_path, capsys):
+    from publish_series import series_sources
+    folder = tmp_path / "gaap-series"
+    for lesson in ("gaap-01-what", "gaap-02-cost"):
+        (folder / lesson).mkdir(parents=True)
+    (folder / "gaap-01-what" / "gaap-01-what.mp4").write_bytes(b"x")
+    (folder / "uploads.json").write_text(json.dumps({
+        "gaap-01-what": {"url": "https://www.youtube.com/watch?v=K13V7Fd5CSI"},
+        "gaap-02-cost": {"url": "https://www.youtube.com/watch?v=AAAAAAAAAAA"},
+    }))
+    assert series_sources(video_dir=str(tmp_path)) == {"K13V7Fd5CSI": "series:gaap-series/gaap-01-what"}
+    assert "gaap-02-cost: no MP4" in capsys.readouterr().out
+    assert series_sources("algebra", video_dir=str(tmp_path)) == {}
+
+
+def test_playlist_without_an_app_copy_is_filled_but_not_reported(tmp_path):
+    # A subject the school doesn't offer has no playlist in the app, only on YouTube
+    yt = FakeYouTube()
+    settings = make_settings(tmp_path)
+    t = dict(task("YOUTUBE"), playlists=[{"id": None, "title": "Grade 12 EGD", "youtubePlaylistId": None}])
+    assert social_worker.post_youtube(t, settings, lambda: Playlists(settings, youtube=yt)) == \
+        {"status": "DONE", "playlists": {}}
+    assert yt.items == {("PL1", "abcdefghijk")}

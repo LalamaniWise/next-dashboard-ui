@@ -52,9 +52,25 @@ failures; hover a status to see why. Posts simply wait while this PC is off.
 It runs inside `app.py`; `python social_worker.py --once` does one round on its own.
 
 Facebook and TikTok get the MP4 from this PC: AI videos from the job's files (kept
-until both are posted, or 30 days), series videos from `ai/video/<series>/`. Videos
-added from a YouTube link have no file, so they only go in the playlists. Neither
-Facebook nor TikTok lets apps make playlists, so make those in their apps if you want them.
+until both are posted, or 30 days), series videos from `ai/video/<series>/`, and videos
+teachers upload from the app. Videos added from a YouTube link have no file, so they only
+go in the playlists. Neither Facebook nor TikTok lets apps make playlists, so make those in
+their apps if you want them. At most `SOCIAL_DAILY_LIMIT` (default 10) videos a day go to
+each of Facebook and TikTok, so a backlog goes out a few at a time.
+
+**Videos teachers upload.** On the Videos page, **Upload video** takes an MP4 a teacher
+recorded (up to 2 GB). The browser sends it straight to storage: Vercel Blob on the live
+site, `storage/videos` on a server with a disk. It waits for approval like any video; admins
+can watch it from the list first. Once published, this service downloads it, uploads it to
+YouTube (then learners see it), and posts it like any other video. When it's on YouTube and
+posted everywhere, the stored file is deleted to free the space: Vercel Blob's free plan
+holds 1 GB.
+
+**The series made before posting existed** (`ai/video/*-series`, with an `uploads.json`):
+run `python publish_series.py` once. It tells the app where each series video's MP4 is
+(matched by its YouTube link), puts every published video in its playlists, and queues the
+series videos for Facebook and TikTok. `--series=gaap` does one series; `--playlists-only`
+leaves Facebook and TikTok out. Running it again posts nothing twice.
 
 Setup (once):
 

@@ -2,8 +2,10 @@ import "server-only";
 import { timingSafeEqual } from "crypto";
 import type { SocialPlatform, SocialPost } from "@prisma/client";
 import { z } from "zod";
+import { deleteFile } from "./fileStore";
+import { UPLOAD_PREFIX } from "./lessonVideoOptions";
 import prisma from "./prisma";
-import { MAX_PLAYLIST_VIDEOS, parseYouTubeId } from "./youtube";
+import { MAX_PLAYLIST_VIDEOS, parseYouTubeId, watchUrl } from "./youtube";
 
 // Posting published videos to YouTube playlists, Facebook and TikTok.
 // Publishing queues a SocialPost per platform; the video service on the
@@ -154,6 +156,13 @@ export const queueSocialPosts = async (
 
   if (!share) return;
   for (const platform of ["FACEBOOK", "TIKTOK"] as const) {
+    // Skipped for want of a file that's been found since (a series video)
+    if (existing.get(platform) === "SKIPPED" && video.source) {
+      await prisma.socialPost.updateMany({
+        where: { videoId, platform, status: "SKIPPED", error: NO_FILE },
+        data: { status: "QUEUED", attempts: 0, error: null, claimedAt: null },
+      });
+    }
     if (existing.has(platform)) continue;
     await prisma.socialPost.create({
       data: video.source
@@ -163,6 +172,45 @@ export const queueSocialPosts = async (
   }
 };
 
+// For videos published before posting existed, run by ai/service/publish_series.py:
+// records where the series videos' MP4s are (YouTube id -> "series:..."),
+// puts every published video in its playlists, and queues the series videos
+// for Facebook and TikTok when `share` is set.
+export const backfillSocialPosts = async (sources: Record<string, string>, share: boolean) => {
+  const linked = new Set<number>();
+  const notInApp: string[] = [];
+  for (const [youtubeId, source] of Object.entries(sources)) {
+    const video = await prisma.video.findUnique({ where: { youtubeUrl: watchUrl(youtubeId) }, select: { id: true } });
+    if (!video) {
+      notInApp.push(youtubeId);
+      continue;
+    }
+    await prisma.video.update({ where: { id: video.id }, data: { source } });
+    linked.add(video.id);
+  }
+
+  const published = await prisma.video.findMany({
+    where: { status: "PUBLISHED", youtubeUrl: { startsWith: "https://" } },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+  });
+  let playlists = 0;
+  for (const { id } of published) {
+    const playlistsChanged = await syncAutoPlaylists(id, "system");
+    if (playlistsChanged) playlists++;
+    await queueSocialPosts(id, { share: share && linked.has(id), playlistsChanged });
+  }
+  return { linked: linked.size, notInApp, published: published.length, playlistsAdded: playlists };
+};
+
+export const backfillSchema = z.object({
+  sources: z.record(
+    z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+    z.string().regex(/^series:[a-z0-9-]+-series\/[a-z0-9-]+$/)
+  ).refine((s) => Object.keys(s).length <= 500, { message: "Too many videos." }),
+  share: z.boolean(),
+});
+
 // An admin asks for a failed or skipped post to be tried again
 export const retrySocialPost = (id: number) =>
   prisma.socialPost.updateMany({
@@ -171,6 +219,19 @@ export const retrySocialPost = (id: number) =>
   });
 
 // THE SERVICE'S SIDE (/api/social/queue)
+
+// A video a teacher uploaded: its file, once it's on YouTube and posted
+// everywhere it's going, is deleted to free the storage
+const releaseUploadedFile = async (videoId: number) => {
+  const video = await prisma.video.findUnique({
+    where: { id: videoId },
+    select: { source: true, youtubeUrl: true, posts: { select: { status: true } } },
+  });
+  if (!video?.source?.startsWith(UPLOAD_PREFIX) || !parseYouTubeId(video.youtubeUrl)) return;
+  if (!video.posts.every((p) => p.status === "DONE" || p.status === "SKIPPED")) return;
+  await deleteFile("videos", video.source.slice(UPLOAD_PREFIX.length));
+  await prisma.video.update({ where: { id: videoId }, data: { source: null } });
+};
 
 // The service sends SOCIAL_QUEUE_SECRET in the X-Social-Secret header
 export const workerAllowed = (request: Request) => {
@@ -198,24 +259,31 @@ export type SocialTask = {
     source: string | null;
   };
   // YouTube only: the playlists the video should be in
-  playlists: { id: number; title: string; description: string | null; youtubePlaylistId: string | null }[];
+  // (id is null for a subject the school doesn't offer: no playlist in the app, only on YouTube)
+  playlists: { id: number | null; title: string; description: string | null; youtubePlaylistId: string | null }[];
 };
 
 const taskFor = async (post: SocialPost): Promise<SocialTask | null> => {
   const video = await prisma.video.findUnique({
     where: { id: post.videoId },
-    include: { grades: { select: { level: true }, orderBy: { level: "asc" } } },
+    include: { grades: { select: { id: true, level: true }, orderBy: { level: "asc" } } },
   });
   if (!video) return null;
   const youtubeId = parseYouTubeId(video.youtubeUrl);
-  const playlists =
-    post.platform === "YOUTUBE" && youtubeId
-      ? await prisma.playlist.findMany({
-          where: { autoKey: { not: null }, videos: { some: { youtubeId } } },
-          select: { id: true, title: true, description: true, youtubePlaylistId: true },
-          orderBy: { id: "asc" },
-        })
-      : [];
+  // The playlists it belongs in, with the app's copy of each where there is one
+  const specs = post.platform === "YOUTUBE" && youtubeId ? autoPlaylistSpecs(video, video.grades) : [];
+  const inApp = new Map(
+    (await prisma.playlist.findMany({
+      where: { autoKey: { in: specs.map((s) => s.key) } },
+      select: { id: true, autoKey: true, youtubePlaylistId: true },
+    })).map((p) => [p.autoKey, p])
+  );
+  const playlists = specs.map((s) => ({
+    id: inApp.get(s.key)?.id ?? null,
+    title: s.title,
+    description: s.description,
+    youtubePlaylistId: inApp.get(s.key)?.youtubePlaylistId ?? null,
+  }));
   return {
     id: post.id,
     platform: post.platform,
@@ -236,8 +304,9 @@ const taskFor = async (post: SocialPost): Promise<SocialTask | null> => {
 };
 
 // Hands out up to `limit` posts, marking them as being posted so a second
-// request doesn't get the same ones
-export const claimSocialTasks = async (limit: number): Promise<SocialTask[]> => {
+// request doesn't get the same ones. `skip`: platforms the service won't post
+// to now (it has reached its daily limit there).
+export const claimSocialTasks = async (limit: number, skip: SocialPlatform[] = []): Promise<SocialTask[]> => {
   const now = new Date();
   await prisma.setting.upsert({
     where: { id: 1 },
@@ -250,6 +319,7 @@ export const claimSocialTasks = async (limit: number): Promise<SocialTask[]> => 
     where: {
       OR: [{ status: "QUEUED" }, { status: "POSTING", claimedAt: { lt: stale } }],
       video: { status: "PUBLISHED" },
+      platform: { notIn: skip },
     },
     orderBy: { updatedAt: "asc" },
     take: limit,
@@ -277,6 +347,8 @@ export const socialResultSchema = z.object({
   error: z.string().max(1000).optional(),
   // YouTube: the app's playlist id -> the YouTube playlist it was put in
   playlists: z.record(z.string().regex(/^\d+$/), z.string().min(1).max(100)).optional(),
+  // YouTube, for an uploaded video: the id it got on YouTube
+  youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/).optional(),
 });
 
 export type SocialResult = z.infer<typeof socialResultSchema>;
@@ -297,8 +369,19 @@ export const recordSocialResult = async (id: number, result: SocialResult) => {
   }
 
   const attempts = post.attempts + 1;
-  const status =
+  let status: SocialPost["status"] =
     result.status === "RETRY" ? (attempts >= MAX_ATTEMPTS ? "FAILED" : "QUEUED") : result.status;
+
+  // An uploaded video is on YouTube now: learners can watch it, and it goes
+  // in its playlists on the next round
+  if (post.platform === "YOUTUBE" && result.youtubeId) {
+    const video = await prisma.video.findUnique({ where: { id: post.videoId }, select: { youtubeUrl: true } });
+    const youtubeUrl = watchUrl(result.youtubeId);
+    if (video?.youtubeUrl.startsWith(UPLOAD_PREFIX) && !(await prisma.video.findUnique({ where: { youtubeUrl } }))) {
+      await prisma.video.update({ where: { id: post.videoId }, data: { youtubeUrl } });
+      if (await syncAutoPlaylists(post.videoId, "system")) status = "QUEUED";
+    }
+  }
   await prisma.socialPost.update({
     where: { id },
     data: {
@@ -311,5 +394,6 @@ export const recordSocialResult = async (id: number, result: SocialResult) => {
       ...(result.url ? { url: result.url } : {}),
     },
   });
+  await releaseUploadedFile(post.videoId);
   return true;
 };

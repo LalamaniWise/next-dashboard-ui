@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { FormEvent, ReactNode, useActionState, useCallback, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useActionState, useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "react-toastify";
 import {
   LESSON_SOURCE_TYPES,
@@ -14,10 +14,11 @@ import {
   LESSON_VIDEO_VOICES,
   LessonVideoFile,
   MAX_LESSON_SOURCE_MB,
+  MAX_VIDEO_UPLOAD_MB,
   PROGRESS_POLL_MS,
   VideoProgress,
 } from "@/lib/lessonVideoOptions";
-import { deleteVideo, publishVideo, retryPost, saveVideo, videoProgress } from "@/lib/videoActions";
+import { deleteVideo, publishVideo, retryPost, saveUploadedVideo, saveVideo, videoProgress } from "@/lib/videoActions";
 
 const initial = { success: false, error: false } as {
   success: boolean;
@@ -494,6 +495,46 @@ export type EditableVideo = {
   subtopic: string | null;
 };
 
+// Title, subject, grade, topic and subtopic: the same for a YouTube link and an upload
+const VideoDetailsFields = ({ video, idPrefix }: { video?: EditableVideo; idPrefix: string }) => (
+  <>
+    <div className="flex flex-col gap-1.5 sm:col-span-2">
+      <label htmlFor={`${idPrefix}-title`} className={label}>Title</label>
+      <input id={`${idPrefix}-title`} name="title" required maxLength={150} defaultValue={video?.title} className="form-control" />
+    </div>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`${idPrefix}-subject`} className={label}>Subject</label>
+      <select id={`${idPrefix}-subject`} name="subject" required defaultValue={video?.subjectName ?? ""} className="form-control">
+        <option value="" disabled>Select a subject</option>
+        {LESSON_VIDEO_SUBJECTS.map((s) => (
+          <option key={s} value={s}>{s}</option>
+        ))}
+      </select>
+    </div>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`${idPrefix}-grade`} className={label}>Made for</label>
+      <select id={`${idPrefix}-grade`} name="grade" required defaultValue={video?.grade ?? ""} className="form-control">
+        <option value="" disabled>Select a grade</option>
+        {LESSON_VIDEO_GRADES.map((g) => (
+          <option key={g} value={g}>Grade {g}</option>
+        ))}
+      </select>
+    </div>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`${idPrefix}-topic`} className={label}>
+        Topic <span className="text-gray-400 font-normal">(on the cover)</span>
+      </label>
+      <input id={`${idPrefix}-topic`} name="topic" maxLength={80} defaultValue={video?.topic ?? ""} className="form-control" placeholder="e.g. Algebra" />
+    </div>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`${idPrefix}-subtopic`} className={label}>
+        Subtopic <span className="text-gray-400 font-normal">(on the cover)</span>
+      </label>
+      <input id={`${idPrefix}-subtopic`} name="subtopic" maxLength={120} defaultValue={video?.subtopic ?? ""} className="form-control" placeholder="e.g. Factorising trinomials" />
+    </div>
+  </>
+);
+
 const VideoForm = ({ video, onDone }: { video?: EditableVideo; onDone: () => void }) => {
   const [state, action, pending] = useActionState(saveVideo, initial);
   useFormResult(state, onDone);
@@ -508,40 +549,7 @@ const VideoForm = ({ video, onDone }: { video?: EditableVideo; onDone: () => voi
           <input id="vf-url" name="youtubeUrl" required className="form-control" placeholder="https://www.youtube.com/watch?v=..." />
         </div>
       )}
-      <div className="flex flex-col gap-1.5 sm:col-span-2">
-        <label htmlFor="vf-title" className={label}>Title</label>
-        <input id="vf-title" name="title" required maxLength={150} defaultValue={video?.title} className="form-control" />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="vf-subject" className={label}>Subject</label>
-        <select id="vf-subject" name="subject" required defaultValue={video?.subjectName ?? ""} className="form-control">
-          <option value="" disabled>Select a subject</option>
-          {LESSON_VIDEO_SUBJECTS.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="vf-grade" className={label}>Made for</label>
-        <select id="vf-grade" name="grade" required defaultValue={video?.grade ?? ""} className="form-control">
-          <option value="" disabled>Select a grade</option>
-          {LESSON_VIDEO_GRADES.map((g) => (
-            <option key={g} value={g}>Grade {g}</option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="vf-topic" className={label}>
-          Topic <span className="text-gray-400 font-normal">(on the cover)</span>
-        </label>
-        <input id="vf-topic" name="topic" maxLength={80} defaultValue={video?.topic ?? ""} className="form-control" placeholder="e.g. Algebra" />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="vf-subtopic" className={label}>
-          Subtopic <span className="text-gray-400 font-normal">(on the cover)</span>
-        </label>
-        <input id="vf-subtopic" name="subtopic" maxLength={120} defaultValue={video?.subtopic ?? ""} className="form-control" placeholder="e.g. Factorising trinomials" />
-      </div>
+      <VideoDetailsFields video={video} idPrefix="vf" />
       {state.error && <p role="alert" className="sm:col-span-2 text-sm text-red-500">{state.message}</p>}
       <button className="btn-primary sm:col-span-2" disabled={pending}>
         {pending ? "Saving..." : video ? "Save" : "Add video"}
@@ -568,6 +576,118 @@ export const VideoAdd = () => {
     </>
   );
 };
+
+// Uploads an MP4 a teacher recorded. The browser sends the file straight to
+// storage (Vercel Blob when `direct`, else this server), then the video is
+// saved waiting for approval; publishing it puts it on YouTube.
+export const VideoUpload = ({ direct }: { direct: boolean }) => {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        Upload video
+      </button>
+      {open && (
+        <Dialog title="Upload a video" onClose={close}>
+          <p className="text-sm text-gray-500 mb-4">
+            An MP4 you recorded, up to {MAX_VIDEO_UPLOAD_MB / 1024} GB. Once an admin approves it, it goes on the
+            school&apos;s YouTube channel, its playlists, and (if they choose) Facebook and TikTok.
+          </p>
+          <VideoUploadForm direct={direct} onDone={close} />
+        </Dialog>
+      )}
+    </>
+  );
+};
+
+const VideoUploadForm = ({ direct, onDone }: { direct: boolean; onDone: () => void }) => {
+  const [state, action, pending] = useActionState(saveUploadedVideo, initial);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  useFormResult(state, onDone);
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const file = form.get("video");
+    if (!(file instanceof File) || file.size === 0) return setProblem("Choose a video file.");
+    if (file.type !== "video/mp4" && !file.name.toLowerCase().endsWith(".mp4")) return setProblem("Upload an MP4 video.");
+    if (file.size > MAX_VIDEO_UPLOAD_MB * 1024 * 1024) {
+      return setProblem(`Videos can be at most ${MAX_VIDEO_UPLOAD_MB / 1024} GB.`);
+    }
+    setProblem(null);
+    setProgress(0);
+    const name = `${crypto.randomUUID()}.mp4`;
+    try {
+      if (direct) {
+        const { upload } = await import("@vercel/blob/client");
+        await upload(`videos/${name}`, file, {
+          access: "private",
+          contentType: "video/mp4",
+          handleUploadUrl: "/api/videos/upload",
+          multipart: true,
+          onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)),
+        });
+      } else {
+        await putWithProgress(`/api/videos/upload?file=${name}`, file, setProgress);
+      }
+    } catch (err) {
+      setProgress(null);
+      return setProblem(err instanceof Error && err.message ? err.message : "The upload failed. Please try again.");
+    }
+    form.delete("video");
+    form.set("file", name);
+    startTransition(() => action(form));
+  };
+
+  const busy = pending || (progress !== null && !state.error);
+  return (
+    <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <label htmlFor="vu-file" className={label}>Video (MP4)</label>
+        <input id="vu-file" name="video" type="file" accept="video/mp4,.mp4" required className="form-control" />
+      </div>
+      <VideoDetailsFields idPrefix="vu" />
+      {progress !== null && !state.error && (
+        <div className="sm:col-span-2" role="status">
+          <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+            <div className="h-full bg-indigo-500 transition-all" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-gray-500">
+            {progress < 100 ? `Uploading... ${progress}%. Keep this window open.` : "Saving..."}
+          </p>
+        </div>
+      )}
+      {(problem || state.error) && (
+        <p role="alert" className="sm:col-span-2 text-sm text-red-500">{problem ?? state.message}</p>
+      )}
+      <button className="btn-primary sm:col-span-2" disabled={busy}>
+        {busy ? "Uploading..." : "Upload video"}
+      </button>
+    </form>
+  );
+};
+
+// fetch() can't report upload progress, so this uses XMLHttpRequest
+const putWithProgress = (url: string, file: File, onProgress: (percent: number) => void) =>
+  new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", "video/mp4");
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
+    xhr.onload = () => {
+      if (xhr.status < 400) return resolve();
+      let message = "The upload failed. Please try again.";
+      try {
+        message = JSON.parse(xhr.responseText).error ?? message;
+      } catch {}
+      reject(new Error(message));
+    };
+    xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
+    xhr.send(file);
+  });
 
 export const VideoEdit = ({ video }: { video: EditableVideo }) => {
   const [open, setOpen] = useState(false);

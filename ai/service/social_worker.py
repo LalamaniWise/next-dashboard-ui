@@ -29,9 +29,15 @@ log = logging.getLogger("social-worker")
 
 JOB_ID = re.compile(r"^[a-f0-9]{32}$")
 SERIES_FOLDER = re.compile(r"^[a-z0-9-]+-series$")
-VIDEO_FILE = re.compile(r"^[\w.-]+\.mp4$")
+LESSON = re.compile(r"^[a-z0-9-]+$")
+# Same as UPLOAD_FILE in src/lib/lessonVideoOptions.ts
+UPLOAD_FILE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$")
 # What a job needs posted before its MP4 can be pruned
 POSTED_EVERYWHERE = {"FACEBOOK", "TIKTOK"}
+# Downloaded copies of uploaded videos are deleted after this long
+KEEP_DOWNLOADS_DAYS = 2
+# Platforms with a daily limit (SOCIAL_DAILY_LIMIT)
+LIMITED = ("FACEBOOK", "TIKTOK")
 
 
 class Skip(Exception):
@@ -44,16 +50,23 @@ class Fail(Exception):
 
 # --- where the MP4 is -----------------------------------------------------------
 
-def source_path(source, settings):
-    """The local MP4 for a video's source, or Skip if there isn't one."""
+def source_path(source, settings, fetch=None):
+    """The local MP4 for a video's source, or Skip if there isn't one.
+    Uploaded videos are downloaded with `fetch(path)` the first time."""
     kind, _, rest = (source or "").partition(":")
     if kind == "job" and JOB_ID.match(rest):
         path = os.path.join(settings.outputs_dir, rest, JOB_FILES["video"][0])
     elif kind == "series" and rest.count("/") == 1:
-        folder, name = rest.split("/")
-        if not (SERIES_FOLDER.match(folder) and VIDEO_FILE.match(name)):
+        # ai/video/<series>/<lesson>/<lesson>.mp4, as the series are built
+        folder, lesson = rest.split("/")
+        if not (SERIES_FOLDER.match(folder) and LESSON.match(lesson)):
             raise Skip(f"Unknown video file {source!r}.")
-        path = os.path.join(VIDEO_DIR, folder, name)
+        path = os.path.join(VIDEO_DIR, folder, lesson, lesson + ".mp4")
+    elif kind == "upload" and UPLOAD_FILE.match(rest):
+        path = os.path.join(settings.downloads_dir, rest)
+        if not os.path.exists(path) and fetch:
+            os.makedirs(settings.downloads_dir, exist_ok=True)
+            fetch(path)
     elif not source:
         raise Skip("No video file to post: it was added from a YouTube link.")
     else:
@@ -75,7 +88,26 @@ def job_record(source, settings):
         return {}
 
 
+def series_record(source):
+    """A series video's entry in its uploads.json (title, shareCaption...)."""
+    kind, _, rest = (source or "").partition(":")
+    if kind != "series" or rest.count("/") != 1:
+        return {}
+    folder, lesson = rest.split("/")
+    if not (SERIES_FOLDER.match(folder) and LESSON.match(lesson)):
+        return {}
+    try:
+        with open(os.path.join(VIDEO_DIR, folder, "uploads.json"), encoding="utf-8") as fh:
+            return json.load(fh).get(lesson, {})
+    except (OSError, ValueError):
+        return {}
+
+
 def caption_for(video, settings):
+    # A series video already has its caption, with the right voice credit
+    written = series_record(video.get("source")).get("shareCaption")
+    if written:
+        return written
     from pipeline import share_caption
     job = job_record(video.get("source"), settings)
     details = {"topic": video.get("topic") or video["title"], "subtopic": video.get("subtopic")}
@@ -84,31 +116,59 @@ def caption_for(video, settings):
                          settings.social_handle)
 
 
-# --- which AI videos have been posted, so their MP4 can be pruned ---------------
+# --- small JSON files in work/ ---------------------------------------------------
 
-_posted_lock = threading.Lock()
+_state_lock = threading.Lock()
 
 
-def load_posted(settings):
+def read_state(path, default):
     try:
-        with open(settings.posted_file, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             return json.load(fh)
     except (OSError, ValueError):
-        return {}
+        return default
 
 
-def mark_posted(source, platform, settings):
-    kind, _, job_id = (source or "").partition(":")
-    if kind != "job":
-        return
-    with _posted_lock:
-        posted = load_posted(settings)
-        posted[job_id] = sorted(set(posted.get(job_id, [])) | {platform})
-        os.makedirs(os.path.dirname(settings.posted_file), exist_ok=True)
-        tmp = settings.posted_file + ".tmp"
+def update_state(path, default, change):
+    with _state_lock:
+        data = change(read_state(path, default))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(posted, fh)
-        os.replace(tmp, settings.posted_file)
+            json.dump(data, fh)
+        os.replace(tmp, path)
+
+
+# Which AI videos have been posted where, so their MP4 can be pruned
+
+def load_posted(settings):
+    return read_state(settings.posted_file, {})
+
+
+def mark_posted(source, platform, settings, now=time.time):
+    kind, _, job_id = (source or "").partition(":")
+    if kind == "job":
+        update_state(settings.posted_file, {},
+                     lambda posted: {**posted, job_id: sorted(set(posted.get(job_id, [])) | {platform})})
+    # Every post counts towards the platform's daily limit
+    day_ago = now() - 86400
+    update_state(settings.post_log_file, [],
+                 lambda log: [e for e in log if e[1] > day_ago] + [[platform, now()]])
+
+
+def full_platforms(settings, now=time.time):
+    """Platforms posted to SOCIAL_DAILY_LIMIT times in the last 24 hours."""
+    day_ago = now() - 86400
+    recent = [p for p, at in read_state(settings.post_log_file, []) if at > day_ago]
+    return [p for p in LIMITED if recent.count(p) >= settings.social_daily_limit]
+
+
+def prune_downloads(settings, now=time.time):
+    if not os.path.isdir(settings.downloads_dir):
+        return
+    for entry in os.scandir(settings.downloads_dir):
+        if entry.is_file() and now() - entry.stat().st_mtime > KEEP_DOWNLOADS_DAYS * 86400:
+            os.remove(entry.path)
 
 
 def keep_unposted(job_id, age_days, settings):
@@ -119,21 +179,56 @@ def keep_unposted(job_id, age_days, settings):
 
 # --- posting ----------------------------------------------------------------------
 
+def upload_to_youtube(task, settings):
+    """An uploaded video goes on YouTube first. Its id is remembered here, so
+    a report the app never got doesn't upload it twice."""
+    video = task["video"]
+    source = video.get("source") or ""
+    done = read_state(settings.uploaded_file, {}).get(source)
+    if done:
+        return {"status": "DONE", "youtubeId": done}
+    if not source.startswith("upload:"):
+        raise Skip("The video isn't on YouTube.")
+    path = source_path(source, settings, task.get("_fetch"))
+    if settings.social_dry_run:
+        return {"status": "DONE", "youtubeId": "dryrun" + str(video["id"]).zfill(5)[-5:]}
+    from pipeline import video_details
+    from youtube_upload import upload
+    title, description = video_details(
+        {"title": video["title"]},
+        {"topic": video.get("topic") or video["title"], "subject": video["subject"], "grade": video["grade"],
+         "voice": "own", "language": "en"},
+        settings.social_handle)
+    try:
+        youtube_id, _privacy = upload(path, title, description, "en", settings)
+    except Exception as err:
+        if "invalid_grant" in str(err):
+            raise Fail("The YouTube login has expired. Run python ai/service/youtube_auth.py and put the new "
+                       "YOUTUBE_REFRESH_TOKEN in ai/service/.env.")
+        raise
+    update_state(settings.uploaded_file, {}, lambda d: {**d, source: youtube_id})
+    return {"status": "DONE", "youtubeId": youtube_id}
+
+
 def post_youtube(task, settings, playlists_for):
-    """Puts the video in its playlists. Returns the result for the app."""
+    """Puts the video in its playlists (an uploaded one goes on YouTube
+    first). Returns the result for the app."""
     video_id = task["video"].get("youtubeId")
     if not video_id:
-        raise Skip("The video isn't on YouTube.")
+        return upload_to_youtube(task, settings)
     if settings.social_dry_run:
-        return {"status": "DONE", "playlists": {str(p["id"]): f"dry-run-{p['id']}" for p in task["playlists"]}}
+        return {"status": "DONE", "playlists": {str(p["id"]): f"dry-run-{p['id']}" for p in task["playlists"]
+                                                if p.get("id")}}
     from youtube_upload import NeedsNewLogin
     try:
         playlists = playlists_for()
         ids = {}
         for p in task["playlists"]:
-            ids[str(p["id"])] = playlist_id = playlists.ensure(p["title"], p.get("description") or "",
-                                                               p.get("youtubePlaylistId"))
+            playlist_id = playlists.ensure(p["title"], p.get("description") or "", p.get("youtubePlaylistId"))
             playlists.add(playlist_id, video_id)
+            # Only playlists the app has its own copy of are reported back
+            if p.get("id"):
+                ids[str(p["id"])] = playlist_id
     except NeedsNewLogin as err:
         raise Fail(str(err))
     return {"status": "DONE", "playlists": ids}
@@ -142,7 +237,7 @@ def post_youtube(task, settings, playlists_for):
 def post_facebook(task, settings):
     from facebook_upload import FacebookError, post_video
     video = task["video"]
-    path = source_path(video.get("source"), settings)
+    path = source_path(video.get("source"), settings, task.get("_fetch"))
     if settings.social_dry_run:
         return {"status": "DONE", "externalId": "dry-run"}
     try:
@@ -156,7 +251,7 @@ def post_facebook(task, settings):
 def post_tiktok(task, settings):
     from tiktok_upload import TikTokError, post_video
     video = task["video"]
-    path = source_path(video.get("source"), settings)
+    path = source_path(video.get("source"), settings, task.get("_fetch"))
     if settings.social_dry_run:
         return {"status": "DONE", "externalId": "dry-run"}
     try:
@@ -197,6 +292,26 @@ class Worker:
     def _headers(self):
         return {"X-Social-Secret": self.settings.social_queue_secret}
 
+    def download(self, base, task_id, path):
+        """Downloads an uploaded video from the app. With Vercel Blob the app
+        answers with a signed link, which is fetched without the secret."""
+        url, headers = f"{base}/api/social/queue/{task_id}/file", self._headers()
+        for _ in range(3):
+            with self.client.stream("GET", url, headers=headers, follow_redirects=False) as res:
+                if res.is_redirect:
+                    url, headers = str(res.url.join(res.headers["location"])), {}
+                    continue
+                if res.status_code == 404:
+                    raise Skip("The uploaded video file is gone.")
+                res.raise_for_status()
+                part = path + ".part"
+                with open(part, "wb") as fh:
+                    for chunk in res.iter_bytes(1024 * 1024):
+                        fh.write(chunk)
+                os.replace(part, path)
+                return
+        raise RuntimeError("Too many redirects downloading the video.")
+
     def handle(self, task):
         """Posts one task. Returns what to tell the app."""
         handler = self.handlers.get(task["platform"])
@@ -217,9 +332,14 @@ class Worker:
         done = 0
         # The playlists are looked up again each round, in case they were changed on YouTube
         self._playlists = None
+        prune_downloads(self.settings)
         for base in self.settings.social_app_urls:
+            params = {"limit": 3}
+            full = full_platforms(self.settings)
+            if full:
+                params["skip"] = ",".join(full)
             try:
-                res = self.client.get(f"{base}/api/social/queue", params={"limit": 3}, headers=self._headers())
+                res = self.client.get(f"{base}/api/social/queue", params=params, headers=self._headers())
                 if res.status_code == 401:
                     log.warning("%s refused the SOCIAL_QUEUE_SECRET", base)
                     continue
@@ -232,6 +352,7 @@ class Worker:
                 if self.stop_event.is_set():
                     return done
                 log.info("posting video %s to %s", task["video"]["id"], task["platform"])
+                task["_fetch"] = lambda path, base=base, task_id=task["id"]: self.download(base, task_id, path)
                 result = self.handle(task)
                 try:
                     self.client.post(f"{base}/api/social/queue/{task['id']}", json=result,

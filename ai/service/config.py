@@ -109,6 +109,9 @@ class Settings:
     social_app_urls: list = field(default_factory=list)
     social_queue_secret: str = ""
     social_poll_seconds: int = 60
+    # Most posts a day to Facebook and to TikTok, so a backlog (the series
+    # videos) goes out a few at a time instead of all at once
+    social_daily_limit: int = 10
     # Pretend to post, for testing against a local copy of the app
     social_dry_run: bool = False
     # The school's YouTube playlists: private, unlisted or public
@@ -135,6 +138,21 @@ class Settings:
     def posted_file(self) -> str:
         # Which AI videos have been posted where, so their MP4 can go
         return os.path.join(self.work_dir, "posted.json")
+
+    @property
+    def post_log_file(self) -> str:
+        # When each Facebook and TikTok post went out, for SOCIAL_DAILY_LIMIT
+        return os.path.join(self.work_dir, "post_log.json")
+
+    @property
+    def uploaded_file(self) -> str:
+        # Uploaded videos this service has put on YouTube, and their ids
+        return os.path.join(self.work_dir, "uploaded.json")
+
+    @property
+    def downloads_dir(self) -> str:
+        # Copies of uploaded videos, while they're being posted
+        return os.path.join(self.work_dir, "downloads")
 
     def problems(self, language: str, voice: str) -> list:
         """Reasons a job with these options can't run, so the app can say so
@@ -188,6 +206,7 @@ def load_settings() -> Settings:
                          if u.strip()],
         social_queue_secret=os.environ.get("SOCIAL_QUEUE_SECRET", "").strip(),
         social_poll_seconds=max(15, int(os.environ.get("SOCIAL_POLL_SECONDS", "60"))),
+        social_daily_limit=max(1, int(os.environ.get("SOCIAL_DAILY_LIMIT", "10"))),
         social_dry_run=_flag("SOCIAL_DRY_RUN"),
         youtube_playlist_privacy=_choice("YOUTUBE_PLAYLIST_PRIVACY", "public", PRIVACY),
         facebook_page_id=os.environ.get("FACEBOOK_PAGE_ID", "").strip(),

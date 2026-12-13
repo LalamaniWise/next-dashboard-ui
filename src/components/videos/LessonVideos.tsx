@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { usesBlob } from "@/lib/fileStore";
+import { isUploadedFile } from "@/lib/lessonVideoOptions";
 import prisma from "@/lib/prisma";
 import { currentTerm, termOptions } from "@/lib/quizzes";
 import { Prisma } from "@prisma/client";
@@ -15,6 +17,7 @@ import {
   VideoDelete,
   VideoEdit,
   VideoPublish,
+  VideoUpload,
 } from "./LessonVideoForms";
 
 const PER_PAGE = 10;
@@ -77,10 +80,10 @@ const LessonVideos = async ({
   const canCreate = role === "admin" || role === "teacher";
   const isAdmin = role === "admin";
   const grades = await videoGradesFor(role, userId);
-  // Learners see published videos for their grades; staff see every video,
-  // those waiting for approval first
+  // Learners see published videos for their grades (uploaded ones once
+  // they're on YouTube); staff see every video, those waiting for approval first
   const where: Prisma.VideoWhereInput = grades
-    ? { status: "PUBLISHED", grades: { some: { level: { in: grades } } } }
+    ? { status: "PUBLISHED", youtubeUrl: { startsWith: "https://" }, grades: { some: { level: { in: grades } } } }
     : {};
   const page = Math.max(1, parseInt(query.lvpage ?? "1") || 1);
 
@@ -149,6 +152,7 @@ const LessonVideos = async ({
         {canCreate && (
           <div className="flex items-center gap-2">
             <VideoAdd />
+            <VideoUpload direct={usesBlob()} />
             <LessonVideoCreate />
           </div>
         )}
@@ -237,9 +241,18 @@ const LessonVideos = async ({
                         )}
                       </td>
                       <td className="py-2 pr-4">
-                        <a href={v.youtubeUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
-                          Open
-                        </a>
+                        {isUploadedFile(v.youtubeUrl) ? (
+                          <span className="text-xs text-gray-500">
+                            Not on YouTube yet ·{" "}
+                            <a href={`/api/videos/uploads/${v.id}`} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                              Watch
+                            </a>
+                          </span>
+                        ) : (
+                          <a href={v.youtubeUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                            Open
+                          </a>
+                        )}
                       </td>
                       <td className="py-2 pr-4 hidden lg:table-cell">
                         {v.posts.length ? (
