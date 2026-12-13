@@ -17,7 +17,7 @@ import {
   PROGRESS_POLL_MS,
   VideoProgress,
 } from "@/lib/lessonVideoOptions";
-import { deleteVideo, publishVideo, saveVideo, videoProgress } from "@/lib/videoActions";
+import { deleteVideo, publishVideo, retryPost, saveVideo, videoProgress } from "@/lib/videoActions";
 
 const initial = { success: false, error: false } as {
   success: boolean;
@@ -394,6 +394,66 @@ export const VideoDelete = ({ id, title, decline = false }: { id: number; title:
   );
 };
 
+export type PostStatus = {
+  id: number;
+  name: string;
+  status: "QUEUED" | "POSTING" | "DONE" | "FAILED" | "SKIPPED";
+  url: string | null;
+  error: string | null;
+};
+
+const POST_STYLES: Record<PostStatus["status"], string> = {
+  QUEUED: "bg-gray-100 text-gray-600",
+  POSTING: "bg-lamaSkyLight text-gray-700",
+  DONE: "bg-green-50 text-green-700",
+  FAILED: "bg-red-50 text-red-600",
+  SKIPPED: "bg-gray-100 text-gray-400",
+};
+const POST_WORDS: Record<PostStatus["status"], string> = {
+  QUEUED: "waiting",
+  POSTING: "posting",
+  DONE: "posted",
+  FAILED: "failed",
+  SKIPPED: "skipped",
+};
+
+// Where a published video has been posted. Admins can retry a failed post;
+// hovering a failed or skipped one shows why.
+export const PostStatuses = ({ posts, canRetry }: { posts: PostStatus[]; canRetry: boolean }) => {
+  const [state, action, pending] = useActionState(retryPost, initial);
+  useFormResult(state, noop);
+  useEffect(() => {
+    if (state.error) toast.error(state.message);
+  }, [state]);
+
+  return (
+    <ul className="flex flex-col gap-1">
+      {posts.map((p) => {
+        const text = `${p.name}: ${POST_WORDS[p.status]}`;
+        return (
+          <li key={p.id} className="flex items-center gap-1">
+            <span title={p.error ?? undefined} className={`rounded-full px-2 py-0.5 text-xs whitespace-nowrap ${POST_STYLES[p.status]}`}>
+              {p.status === "DONE" && p.url ? (
+                <a href={p.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{text}</a>
+              ) : text}
+            </span>
+            {canRetry && (p.status === "FAILED" || p.status === "SKIPPED") && (
+              <form action={action}>
+                <input type="hidden" name="id" value={p.id} />
+                <button disabled={pending} className="text-xs text-indigo-600 hover:underline disabled:opacity-50">
+                  Retry
+                </button>
+              </form>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+const noop = () => {};
+
 const Dialog = ({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) => (
   <div
     className="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
@@ -608,6 +668,15 @@ export const VideoPublish = ({
             </fieldset>
             {grades.length === 0 && <p className="text-sm text-gray-500">Add the school&apos;s grades first.</p>}
             <TermSelect id={`vp-term-${id}`} terms={terms} defaultValue={termId} />
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input type="checkbox" name="share" defaultChecked={!published} className="mt-1" />
+              <span>
+                Also post it to the school&apos;s Facebook Page and TikTok
+                <span className="block text-xs text-gray-500">
+                  It&apos;s always added to its subject, grade and topic playlists, here and on YouTube.
+                </span>
+              </span>
+            </label>
             {state.error && <p role="alert" className="text-sm text-red-500">{state.message}</p>}
             <button className="btn-primary" disabled={pending || grades.length === 0}>
               {pending ? "Publishing..." : published ? "Save grades" : "Publish"}

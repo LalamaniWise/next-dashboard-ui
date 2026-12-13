@@ -121,6 +121,8 @@ export const saveFinishedVideo = async (job: VideoJob) => {
       grade: job.grade,
       topic: job.lessonTopic?.trim().slice(0, 80) || null,
       subtopic: job.subtopic?.trim().slice(0, 120) || null,
+      // The service keeps the MP4 with the job, to post to Facebook and TikTok
+      source: `job:${job.id}`,
     },
     update: {},
   });

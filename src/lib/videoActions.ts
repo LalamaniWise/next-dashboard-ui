@@ -7,6 +7,7 @@ import { publishVideoSchema, videoSchema } from "./formValidationSchemas";
 import type { VideoProgress } from "./lessonVideoOptions";
 import prisma from "./prisma";
 import { ensureQuiz } from "./quizGenerator";
+import { queueSocialPosts, removeFromAutoPlaylists, retrySocialPost, syncAutoPlaylists } from "./socialQueue";
 import { getJob, JOB_ID, saveFinishedVideo, VideoServiceError } from "./videoService";
 import { parseYouTubeId, watchUrl } from "./youtube";
 
@@ -79,6 +80,8 @@ export const saveVideo = async (_state: State, formData: FormData): Promise<Stat
       where: { id },
       data: backToPending ? { ...fields, status: "PENDING", grades: { set: [] } } : fields,
     });
+    // A new topic or subject moves it between auto playlists; back to pending takes it out
+    await syncAutoPlaylists(id, userId).catch((err) => console.log(err));
     refresh();
     return {
       success: true,
@@ -121,13 +124,25 @@ export const publishVideo = async (_state: State, formData: FormData): Promise<S
     where: { id },
     data: { status: "PUBLISHED", termId, grades: { set: grades.map((g) => ({ id: g })) } },
   });
+  // Into its playlists here, then onto YouTube, Facebook and TikTok by the
+  // video service (see socialQueue.ts). Never fails the publish.
+  try {
+    const playlistsChanged = await syncAutoPlaylists(id, userId);
+    await queueSocialPosts(id, { share: formData.get("share") === "on", playlistsChanged });
+  } catch (err) {
+    console.log(err);
+  }
   // Claude writes its test for a teacher to check (see /list/tests)
   after(() => ensureQuiz({ videoId: id }).then(() => revalidatePath("/list/tests")));
   refresh();
   return {
     success: true,
     error: false,
-    message: "Published. Learners in those grades can watch it now, and its test is being written for you to check.",
+    message:
+      "Published. Learners in those grades can watch it now, and its test is being written for you to check." +
+      (formData.get("share") === "on"
+        ? " It goes to Facebook and TikTok when the video service on the school's PC next checks in."
+        : ""),
   };
 };
 
@@ -141,6 +156,9 @@ export const deleteVideo = async (_state: State, formData: FormData): Promise<St
   const declining = formData.get("decline") === "1";
   if (declining && role !== "admin") return fail("Only admins can decline videos.");
 
+  const video = await prisma.video.findUnique({ where: { id }, select: { youtubeUrl: true } });
+  if (!video) return fail("That video was already removed.");
+  await removeFromAutoPlaylists(video.youtubeUrl).catch((err) => console.log(err));
   const { count } = await prisma.video.deleteMany({ where: { id } });
   if (count === 0) return fail("That video was already removed.");
   refresh();
@@ -149,4 +167,16 @@ export const deleteVideo = async (_state: State, formData: FormData): Promise<St
     error: false,
     message: `${declining ? "Declined and removed" : "Removed"} from the app. It's still on YouTube.`,
   };
+};
+
+// Tries a failed (or skipped) Facebook, TikTok or YouTube playlist post again
+export const retryPost = async (_state: State, formData: FormData): Promise<State> => {
+  const { userId, role } = await auth();
+  if (!userId || role !== "admin") return fail("Only admins can retry posts.");
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id < 1) return fail("Unknown post.");
+  const { count } = await retrySocialPost(id);
+  if (count === 0) return fail("That post isn't waiting to be retried.");
+  refresh();
+  return { success: true, error: false, message: "It'll be tried again when the video service next checks in." };
 };

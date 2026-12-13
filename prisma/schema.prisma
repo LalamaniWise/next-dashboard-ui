@@ -310,14 +310,14 @@ model Message {
 
 // Single-row table (id = 1) for school-wide settings
 model Setting {
-  id                     Int     @id @default(1)
-  schoolName             String  @default("School Name")
-  academicYear           String  @default("2025/26")
+  id                     Int       @id @default(1)
+  schoolName             String    @default("School Name")
+  academicYear           String    @default("2025/26")
   // FEES (amounts in cents)
-  registrationFee        Int     @default(0)
-  siblingDiscountPercent Int     @default(0)
+  registrationFee        Int       @default(0)
+  siblingDiscountPercent Int       @default(0)
   // Monthly invoices are due on this day of the month
-  paymentDueDay          Int     @default(7)
+  paymentDueDay          Int       @default(7)
   // Printed on invoices and statements so parents know where to pay
   bankDetails            String?
   // PUBLIC WEBSITE (empty fields fall back to built-in wording)
@@ -330,11 +330,14 @@ model Setting {
   // Digits only with country code, e.g. 27821234567, for wa.me links
   whatsapp               String?
   officeHours            String?
-  showFeesPublicly       Boolean @default(false)
+  showFeesPublicly       Boolean   @default(false)
   // BRANDING: accent colour of the public website, and an uploaded logo
   // (stored like study materials, see src/lib/branding.ts)
-  brandColor             String  @default("#4f46e5")
+  brandColor             String    @default("#4f46e5")
   logoFile               String?
+  // When the video service on the school's PC last asked for videos to post
+  // (see SocialPost), so admins can tell when it isn't running
+  socialWorkerSeenAt     DateTime?
 }
 
 // Optional weekly sessions students sign up for. Times are "HH:MM" strings
@@ -519,17 +522,22 @@ model Material {
 // shown to learners with the same subject and grade rules as materials
 
 model Playlist {
-  id          Int             @id @default(autoincrement())
-  title       String
-  description String?
-  subjectId   Int
+  id                Int             @id @default(autoincrement())
+  title             String
+  description       String?
+  subjectId         Int
   // Empty means the playlist is for every grade
-  gradeId     Int?
-  createdById String
-  createdAt   DateTime        @default(now())
-  subject     Subject         @relation(fields: [subjectId], references: [id])
-  grade       Grade?          @relation(fields: [gradeId], references: [id])
-  videos      PlaylistVideo[]
+  gradeId           Int?
+  createdById       String
+  createdAt         DateTime        @default(now())
+  // Set on the playlists the app keeps itself, one per subject and grade
+  // ("Accounting|12") and per topic ("Accounting|12|bank reconciliations")
+  autoKey           String?         @unique
+  // The same playlist on the school's YouTube channel, once the video service has made it
+  youtubePlaylistId String?
+  subject           Subject         @relation(fields: [subjectId], references: [id])
+  grade             Grade?          @relation(fields: [gradeId], references: [id])
+  videos            PlaylistVideo[]
 
   @@index([subjectId])
 }
@@ -681,9 +689,9 @@ model Enquiry {
 // teacher. Only its name and link are kept here; the video lives on YouTube.
 // Not to be confused with Lesson (a timetable slot).
 model Video {
-  id          Int         @id @default(autoincrement())
+  id          Int          @id @default(autoincrement())
   title       String
-  youtubeUrl  String      @unique
+  youtubeUrl  String       @unique
   subjectName String
   // The grade it was made for (8 to 12)
   grade       Int
@@ -691,14 +699,19 @@ model Video {
   topic       String?
   subtopic    String?
   // Learners only see it once an admin publishes it; declined videos are removed
-  status      VideoStatus @default(PENDING)
+  status      VideoStatus  @default(PENDING)
   // Who sees it once published: learners in these grades
   grades      Grade[]
   // The term its test counts towards; empty means the term its test was published in
   termId      Int?
-  term        Term?       @relation(fields: [termId], references: [id], onDelete: SetNull)
-  createdAt   DateTime    @default(now())
+  term        Term?        @relation(fields: [termId], references: [id], onDelete: SetNull)
+  // Where the video service finds the MP4 to post to Facebook and TikTok:
+  // "job:<id>" (an AI video), "series:<folder>/<file>" (ai/video); empty for
+  // videos added from a YouTube link
+  source      String?
+  createdAt   DateTime     @default(now())
   quiz        Quiz?
+  posts       SocialPost[]
 
   @@index([status])
 }
@@ -706,6 +719,44 @@ model Video {
 enum VideoStatus {
   PENDING
   PUBLISHED
+}
+
+// Publishing a video queues one of these per platform. The video service on
+// the school's PC asks for them (/api/social/queue), posts the video and
+// reports back. YOUTUBE means: put it in its playlists on YouTube.
+model SocialPost {
+  id         Int              @id @default(autoincrement())
+  videoId    Int
+  platform   SocialPlatform
+  status     SocialPostStatus @default(QUEUED)
+  // The post's id and link on that platform
+  externalId String?
+  url        String?
+  error      String?
+  attempts   Int              @default(0)
+  // When the service took it; one it never answered for is handed out again
+  claimedAt  DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  video      Video            @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, platform])
+  @@index([status])
+}
+
+enum SocialPlatform {
+  YOUTUBE
+  FACEBOOK
+  TIKTOK
+}
+
+enum SocialPostStatus {
+  QUEUED
+  POSTING
+  DONE
+  FAILED
+  // Nothing to post, e.g. no video file for a video added from a YouTube link
+  SKIPPED
 }
 
 // A photo on the public website's gallery (classes, events, achievements).
@@ -810,22 +861,22 @@ model QuizQuestion {
 
 // A learner's one go at a test
 model QuizAttempt {
-  id        Int      @id @default(autoincrement())
-  quizId    Int
-  studentId String
-  score     Int
-  total     Int
+  id         Int      @id @default(autoincrement())
+  quizId     Int
+  studentId  String
+  score      Int
+  total      Int
   // JSON object of question id -> chosen option index
-  answers   String
+  answers    String
   // Seconds from pressing Start to handing in
-  seconds   Int?
+  seconds    Int?
   // Times the learner left the test screen while taking it
   awayCount  Int      @default(0)
   // Times the front camera saw another phone during the test
   phoneCount Int      @default(0)
-  createdAt DateTime @default(now())
-  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  quiz       Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([quizId, studentId])
   @@index([studentId])
