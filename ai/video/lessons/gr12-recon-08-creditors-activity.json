@@ -1,0 +1,166 @@
+{
+  "title": "Creditors Reconciliation: A Full Activity, Step by Step",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "A full exam-style creditors reconciliation, worked step by step",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Creditors: A Full Activity",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 8",
+      "narration": "Welcome to part eight of our reconciliations series. In part five we learnt how to reconcile a creditor's statement. Today we work through one full exam-style creditors reconciliation, step by step, exactly the way you would answer it in the exam. Get a pen and paper and work along with me."
+    },
+    {
+      "type": "bullets",
+      "heading": "The question",
+      "bullets": [
+        "Sizwe Traders buys on credit from Nandi Wholesalers",
+        "Creditors Ledger, Nandi Wholesalers, 31 August: R16 480 (Cr)",
+        "Nandi's statement of account, 25 August: R13 730",
+        "The two balances differ: find out why and reconcile them"
+      ],
+      "narration": "Here is the question. Sizwe Traders buys goods on credit from Nandi Wholesalers. In Sizwe's Creditors Ledger, Nandi's account shows a credit balance of sixteen thousand four hundred and eighty rand on thirty one August. But the statement of account that Nandi sent shows thirteen thousand seven hundred and thirty rand. Notice the date on the statement: twenty five August. Suppliers often close their statements a few days before the end of the month, and that is an important clue."
+    },
+    {
+      "type": "bullets",
+      "heading": "The differences: a) to d)",
+      "bullets": [
+        "a) EFT payment of R4 500 on 29 August",
+        "b) Invoice of R2 760 dated 28 August",
+        "c) Discount of R225 received on payment a)",
+        "d) Return of R1 340: Nandi recorded it as R1 430"
+      ],
+      "narration": "These are the differences. a) Sizwe paid four thousand five hundred rand by electronic transfer on twenty nine August. It is not on the statement. b) An invoice of two thousand seven hundred and sixty rand, dated twenty eight August, is in Sizwe's ledger but not on the statement. c) Sizwe received a discount of two hundred and twenty five rand on payment a), which is not on the statement either. d) Sizwe returned goods worth one thousand three hundred and forty rand, but Nandi recorded the return as one thousand four hundred and thirty rand."
+    },
+    {
+      "type": "bullets",
+      "heading": "The differences: e) to h)",
+      "bullets": [
+        "e) Invoice of R3 150 recorded by Sizwe as R3 510",
+        "f) Interest of R85 on the statement, not in Sizwe's books",
+        "g) Invoice of R1 650 for goods bought by Sizwe Motors",
+        "h) A payment of R3 000 posted to the credit side of Nandi's account"
+      ],
+      "narration": "e) An invoice of three thousand one hundred and fifty rand was recorded in Sizwe's books as three thousand five hundred and ten rand. The statement is correct. f) Nandi charged interest of eighty five rand on a late payment. It is on the statement, but not in Sizwe's books. g) The statement includes an invoice of one thousand six hundred and fifty rand for goods bought by Sizwe Motors, a different business. h) A payment of three thousand rand was posted to the wrong side, the credit side, of Nandi's account in Sizwe's ledger."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 1: whose records are wrong?",
+      "bullets": [
+        "Our Creditors Ledger must change: e), f), h)",
+        "e) and h) are our own errors",
+        "f) is a correct charge we did not know about",
+        "Nandi's statement: a), b), c), d), g)",
+        "d) and g) are Nandi's errors"
+      ],
+      "narration": "Step one. For every item, ask: whose records are wrong, ours or the creditor's? Our Creditors Ledger must change for e), f) and h). e) and h) are our own mistakes, and f) is a correct interest charge that we did not know about until we saw the statement. Everything else belongs to the statement: a), b) and c) are items Nandi has not recorded yet, and d) and g) are mistakes made by Nandi. We do not change our books for Nandi's mistakes."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 2: use the statement date",
+      "bullets": [
+        "The statement was closed on 25 August",
+        "a) payment on 29 August: after the statement date",
+        "b) invoice on 28 August: after the statement date",
+        "c) the discount came with payment a): also after",
+        "These are timing differences, not errors"
+      ],
+      "narration": "Step two. Use the statement date to explain the timing differences. Nandi closed the statement on twenty five August. The payment on twenty nine August, the invoice dated twenty eight August, and the discount that came with the payment all happened after that date. They are not errors. They will appear on next month's statement. In the exam you often get marks for explaining this."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 3: correct the Creditors Ledger",
+      "lines": [
+        "\\text{Balance per Creditors Ledger: } 16\\,480",
+        "-\\ 360 \\ \\text{(e: } 3\\,510 - 3\\,150 \\text{, invoice overstated)}",
+        "+\\ 85 \\ \\text{(f: interest not recorded)}",
+        "-\\ 6\\,000 \\ \\text{(h: } 3\\,000 \\times 2 \\text{, wrong side)}",
+        "= 10\\,205 \\ \\text{(correct amount owed)}"
+      ],
+      "narration": "Step three, correct the Creditors Ledger. Start with sixteen thousand four hundred and eighty. For e), we recorded the invoice as three thousand five hundred and ten instead of three thousand one hundred and fifty, so we owe three hundred and sixty rand too much on paper: subtract three hundred and sixty. For f), the interest increases what we owe: add eighty five. For h), be careful. The payment of three thousand should have been a debit, but we posted it as a credit. Removing the wrong credit takes off three thousand, and posting the correct debit takes off another three thousand. So subtract six thousand. The correct balance is ten thousand two hundred and five rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 4: reconcile Nandi's statement",
+      "lines": [
+        "\\text{Balance per statement: } 13\\,730",
+        "-\\ 4\\,500 - 225 \\ \\text{(a, c: payment and discount)}",
+        "+\\ 2\\,760 \\ \\text{(b: invoice after 25 August)}",
+        "+\\ 90 \\ \\text{(d: } 1\\,430 - 1\\,340 \\text{, return overstated)}",
+        "-\\ 1\\,650 \\ \\text{(g: Sizwe Motors' invoice)}",
+        "= 10\\,205 \\ \\text{(agrees with the ledger)}"
+      ],
+      "narration": "Step four, reconcile Nandi's statement. Start with thirteen thousand seven hundred and thirty. Nandi has not yet recorded the payment of four thousand five hundred or the discount of two hundred and twenty five, which both reduce what we owe: subtract them. The invoice of two thousand seven hundred and sixty is not on the statement yet, and it increases what we owe: add it. For d), Nandi recorded the return as ninety rand too much, which made our balance too small: add ninety. And g) does not belong to us at all: subtract one thousand six hundred and fifty. The answer is ten thousand two hundred and five rand. Both sides agree."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 5: the exam table",
+      "bullets": [
+        "Columns: Creditors Ledger and Creditor's statement",
+        "First row: the two balances, R16 480 and R13 730",
+        "One row per item: the amount in ONE column, with + or -",
+        "e), f), h) in the ledger column; the rest in the statement column",
+        "Last row: R10 205 in both columns"
+      ],
+      "narration": "Step five. Many exam papers give you a table to fill in, with one column for the Creditors Ledger and one for the creditor's statement. The first row has the two balances, sixteen thousand four hundred and eighty and thirteen thousand seven hundred and thirty. Each item then goes in one column only, with a plus or a minus sign. Items e), f) and h) go in the ledger column, and the rest in the statement column. The last row shows ten thousand two hundred and five in both columns. If they are not equal, check your signs."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 6: does Creditors control change?",
+      "bullets": [
+        "e) wrong amount in the Creditors Journal: control AND ledger",
+        "f) interest not recorded at all: control AND ledger",
+        "h) posting error in Nandi's account only: ledger, NOT control",
+        "Control is posted from journal totals; the ledger from entries"
+      ],
+      "narration": "Step six. Exam questions often ask which corrections also change the Creditors control account. Remember from part five: the control account is posted from journal totals, but each creditor's account is posted from individual entries. For e), the wrong amount was in the Creditors Journal, so both the control account and Nandi's account change. For f), the interest was never recorded, so both change when we record it. But h) was only a posting mistake in Nandi's account, so only the ledger changes. Creditors control was already correct."
+    },
+    {
+      "type": "bullets",
+      "heading": "Where learners lose marks",
+      "bullets": [
+        "Changing our books for the creditor's errors, d) and g)",
+        "Subtracting R3 000 for h) instead of R6 000",
+        "Forgetting the discount that came with the payment",
+        "Using the wrong sign: ask, does it increase what we owe?",
+        "Not using the statement date to explain timing differences"
+      ],
+      "narration": "Here is where learners lose marks. They change their own books for the creditor's mistakes. They subtract only three thousand for the payment posted to the wrong side, instead of six thousand. They forget the discount that came with the payment. They get the signs wrong: always ask, does this item increase or decrease what we owe? And they forget to use the statement date to explain the timing differences. Follow the six steps every time."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Now try the activity on your own"
+    ],
+    "narration": "Thank you for watching part eight. Now it is your turn: download the activity, work through a new creditors reconciliation on your own using the same six steps, and check your answers with the memo. If this lesson helped you, please like it and share it with your study group. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Grade 12 Accounting lessons, and write your questions in the comments. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "Creditors Reconciliation: A Full Activity",
+    "instructions": "Use the information below for Thuli's Boutique to answer the questions. Show all your working.",
+    "information": [
+      "Thuli's Boutique buys on credit from Coastal Fabrics. On 30 September 2026 Coastal Fabrics' account in Thuli's Creditors Ledger shows R9~360 (Cr). The statement of account from Coastal Fabrics, dated 25 September, shows R9~650.",
+      "a) A payment of R2~800 made on 28 September is not on the statement.",
+      "b) A discount of R140 was received on payment a). It is not on the statement.",
+      "c) An invoice of R1~960 dated 27 September is not on the statement.",
+      "d) An invoice of R2~470 was recorded in Thuli's Creditors Journal as R2~740. The statement is correct.",
+      "e) Goods of R580 were returned to Coastal Fabrics. Coastal recorded the return as R850.",
+      "f) Delivery charges of R150 appear on the statement but not in Thuli's books.",
+      "g) A payment of R1~200 was recorded in the Cash Payments Journal but not posted to Coastal's account in the Creditors Ledger.",
+      "h) The statement includes an invoice of R900 for goods bought by another business."
+    ],
+    "questions": [
+      {"text": "For each item a) to h), say whether Thuli's Creditors Ledger or Coastal's statement must be adjusted.", "marks": 4, "answer": ["Creditors Ledger: d), f), g)", "Statement: a), b), c), e), h)"]},
+      {"text": "Calculate the correct balance of Coastal Fabrics' account in the Creditors Ledger on 30 September 2026.", "marks": 4, "answer": ["9~360 - 270 (d: 2~740 - 2~470) + 150 (f) - 1~200 (g) = R8~040"]},
+      {"text": "Reconcile the balance on Coastal's statement with the correct Creditors Ledger balance.", "marks": 5, "answer": ["9~650 - 2~800 (a) - 140 (b) + 1~960 (c) + 270 (e: 850 - 580) - 900 (h)", "= R8~040, which agrees with the Creditors Ledger"]},
+      {"text": "Explain why the invoice in c) does not appear on Coastal's statement.", "marks": 2, "answer": ["The statement was closed on 25 September", "The invoice is dated 27 September, after the statement date, so it will be on next month's statement"]},
+      {"text": "Which of the corrections in Question 2 will ALSO change the Creditors control account? Explain.", "marks": 3, "answer": ["d) and f) change the control account as well", "d) was a wrong amount in the Creditors Journal and f) was never recorded, so the journal totals change", "g) does not: the CPJ total was correct, only the posting to Coastal's account was missed"]},
+      {"text": "Give TWO internal control measures Thuli's Boutique should use for creditors.", "marks": 2, "answer": ["Reconcile every creditor's statement with the Creditors Ledger each month", "Check invoices against orders and delivery notes before paying, and follow up differences with the supplier"]}
+    ]
+  }
+}

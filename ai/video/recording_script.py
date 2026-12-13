@@ -3,7 +3,7 @@
     python recording_script.py lessons/gr12-maths-stationary-points.json
     python recording_script.py lessons/lesson.json --out script.txt
 
-Easiest: use ai/voice/recorder.html, which shows each scene and names the
+Easiest: use public/voice/recorder.html, which shows each scene and names the
 files for you. Use this script if you'd rather record on your phone.
 """
 

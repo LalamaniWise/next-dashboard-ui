@@ -222,6 +222,21 @@ def test_cover_prefers_the_teachers_topic_and_subtopic():
     assert d["topic"] == BODY["topic"][:80]
 
 
+def test_the_teachers_cover_topic_reaches_the_pipeline(tmp_path):
+    # Through the real API and job store, not just cover_details
+    seen = {}
+
+    def run(job, progress):
+        seen.update(cover=pipeline.cover_details({"topic": "AI's topic"}, job))
+        return {"title": "t"}
+
+    settings = make_settings(tmp_path)
+    with TestClient(create_app(settings, run)) as client:
+        body = {**BODY, "coverTopic": "Differential calculus", "subtopic": "Stationary points"}
+        wait_for(client, client.post("/jobs", json=body, headers=AUTH).json()["jobId"])
+    assert (seen["cover"]["topic"], seen["cover"]["subtopic"]) == ("Differential calculus", "Stationary points")
+
+
 def test_a_refused_thumbnail_does_not_fail_the_video(tmp_path, monkeypatch):
     settings = make_settings(tmp_path, dry_run=False)
 
@@ -426,6 +441,24 @@ def test_ordinary_maths_commands_are_allowed():
     assert lesson_schema.clean_maths(r"\left(\frac{1}{2}\right)^{2} \leq \delta")
 
 
+def test_a_lesson_may_have_its_own_outro():
+    title = {"type": "title", "heading": "H", "narration": "N"}
+    outro = {"lines": ["Follow me on TikTok"], "narration": "Follow me."}
+    assert lesson_schema.validate_lesson({**lesson_with(title), "outro": outro})
+
+
+@pytest.mark.parametrize("outro", [
+    {"lines": [], "narration": "N"},
+    {"lines": ["L"]},
+    {"lines": ["L"], "narration": "N", "type": "graph"},
+    "Follow me",
+])
+def test_bad_outros_are_rejected(outro):
+    title = {"type": "title", "heading": "H", "narration": "N"}
+    with pytest.raises(lesson_schema.LessonError, match="outro"):
+        lesson_schema.validate_lesson({**lesson_with(title), "outro": outro})
+
+
 ACTIVITY = {"title": "50% & more_", "instructions": "Show all working.", "questions": [
     {"text": "Simplify $2^3 \\times 2^2$.", "marks": 2, "answer": ["$2^{3+2}$", "$= 2^5$"]},
     {"text": "Calculate $3^2$.", "marks": 1, "answer": ["$9$"]},
@@ -440,6 +473,8 @@ DETAILS = {"subject": "Mathematics", "grade": 9, "language": "en"}
     ({"questions": [{**ACTIVITY["questions"][0], "marks": 0}] * 3}, "marks"),
     ({"questions": [{**ACTIVITY["questions"][0], "answer": []}] * 3}, "answer"),
     ({"questions": [{**ACTIVITY["questions"][0], "text": r"\\input{x}"}] * 3}, "not allowed"),
+    ({"information": []}, "information"),
+    ({"information": ["Fine", r"\\input{x}"]}, "not allowed"),
 ])
 def test_bad_activities_are_rejected(change, message):
     with pytest.raises(lesson_schema.LessonError, match=message):
@@ -452,6 +487,13 @@ def test_only_the_memo_has_the_answers():
     assert "2^{3+2}" in memo and "2^{3+2}" not in activity
     assert "Name:" in activity and "Name:" not in memo
     assert r"50\% \& more\_" in activity and "Total: 4 marks" in memo
+
+
+def test_information_is_on_both_sheets():
+    with_info = {**ACTIVITY, "information": ["Information A: CRJ R36~400", "Rate: $5\\%$"]}
+    for memo in (False, True):
+        tex = worksheet.tex_document(worksheet.validate_activity(with_info), DETAILS, memo=memo)
+        assert r"\item Information A: CRJ R36~400" in tex
 
 
 @pytest.mark.skipif(not shutil.which("pdflatex"), reason="needs LaTeX")

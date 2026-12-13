@@ -1,0 +1,118 @@
+{
+  "title": "GAAP Principles: Historical Cost and Going Concern",
+  "subject": "Accounting",
+  "grade": 10,
+  "seriesGrades": [10, 11, 12],
+  "topic": "GAAP principles",
+  "subtopic": "Historical cost and going concern",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Historical Cost and Going Concern",
+      "subheading": "Accounting · Grades 10 to 12 · Part 2",
+      "narration": "Welcome to part two of our GAAP series. Today we learn two principles that work together: historical cost and going concern. They explain why fixed assets are shown at what they cost, and not at what they could be sold for today."
+    },
+    {
+      "type": "bullets",
+      "heading": "The historical cost principle",
+      "bullets": [
+        "Assets are recorded at their original cost price",
+        "Cost: the amount paid, proved by a source document",
+        "Not the market value, and not what the owner thinks it is worth",
+        "The cost does not change when prices go up or down"
+      ],
+      "narration": "The historical cost principle says that assets are recorded at their original cost price: the amount the business actually paid for them. That amount is proved by a source document, such as an invoice or a cheque counterfoil. We do not record the market value, or what the owner thinks the asset is worth, because those are opinions that can change. Once recorded, the cost stays the same even if prices go up or down later."
+    },
+    {
+      "type": "bullets",
+      "heading": "What is included in cost?",
+      "bullets": [
+        "The purchase price",
+        "Plus costs to get the asset to the business and ready for use",
+        "Delivery (carriage), installation, transfer and legal costs",
+        "NOT running costs such as fuel, insurance or repairs later"
+      ],
+      "narration": "What is included in the cost of an asset? The purchase price, plus every cost needed to get the asset to the business and ready to use: delivery or carriage, installation, and for land and buildings, transfer and legal costs. Running costs that come later, like fuel, insurance and repairs, are not part of the cost. They are expenses."
+    },
+    {
+      "type": "steps",
+      "heading": "Example: a new oven",
+      "lines": [
+        "\\text{Purchase price: } 48\\,000",
+        "+\\ 1\\,200 \\ \\text{(delivery)} + 800 \\ \\text{(installation)}",
+        "= 50\\,000 \\ \\text{(cost of the oven)}",
+        "\\text{Depreciation: } 10\\% \\times 50\\,000 = 5\\,000",
+        "\\text{Carrying value: } 50\\,000 - 5\\,000 = 45\\,000"
+      ],
+      "narration": "Here is an example. A bakery buys an oven for forty eight thousand rand. It pays one thousand two hundred for delivery and eight hundred for installation. The cost of the oven is fifty thousand rand. A year later the same oven sells for only forty six thousand, but the books still show its cost of fifty thousand. If the oven is depreciated at ten percent per year on cost, the depreciation for the year is five thousand, and the carrying value, which is cost minus accumulated depreciation, is forty five thousand rand."
+    },
+    {
+      "type": "bullets",
+      "heading": "Why historical cost?",
+      "bullets": [
+        "It is objective: everyone gets the same amount",
+        "It can be checked against a source document",
+        "Market values are opinions and change all the time",
+        "Links to relevance and reliability: information can be trusted"
+      ],
+      "narration": "Why do we use historical cost? Because it is objective: anyone who checks the invoice gets the same amount. It can be verified against a source document, so it is reliable. Market values are estimates, and they change all the time. This links to another principle, relevance and reliability, which we cover in part four."
+    },
+    {
+      "type": "bullets",
+      "heading": "The going concern principle",
+      "bullets": [
+        "We assume the business will continue in the foreseeable future",
+        "It is not about to close down or sell all its assets",
+        "So assets are shown at cost or carrying value, not selling price",
+        "Fixed assets are depreciated over their useful life"
+      ],
+      "narration": "The going concern principle assumes that the business will continue to operate in the foreseeable future. It is not about to close down and sell everything. That is why we can show assets at their cost or carrying value, and not at the price they would fetch if they were sold tomorrow. It is also why we spread the cost of fixed assets over their useful life by depreciating them, and why we show long-term loans as non-current liabilities: the business will still be there to pay them."
+    },
+    {
+      "type": "bullets",
+      "heading": "When is a business not a going concern?",
+      "bullets": [
+        "Liabilities are more than assets, and it cannot pay its debts",
+        "Big losses year after year",
+        "The owners decide to close the business",
+        "Then assets are shown at what they can be sold for"
+      ],
+      "narration": "When is a business not a going concern? When its liabilities are more than its assets and it cannot pay its debts, when it makes big losses year after year, or when the owners decide to close it. Then the going concern assumption no longer holds, and assets must be shown at the amount they can be sold for. In Grade twelve, the auditor's report and the directors' report must say if there is doubt about a company being a going concern."
+    },
+    {
+      "type": "bullets",
+      "heading": "Exam tips",
+      "bullets": [
+        "Asset shown at what was paid: historical cost",
+        "Asset NOT shown at market value: historical cost",
+        "Depreciation over the useful life: going concern",
+        "Business will continue to operate: going concern"
+      ],
+      "narration": "Exam tips. If a question says an asset is shown at the amount paid for it, or that it is not shown at its market value, the principle is historical cost. If it says the business will continue to operate, or that fixed assets are depreciated over their useful life, the principle is going concern. Read the key words carefully."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: matching and prudence"
+    ],
+    "narration": "Thank you for watching part two. Download the activity and practise historical cost and going concern. In part three we look at matching and prudence, the principles behind year-end adjustments. Please like and share this lesson, and follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "Historical Cost and Going Concern",
+    "instructions": "Answer all the questions. Show your working.",
+    "questions": [
+      {"text": "Explain the historical cost principle.", "marks": 2, "answer": ["Assets are recorded at their original cost price", "as proved by source documents, not at market value"]},
+      {"text": "A business bought a delivery vehicle for R320~000. It paid R4~500 for delivery, R2~800 for licence and registration, and R6~000 for the first year's insurance. Calculate the cost of the vehicle.", "marks": 3, "answer": ["320~000 + 4~500 + 2~800 = R327~300", "Insurance is a running cost (an expense), not part of the cost"]},
+      {"text": "The vehicle in Question 2 is depreciated at 20\\% per year on cost. Calculate the depreciation for a full year and the carrying value after one year.", "marks": 3, "answer": ["Depreciation: 20\\% $\\times$ 327~300 = R65~460", "Carrying value: 327~300 - 65~460 = R261~840"]},
+      {"text": "Land bought for R900~000 is now worth R1~400~000. At what amount is it shown in the Statement of Financial Position? Name the principle.", "marks": 2, "answer": ["R900~000", "Historical cost"]},
+      {"text": "Explain the going concern principle.", "marks": 2, "answer": ["It is assumed that the business will continue to operate in the foreseeable future", "so assets are shown at cost or carrying value, not at selling value"]},
+      {"text": "Give TWO signs that a business may not be a going concern.", "marks": 2, "answer": ["Liabilities are more than assets / it cannot pay its debts", "Large losses year after year / the owners plan to close the business"]},
+      {"text": "Why are fixed assets depreciated over their useful life? Name the principle.", "marks": 2, "answer": ["The business will keep using the asset for many years, so its cost is spread over those years", "Going concern (and matching)"]}
+    ]
+  }
+}

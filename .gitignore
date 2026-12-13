@@ -38,12 +38,6 @@ next-env.d.ts
 
 /src/generated/prisma
 
-/src/generated/prisma
-
-/src/generated/prisma
-
-/src/generated/prisma
-
 # local SQLite database
 /prisma/dev.db
 /prisma/dev.db-journal
@@ -59,6 +53,8 @@ __pycache__/
 /ai/video/*.mp4
 /ai/video/algebra-series/
 /ai/video/multiples-series/
+/ai/video/accounting-series/
+/ai/video/gaap-series/
 /ai/voice/recordings/
 /ai/voice/dataset_*/
 *.onnx

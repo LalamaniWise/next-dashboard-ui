@@ -1,0 +1,139 @@
+{
+  "title": "Bank Reconciliation: Updating the Journals",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "Additional totals in the CRJ and CPJ, and the Bank account",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Updating the Journals",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 2",
+      "narration": "Welcome to part two of our reconciliations series. In part one we learned why the Bank account and the bank statement differ. Today we work through a full example: we compare the journals with the bank statement, we record the missing items in the Cash Receipts and Cash Payments Journals, and we find the correct balance of the Bank account."
+    },
+    {
+      "type": "bullets",
+      "heading": "The example: Thabo Traders, June 2026",
+      "bullets": [
+        "Bank account on 1 June: R12 000 (favourable)",
+        "CRJ total for June: R48 000",
+        "CPJ total for June: R41 500",
+        "The June bank statement has items that are not ticked"
+      ],
+      "narration": "Here is our example. Thabo Traders has a favourable bank balance of twelve thousand rand on the first of June. The Cash Receipts Journal for June adds up to forty eight thousand rand, and the Cash Payments Journal adds up to forty one thousand five hundred rand. The bookkeeper has already ticked the journals against the June bank statement, and some items on the statement are not ticked."
+    },
+    {
+      "type": "steps",
+      "heading": "Balance before we update",
+      "lines": [
+        "\\text{Opening balance: R12 000}",
+        "+\\ \\text{CRJ: R48 000}",
+        "-\\ \\text{CPJ: R41 500}",
+        "\\text{Provisional balance: R18 500 (Dr)}"
+      ],
+      "narration": "First, let us see what the Bank account would show before we update anything. Start with the opening balance of twelve thousand rand. Add the money received, forty eight thousand rand. Subtract the money paid, forty one thousand five hundred rand. That gives a provisional balance of eighteen thousand five hundred rand, debit. We call it provisional because it is not correct yet: the bank statement shows items the business has not recorded."
+    },
+    {
+      "type": "bullets",
+      "heading": "Unticked items on the bank statement",
+      "bullets": [
+        "Bank charges R350",
+        "Interest on the credit balance R120",
+        "Debit order for insurance R900",
+        "Direct deposit by debtor L. Mokoena R2 300",
+        "Cheque from debtor S. Naidoo dishonoured (R/D) R1 400",
+        "Cheque no. 345 is R680, but the CPJ shows R860"
+      ],
+      "narration": "These are the items on the bank statement that are not ticked. Bank charges of three hundred and fifty rand. Interest of one hundred and twenty rand, earned because our balance was favourable. A debit order for insurance of nine hundred rand. A direct deposit of two thousand three hundred rand by our debtor L Mokoena. A cheque of one thousand four hundred rand from debtor S Naidoo that was dishonoured. And cheque number three four five: the bank paid six hundred and eighty rand, which is the correct amount, but our bookkeeper wrote eight hundred and sixty rand in the C P J. That is an error by the business."
+    },
+    {
+      "type": "bullets",
+      "heading": "Money in or money out?",
+      "bullets": [
+        "Ask: did this increase or decrease our money in the bank?",
+        "Increase: record it in the CRJ",
+        "Decrease: record it in the CPJ",
+        "Each entry also needs its other account"
+      ],
+      "narration": "For each item, ask one question: did this increase or decrease the money in our bank account? If it increased our money, it goes in the Cash Receipts Journal. If it decreased our money, it goes in the Cash Payments Journal. And remember double entry: each entry also needs the other account that is affected, for example Bank charges, Insurance, or Debtors control."
+    },
+    {
+      "type": "steps",
+      "heading": "Additional CRJ entries",
+      "lines": [
+        "\\text{Interest income: R120}",
+        "\\text{Debtors control (L. Mokoena): R2 300}",
+        "\\text{Error, cheque 345 (R860 - R680): R180}",
+        "\\text{Additional CRJ total: R2 600}"
+      ],
+      "narration": "In the C R J we record three items. The interest of one hundred and twenty rand, credited to Interest income. The direct deposit of two thousand three hundred rand from Mokoena, credited to Debtors control, because Mokoena now owes us less. And the error on cheque three four five. We recorded a payment of eight hundred and sixty rand, but we really paid only six hundred and eighty. We took one hundred and eighty rand too much out of the Bank account, so we put one hundred and eighty rand back in through the C R J. The additional total of the C R J is two thousand six hundred rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Additional CPJ entries",
+      "lines": [
+        "\\text{Bank charges: R350}",
+        "\\text{Insurance (debit order): R900}",
+        "\\text{Debtors control (S. Naidoo, R/D): R1 400}",
+        "\\text{Additional CPJ total: R2 650}"
+      ],
+      "narration": "In the C P J we also record three items. Bank charges of three hundred and fifty rand, debited to Bank charges. The insurance debit order of nine hundred rand, debited to Insurance. And the dishonoured cheque of one thousand four hundred rand. When Naidoo paid, we recorded the money in the C R J and reduced Naidoo's debt. Now the cheque has bounced, so the money is gone and Naidoo owes us again. We record it in the C P J and debit Debtors control, and we also post it to Naidoo's account in the Debtors Ledger. The additional total of the C P J is two thousand six hundred and fifty rand."
+    },
+    {
+      "type": "steps",
+      "heading": "The updated Bank account",
+      "lines": [
+        "\\text{Debit: } 12\\,000 + 48\\,000 + 2\\,600 = 62\\,600",
+        "\\text{Credit: } 41\\,500 + 2\\,650 = 44\\,150",
+        "\\text{Balance: } 62\\,600 - 44\\,150",
+        "\\text{Bank account: R18 450 (Dr, favourable)}"
+      ],
+      "narration": "Now we post to the Bank account in the General Ledger. On the debit side we have the opening balance of twelve thousand, the C R J total of forty eight thousand, and the additional C R J total of two thousand six hundred. Together that is sixty two thousand six hundred rand. On the credit side we have the C P J total of forty one thousand five hundred and the additional C P J total of two thousand six hundred and fifty. Together that is forty four thousand one hundred and fifty rand. Sixty two thousand six hundred minus forty four thousand one hundred and fifty is eighteen thousand four hundred and fifty. So the correct balance of the Bank account is eighteen thousand four hundred and fifty rand, debit, which is favourable."
+    },
+    {
+      "type": "steps",
+      "heading": "Quick check",
+      "lines": [
+        "\\text{Provisional balance: R18 500}",
+        "+\\ \\text{additional CRJ: R2 600}",
+        "-\\ \\text{additional CPJ: R2 650}",
+        "\\text{Updated balance: R18 450}"
+      ],
+      "narration": "You can check the answer quickly. Start with the provisional balance of eighteen thousand five hundred. Add the additional C R J total of two thousand six hundred, and subtract the additional C P J total of two thousand six hundred and fifty. You get eighteen thousand four hundred and fifty rand again. In exams, this shortcut saves a lot of time."
+    },
+    {
+      "type": "bullets",
+      "heading": "Common mistakes",
+      "bullets": [
+        "Outstanding deposits and cheques do NOT go in the journals",
+        "A bank error does NOT go in the journals",
+        "Interest on an overdraft is an expense: CPJ",
+        "For an error, record only the difference"
+      ],
+      "narration": "Avoid these common mistakes. Outstanding deposits and outstanding cheques do not go in the journals: they are already recorded, and they belong on the reconciliation statement. A bank error does not go in the journals either. Interest on an overdraft is an expense, so it goes in the C P J, but interest on a favourable balance is income and goes in the C R J. And when the business made an error with an amount, record only the difference, not the full amount again. In part three we use the outstanding items to prepare the bank reconciliation statement."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: the reconciliation statement"
+    ],
+    "narration": "Thank you for watching part two. Please like this lesson and share it with a friend who is writing Accounting this year. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for the rest of this reconciliation series. If anything was unclear, ask your question in the comments. In part three we prepare the bank reconciliation statement. See you there!"
+  },
+  "activity": {
+    "title": "Updating the Journals",
+    "instructions": "Mpho Stores, 31 March 2026. The Bank account had a debit balance of R9 400 on 1 March. The CRJ total for March is R36 200 and the CPJ total is R39 800. These items on the bank statement were not ticked: bank charges R280; a direct deposit by debtor J. Pillay R1 750; a debit order for rent R4 500; interest on the overdraft R95; cheque no. 812 for R1 260 was recorded in the CPJ as R1 620. Show your working.",
+    "questions": [
+      {"text": "Calculate the provisional balance of the Bank account on 31 March. Is it favourable or unfavourable?", "marks": 2, "answer": ["9 400 + 36 200 - 39 800 = R5 800", "Debit, so favourable"]},
+      {"text": "List the additional entries in the CRJ and calculate the additional CRJ total.", "marks": 3, "answer": ["Debtors control (J. Pillay) R1 750", "Error on cheque 812: 1 620 - 1 260 = R360", "Additional CRJ total: R2 110"]},
+      {"text": "List the additional entries in the CPJ and calculate the additional CPJ total.", "marks": 3, "answer": ["Bank charges R280", "Rent expense R4 500", "Interest on overdraft R95", "Additional CPJ total: R4 875"]},
+      {"text": "Calculate the correct (updated) balance of the Bank account on 31 March. Is it favourable or unfavourable?", "marks": 3, "answer": ["5 800 + 2 110 - 4 875 = R3 035", "Debit balance, so favourable"]},
+      {"text": "Explain why interest on an overdraft is recorded in the CPJ, while interest on a favourable balance is recorded in the CRJ.", "marks": 2, "answer": ["Interest on an overdraft is an expense: the bank takes money from the account", "Interest on a favourable balance is income: the bank adds money to the account"]},
+      {"text": "An outstanding cheque of R2 000 does not appear on the March bank statement. Should it be recorded in the CPJ again? Explain.", "marks": 2, "answer": ["No, it was already recorded in the CPJ when it was issued", "It is listed as an outstanding cheque on the bank reconciliation statement"]}
+    ]
+  }
+}

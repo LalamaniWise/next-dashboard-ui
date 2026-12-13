@@ -16,6 +16,7 @@ import {
   materialTypeStyles,
 } from "@/lib/materialTypes";
 import prisma from "@/lib/prisma";
+import { currentTerm, termOptions } from "@/lib/quizzes";
 import { ITEM_PER_PAGE } from "@/lib/settings";
 import { MaterialType, Prisma } from "@prisma/client";
 
@@ -62,7 +63,8 @@ const MaterialListPage = async ({
   }
   const where: Prisma.MaterialWhereInput = { AND: [access ?? { id: -1 }, query] };
 
-  const [data, count, filterSubjects, grades, years, uploadSubjects] = await Promise.all([
+  const isStaff = role === "admin" || role === "teacher";
+  const [data, count, filterSubjects, grades, years, uploadSubjects, terms, term] = await Promise.all([
     prisma.material.findMany({
       where,
       include: {
@@ -94,6 +96,8 @@ const MaterialListPage = async ({
           orderBy: { name: "asc" },
         })
       : [],
+    isStaff ? termOptions() : [],
+    isStaff ? currentTerm() : null,
   ]);
 
   type Row = (typeof data)[number];
@@ -190,6 +194,8 @@ const MaterialListPage = async ({
               <MaterialUpload
                 subjects={uploadSubjects}
                 grades={grades.map((g) => ({ id: g.id, name: `Grade ${g.level}` }))}
+                terms={terms}
+                termId={term?.id ?? null}
               />
             )}
           </div>

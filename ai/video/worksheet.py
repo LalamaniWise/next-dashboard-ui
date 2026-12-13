@@ -54,6 +54,18 @@ def validate_activity(activity: dict) -> dict:
     for key in ("title", "instructions"):
         if not isinstance(activity.get(key), str) or not activity[key].strip():
             raise LessonError(f"activity is missing '{key}'")
+    # Optional facts the questions use (e.g. Accounting's "Information A"),
+    # one point each, written like bullets: text with $...$ maths
+    information = activity.get("information")
+    if information is not None:
+        if (not isinstance(information, list) or not information
+                or not all(isinstance(i, str) and i.strip() for i in information)):
+            raise LessonError("activity 'information' must be a list of text")
+        try:
+            for item in information:
+                clean_bullet(item)
+        except LessonError as err:
+            raise LessonError(f"information: {err}") from err
     questions = activity.get("questions")
     if not isinstance(questions, list) or not MIN_QUESTIONS <= len(questions) <= MAX_QUESTIONS:
         raise LessonError(f"activity needs {MIN_QUESTIONS} to {MAX_QUESTIONS} questions")
@@ -103,6 +115,11 @@ def tex_document(activity: dict, details: dict, memo: bool) -> str:
         lines.append(rf"{words['name']}: \rule{{7.5cm}}{{0.4pt}} \hfill "
                      rf"{words['date']}: \rule{{3.5cm}}{{0.4pt}}\par\medskip")
         lines.append(rf"\textbf{{{words['instructions']}:}} {plain(activity['instructions'])}\par")
+    # Both sheets show it, so the memo can be marked without the activity
+    if activity.get("information"):
+        lines.append(r"\begin{itemize}")
+        lines += [rf"\item {clean_bullet(item)}" for item in activity["information"]]
+        lines.append(r"\end{itemize}")
     lines.append(rf"\medskip\textbf{{{words['total']}: {total} {words['marks']}}}\par\medskip")
     lines.append(r"\begin{enumerate}")
     for q in activity["questions"]:

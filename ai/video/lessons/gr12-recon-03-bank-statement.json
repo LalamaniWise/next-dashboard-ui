@@ -1,0 +1,131 @@
+{
+  "title": "The Bank Reconciliation Statement",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "Preparing the bank reconciliation statement, favourable and overdraft",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "The Bank Reconciliation Statement",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 3",
+      "narration": "Welcome to part three of our reconciliations series. In part two, Thabo Traders updated its journals and found the correct Bank account balance of eighteen thousand four hundred and fifty rand. Today we prepare the bank reconciliation statement, which explains why the bank statement shows a different balance. We will also do an example with an overdraft."
+    },
+    {
+      "type": "bullets",
+      "heading": "What is still unticked?",
+      "bullets": [
+        "Bank account (updated): R18 450 (Dr, favourable)",
+        "Bank statement on 30 June: R17 050 (Cr, favourable)",
+        "Outstanding deposit on 30 June: R5 600",
+        "Outstanding cheques: no. 351 R2 750 and no. 352 R1 900",
+        "Bank error: another client's cheque of R450 debited to us"
+      ],
+      "narration": "After updating the journals, the Bank account shows eighteen thousand four hundred and fifty rand debit. But the bank statement on thirty June shows seventeen thousand and fifty rand credit. Both are favourable, but they differ. These are the items still unticked. A deposit of five thousand six hundred rand made on thirty June, which the bank had not yet processed. Two cheques that have not been presented: number three five one for two thousand seven hundred and fifty rand, and number three five two for one thousand nine hundred rand. And a bank error: the bank took four hundred and fifty rand from our account for a cheque written by another client."
+    },
+    {
+      "type": "bullets",
+      "heading": "Think like the bank",
+      "bullets": [
+        "Outstanding deposit: the bank will ADD it to our balance",
+        "Outstanding cheques: the bank will SUBTRACT them",
+        "Bank error: the bank will give back the R450",
+        "After all this, the bank balance must equal our R18 450"
+      ],
+      "narration": "Here is the easiest way to understand the statement. Start from the bank's balance and imagine the bank catching up. When the bank processes the outstanding deposit, it will add five thousand six hundred rand to our balance. When the outstanding cheques are presented, the bank will subtract them. And when the bank corrects its error, it will give back the four hundred and fifty rand. After the bank has caught up with everything, its balance must equal our balance of eighteen thousand four hundred and fifty."
+    },
+    {
+      "type": "steps",
+      "heading": "Calculation",
+      "lines": [
+        "\\text{Bank statement: } 17\\,050",
+        "+\\ 5\\,600 \\ \\text{(outstanding deposit)}",
+        "-\\ 2\\,750 - 1\\,900 \\ \\text{(outstanding cheques)}",
+        "+\\ 450 \\ \\text{(bank error)}",
+        "= 18\\,450 \\ \\text{(Bank account balance)}"
+      ],
+      "narration": "Let us calculate. Seventeen thousand and fifty, plus the outstanding deposit of five thousand six hundred, gives twenty two thousand six hundred and fifty. Minus the two outstanding cheques, two thousand seven hundred and fifty and one thousand nine hundred, gives eighteen thousand. Plus the bank error of four hundred and fifty gives eighteen thousand four hundred and fifty. That is exactly our Bank account balance. The bank statement is reconciled."
+    },
+    {
+      "type": "bullets",
+      "heading": "The statement: debit and credit columns",
+      "bullets": [
+        "Bank statement balance goes on the bank's side: favourable = Cr",
+        "Outstanding deposit: Cr (it will increase the balance)",
+        "Outstanding cheques: Dr (they will decrease the balance)",
+        "Bank error that took money from us: Cr",
+        "Bank account balance goes on our side: favourable = Dr"
+      ],
+      "narration": "In the exam, the bank reconciliation statement is usually set out with a debit column and a credit column. Write the bank statement balance in the column the bank uses: a favourable bank statement balance is a credit. An outstanding deposit will increase the bank balance, so it goes in the credit column. Outstanding cheques will decrease it, so they go in the debit column. The bank error that took money from us will be given back, so it goes in the credit column. Finally, the Bank account balance goes in on our side: a favourable Bank account balance is a debit. If you did everything right, both columns add up to the same total."
+    },
+    {
+      "type": "steps",
+      "heading": "Thabo Traders: 30 June 2026",
+      "lines": [
+        "\\text{Credit balance per bank statement: Cr } 17\\,050",
+        "\\text{Credit outstanding deposit: Cr } 5\\,600",
+        "\\text{Debit cheque 351: Dr } 2\\,750 \\quad \\text{cheque 352: Dr } 1\\,900",
+        "\\text{Credit incorrect debit by bank: Cr } 450",
+        "\\text{Debit balance per Bank account: Dr } 18\\,450",
+        "\\text{Totals: Dr } 23\\,100 = \\text{Cr } 23\\,100"
+      ],
+      "narration": "Here is the full statement. Credit balance as per bank statement, seventeen thousand and fifty, in the credit column. Credit outstanding deposit, five thousand six hundred, in the credit column. Debit outstanding cheques, two thousand seven hundred and fifty and one thousand nine hundred, in the debit column. Credit incorrect debit by the bank, four hundred and fifty, in the credit column. And debit balance as per Bank account, eighteen thousand four hundred and fifty, in the debit column. The debit column adds up to twenty three thousand one hundred, and so does the credit column. It balances."
+    },
+    {
+      "type": "bullets",
+      "heading": "Example 2: an overdraft",
+      "bullets": [
+        "Bank account (updated): R3 200 (Cr, overdraft)",
+        "Outstanding deposit: R2 000",
+        "Outstanding cheque: R1 500",
+        "Find the balance on the bank statement"
+      ],
+      "narration": "Now an example with an overdraft. A business's updated Bank account shows a credit balance of three thousand two hundred rand. A credit balance in the Bank account means the business owes the bank: it is an overdraft. There is an outstanding deposit of two thousand rand and an outstanding cheque of one thousand five hundred rand. What balance does the bank statement show?"
+    },
+    {
+      "type": "steps",
+      "heading": "Use positive and negative numbers",
+      "lines": [
+        "\\text{Overdraft = negative: } -3\\,200",
+        "\\text{Bank statement} + 2\\,000 - 1\\,500 = -3\\,200",
+        "\\text{Bank statement} = -3\\,200 - 2\\,000 + 1\\,500",
+        "\\text{Bank statement} = -3\\,700 \\ \\text{(Dr, overdraft)}"
+      ],
+      "narration": "Overdrafts confuse many learners, so use this trick: write a favourable balance as a positive number and an overdraft as a negative number. Our Bank account is minus three thousand two hundred. The bank statement balance, plus the outstanding deposit of two thousand, minus the outstanding cheque of one thousand five hundred, must equal minus three thousand two hundred. Solve it: the bank statement balance is minus three thousand two hundred, minus two thousand, plus one thousand five hundred, which is minus three thousand seven hundred. So the bank statement shows an overdraft of three thousand seven hundred rand. To the bank an overdraft is money you owe it, so it is a debit on the bank statement."
+    },
+    {
+      "type": "bullets",
+      "heading": "Does it make sense?",
+      "bullets": [
+        "The R2 000 deposit will reduce the overdraft: 3 700 to 1 700",
+        "The R1 500 cheque will increase it again: 1 700 to 3 200",
+        "R3 200 overdraft = our Bank account",
+        "Always check your answer this way"
+      ],
+      "narration": "Always check that your answer makes sense. The bank shows an overdraft of three thousand seven hundred. When the outstanding deposit of two thousand arrives, the overdraft drops to one thousand seven hundred. When the outstanding cheque of one thousand five hundred is paid, the overdraft grows to three thousand two hundred. That is exactly our Bank account. In part four we look at last month's outstanding items, finding missing amounts, and internal control."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: exam-style bank questions"
+    ],
+    "narration": "Thank you for watching part three. If you now understand the bank reconciliation statement, please like this video and share it with your study group. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Grade 12 Accounting lessons. Write your questions in the comments. In part four we practise exam-style bank reconciliation questions. See you there!"
+  },
+  "activity": {
+    "title": "The Bank Reconciliation Statement",
+    "instructions": "Show all your working. Use positive numbers for favourable balances and negative numbers for overdrafts if it helps you.",
+    "questions": [
+      {"text": "The updated Bank account shows R7 300 (Dr). There is an outstanding deposit of R2 500 and outstanding cheques of R1 800 and R650. Calculate the balance on the bank statement and say whether it is favourable or unfavourable.", "marks": 3, "answer": ["Bank statement + 2 500 - 1 800 - 650 = 7 300", "Bank statement = 7 300 - 2 500 + 1 800 + 650 = R7 250", "Favourable (credit on the bank statement)"]},
+      {"text": "Prepare the bank reconciliation statement for Question 1 with debit and credit columns, and show that the totals agree.", "marks": 4, "answer": ["Cr balance per bank statement: Cr 7 250", "Cr outstanding deposit: Cr 2 500", "Dr outstanding cheques: Dr 1 800 and Dr 650", "Dr balance per Bank account: Dr 7 300", "Totals: Dr 9 750 = Cr 9 750"]},
+      {"text": "The updated Bank account shows an overdraft of R4 100. There is an outstanding deposit of R3 000 and an outstanding cheque of R900. Calculate the balance on the bank statement.", "marks": 3, "answer": ["Bank statement + 3 000 - 900 = -4 100", "Bank statement = -4 100 - 3 000 + 900 = -6 200", "Overdraft of R6 200 (debit on the bank statement)"]},
+      {"text": "In which column (debit or credit) of the bank reconciliation statement is an outstanding cheque shown? Explain why.", "marks": 2, "answer": ["Debit column", "When the cheque is presented, the bank will take the money out and decrease the bank balance"]},
+      {"text": "The bank statement shows a favourable balance of R10 000. Is this shown as a debit or a credit on the bank statement? Explain.", "marks": 2, "answer": ["Credit", "The bank owes this money to the business, so it is a liability to the bank"]},
+      {"text": "The bank wrongly credited our account with R800 that belonged to another client. Will this be shown in the debit or credit column of the bank reconciliation statement? Explain.", "marks": 2, "answer": ["Debit column", "The bank will take the R800 back, which will decrease the bank balance"]}
+    ]
+  }
+}

@@ -11,6 +11,9 @@ voice says, written out in words, e.g. "x squared") plus visuals for its type:
            asymptotes{x[], y[]}          (optional, drawn as labelled dashed lines)
 
 Headings are plain text: LaTeX only works in bullets, lines and graph labels.
+
+A lesson may also have an `outro` (lines[], narration, optional heading) that
+replaces the standard closing scene.
 """
 
 import re
@@ -200,6 +203,16 @@ def validate_lesson(lesson: dict) -> dict:
         value = lesson.get(key)
         if value is not None and (not isinstance(value, str) or len(value) > limit):
             raise LessonError(f"'{key}' must be short text (at most {limit} characters)")
+    # Optional closing that replaces the standard one: plain-text lines and narration
+    outro = lesson.get("outro")
+    if outro is not None:
+        if (not isinstance(outro, dict) or set(outro) - {"heading", "lines", "narration"}
+                or not isinstance(outro.get("narration"), str) or not outro["narration"].strip()
+                or not isinstance(outro.get("lines"), list) or not outro["lines"]
+                or not all(isinstance(line, str) and line.strip() for line in outro["lines"])
+                or not isinstance(outro.get("heading", ""), str)):
+            raise LessonError("'outro' must have 'lines' (a list of text), 'narration' "
+                              "and optionally a 'heading'")
     if not isinstance(lesson["scenes"], list) or not lesson["scenes"]:
         raise LessonError("lesson.scenes must be a non-empty list")
 

@@ -1,0 +1,180 @@
+{
+  "title": "Bank Reconciliation: A Full Activity, Step by Step",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "A full exam-style bank reconciliation, worked step by step",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "A Full Activity, Step by Step",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 7",
+      "narration": "Welcome to part seven of our reconciliations series. In the first parts we learnt each skill on its own. Today we put everything together and work through one full exam-style bank reconciliation question, step by step, the way you would answer it in the exam. Get a pen and paper and work along with me."
+    },
+    {
+      "type": "steps",
+      "heading": "Information A: last month's statement",
+      "lines": [
+        "\\text{Lindiwe Stores: bank reconciliation statement, 30 June 2026}",
+        "\\text{Credit balance per bank statement: Cr } 12\\,400",
+        "\\text{Credit outstanding deposit: Cr } 3\\,600",
+        "\\text{Debit cheque 611: Dr } 1\\,850 \\quad \\text{cheque 614: Dr } 2\\,300",
+        "\\text{Debit balance per Bank account: Dr } 11\\,850",
+        "\\text{Totals: Dr } 16\\,000 = \\text{Cr } 16\\,000"
+      ],
+      "narration": "Here is the question. Lindiwe Stores prepares its bank reconciliation for July. Information A is last month's bank reconciliation statement, on thirty June. The bank statement showed a credit balance of twelve thousand four hundred rand. There was an outstanding deposit of three thousand six hundred rand, and two outstanding cheques: number six one one for one thousand eight hundred and fifty rand, and number six one four for two thousand three hundred rand. The Bank account had a debit balance of eleven thousand eight hundred and fifty rand. Both columns add up to sixteen thousand rand."
+    },
+    {
+      "type": "bullets",
+      "heading": "Information B and C: July",
+      "bullets": [
+        "Provisional totals: CRJ R48 300, CPJ R41 750",
+        "Bank statement: deposit R3 600 (2 July), cheque 611 R1 850",
+        "Bank charges R385, debit order (insurance) R950",
+        "EFT from debtor N. Dube R1 400, interest on credit balance R120",
+        "R/D cheque from debtor P. Smit R700",
+        "Cheque 702: R840 on the statement, but R480 in the CPJ",
+        "Debit of R520: another client's cheque (bank error)",
+        "Closing balance on the bank statement: R20 115 (Cr)"
+      ],
+      "narration": "Information B gives the provisional totals for July: the Cash Receipts Journal adds up to forty eight thousand three hundred rand, and the Cash Payments Journal to forty one thousand seven hundred and fifty rand. Information C is the July bank statement. It shows last month's deposit of three thousand six hundred, and cheque six one one. It also shows bank charges of three hundred and eighty five rand, a debit order for insurance of nine hundred and fifty rand, an electronic transfer from debtor N. Dube of one thousand four hundred rand, interest of one hundred and twenty rand, and a cheque from debtor P. Smit of seven hundred rand that was returned unpaid. Cheque seven zero two shows eight hundred and forty rand, but our journal shows four hundred and eighty. And the bank took five hundred and twenty rand for another client's cheque. The bank statement closes on twenty thousand one hundred and fifteen rand, credit."
+    },
+    {
+      "type": "bullets",
+      "heading": "Information D: still in our books only",
+      "bullets": [
+        "Deposit of 31 July: R4 250 (in the CRJ, not on the statement)",
+        "Cheque 715: R1 960 (not presented)",
+        "Cheque 718: R3 100 (not presented)",
+        "The cheque 702 figure on the statement is correct"
+      ],
+      "narration": "Information D lists the items in our journals that are not on the bank statement yet. A deposit of four thousand two hundred and fifty rand made on thirty one July, and two cheques that have not been presented: number seven one five for one thousand nine hundred and sixty rand, and number seven one eight for three thousand one hundred rand. We are also told the bank's amount for cheque seven zero two is correct, so our journal is wrong."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 1: tick last month's items",
+      "bullets": [
+        "June deposit R3 600: on the July statement, tick it",
+        "Cheque 611 R1 850: on the July statement, tick it",
+        "Cheque 614 R2 300: NOT on the statement",
+        "So cheque 614 is still outstanding at 31 July"
+      ],
+      "narration": "Step one. Always start with last month's outstanding items, because the exam loves to test them. The June deposit of three thousand six hundred appears on the July statement, so tick it. Cheque six one one appears too, so tick it. But cheque six one four for two thousand three hundred rand does not appear. It is still outstanding, so it must go on this month's reconciliation statement again. Do not write it in the journals: it was already recorded in June."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 2: sort the unticked items",
+      "bullets": [
+        "Only on the bank statement: our journals must be updated",
+        "CRJ: EFT R1 400, interest R120",
+        "CPJ: charges R385, debit order R950, R/D cheque R700, error R360",
+        "Bank error R520: NOT in our books, it goes on the statement",
+        "Only in our journals: they go on the reconciliation statement"
+      ],
+      "narration": "Step two. Sort every unticked item. Items that appear only on the bank statement are things we did not know about, so we update our journals. Money coming in goes to the Cash Receipts Journal: the transfer of one thousand four hundred and the interest of one hundred and twenty. Money going out goes to the Cash Payments Journal: bank charges, the debit order, the returned cheque, and the error on cheque seven zero two. The bank error of five hundred and twenty rand is different: our books are correct, so we never put it in our journals. It goes on the reconciliation statement. And items only in our journals also go on the reconciliation statement."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 3: additional CRJ totals",
+      "lines": [
+        "\\text{EFT from N. Dube: } 1\\,400",
+        "\\text{Interest on credit balance: } 120",
+        "\\text{Additional receipts: } 1\\,400 + 120 = 1\\,520",
+        "\\text{CRJ total: } 48\\,300 + 1\\,520 = 49\\,820"
+      ],
+      "narration": "Step three, the additional totals of the Cash Receipts Journal. The transfer from N. Dube is one thousand four hundred, and the interest is one hundred and twenty. Together that is one thousand five hundred and twenty rand. Added to the provisional total of forty eight thousand three hundred, the Cash Receipts Journal total for July is forty nine thousand eight hundred and twenty rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 4: additional CPJ totals",
+      "lines": [
+        "\\text{Bank charges: } 385 \\quad \\text{Debit order: } 950",
+        "\\text{R/D cheque P. Smit: } 700",
+        "\\text{Error cheque 702: } 840 - 480 = 360",
+        "\\text{Additional payments: } 385 + 950 + 700 + 360 = 2\\,395",
+        "\\text{CPJ total: } 41\\,750 + 2\\,395 = 44\\,145"
+      ],
+      "narration": "Step four, the Cash Payments Journal. Bank charges of three hundred and eighty five, and the debit order of nine hundred and fifty. The returned cheque of seven hundred: we recorded it as a receipt, the money never came in, so we reverse it as a payment. And cheque seven zero two: the bank paid eight hundred and forty, but we recorded only four hundred and eighty, so we record the difference of three hundred and sixty as an extra payment. Together that is two thousand three hundred and ninety five. The Cash Payments Journal total becomes forty four thousand one hundred and forty five rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 5: the Bank account",
+      "lines": [
+        "\\text{Balance on 1 July: Dr } 11\\,850",
+        "+\\ 49\\,820 \\ \\text{(CRJ total)}",
+        "-\\ 44\\,145 \\ \\text{(CPJ total)}",
+        "= 17\\,525 \\ \\text{(Dr, favourable, 31 July)}"
+      ],
+      "narration": "Step five, post to the Bank account. Start with the balance on one July, eleven thousand eight hundred and fifty, which comes from last month's statement. Add the Cash Receipts Journal total of forty nine thousand eight hundred and twenty, and subtract the Cash Payments Journal total of forty four thousand one hundred and forty five. The Bank account balance on thirty one July is seventeen thousand five hundred and twenty five rand, debit. That is a favourable balance."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 6: check before you write",
+      "lines": [
+        "\\text{Bank statement: } 20\\,115",
+        "+\\ 4\\,250 \\ \\text{(outstanding deposit)}",
+        "-\\ 2\\,300 - 1\\,960 - 3\\,100 \\ \\text{(outstanding cheques)}",
+        "+\\ 520 \\ \\text{(bank error, to be given back)}",
+        "= 17\\,525 \\ \\text{(agrees with the Bank account)}"
+      ],
+      "narration": "Step six. Before you draw up the statement, check your answer by thinking like the bank. Start with the bank statement balance of twenty thousand one hundred and fifteen. The bank will add the outstanding deposit of four thousand two hundred and fifty. It will subtract the three outstanding cheques: two thousand three hundred, one thousand nine hundred and sixty, and three thousand one hundred. And it will give back the five hundred and twenty rand error. The result is seventeen thousand five hundred and twenty five, exactly our Bank account. If your check does not agree, go back and look for an item you missed."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 7: the statement, 31 July 2026",
+      "lines": [
+        "\\text{Credit balance per bank statement: Cr } 20\\,115",
+        "\\text{Credit outstanding deposit: Cr } 4\\,250",
+        "\\text{Debit cheques: 614 Dr } 2\\,300 \\quad \\text{715 Dr } 1\\,960 \\quad \\text{718 Dr } 3\\,100",
+        "\\text{Credit incorrect debit by bank: Cr } 520",
+        "\\text{Debit balance per Bank account: Dr } 17\\,525",
+        "\\text{Totals: Dr } 24\\,885 = \\text{Cr } 24\\,885"
+      ],
+      "narration": "Step seven, the bank reconciliation statement. Credit balance as per bank statement, twenty thousand one hundred and fifteen. Credit outstanding deposit, four thousand two hundred and fifty. Debit outstanding cheques: six one four for two thousand three hundred, seven one five for one thousand nine hundred and sixty, and seven one eight for three thousand one hundred. Credit incorrect debit by the bank, five hundred and twenty. And debit balance as per Bank account, seventeen thousand five hundred and twenty five. The debit column adds up to twenty four thousand eight hundred and eighty five, and so does the credit column. It balances."
+    },
+    {
+      "type": "bullets",
+      "heading": "Where learners lose marks",
+      "bullets": [
+        "Forgetting last month's cheque that is still outstanding",
+        "Putting the bank error in the journals",
+        "Recording the full R840 instead of the R360 difference",
+        "Not starting the Bank account from last month's balance",
+        "Mixing up the debit and credit columns"
+      ],
+      "narration": "Here is where learners lose marks in this question. They forget the cheque from last month that is still outstanding. They put the bank's error in the journals, even though our books are correct. They record the full eight hundred and forty rand for cheque seven zero two instead of only the difference of three hundred and sixty. They start the Bank account from zero instead of from last month's balance. And they swap the debit and credit columns. Follow the seven steps every time and you will avoid all of these."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Now try the activity on your own"
+    ],
+    "narration": "Thank you for watching part seven. Now it is your turn: download the activity and work through a new question on your own, using the same seven steps, then check your answers with the memo. If this lesson helped you, please like it and share it with your study group. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Grade 12 Accounting lessons, and write your questions in the comments. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "Bank Reconciliation: A Full Activity",
+    "instructions": "Use the information below for Mpho's Hardware to answer the questions. Show all your working.",
+    "information": [
+      "Information A, bank reconciliation statement on 31 July 2026: credit balance per bank statement R9~800; outstanding deposit R2~700; outstanding cheques no. 431 R1~250 and no. 436 R900.",
+      "Information B, provisional totals for August: CRJ R36~400; CPJ R33~900.",
+      "Information C, the August bank statement shows: the deposit of R2~700; cheque 431 R1~250; bank charges R290; a debit order for insurance R1~100; an EFT from a debtor R850; interest on the credit balance R60; a debtor's cheque of R1~200 returned unpaid (R/D); R400 credited to our account in error for another client's deposit; closing balance R9~100 (Cr).",
+      "Information C also shows a deposit of R3~540 that was recorded in the CRJ as R3~450. The bank is correct.",
+      "Information D, in the journals but not on the bank statement: a deposit of R5~100 on 31 August, and cheque no. 512 R1~640."
+    ],
+    "questions": [
+      {"text": "Use Information A to calculate the balance of the Bank account on 31 July 2026. Say whether it is favourable or unfavourable.", "marks": 2, "answer": ["9~800 + 2~700 - 1~250 - 900 = R10~350", "Debit balance: favourable"]},
+      {"text": "Which of July's outstanding items appear on the August bank statement, and which item is still outstanding on 31 August?", "marks": 2, "answer": ["The deposit of R2~700 and cheque 431 (R1~250) appear on the August statement", "Cheque 436 (R900) is still outstanding and goes on the August bank reconciliation statement"]},
+      {"text": "Calculate the additional totals of the Cash Receipts Journal and the final CRJ total for August.", "marks": 4, "answer": ["EFT from debtor 850 + interest 60 + deposit error 90 (3~540 - 3~450) = R1~000", "CRJ total: 36~400 + 1~000 = R37~400"]},
+      {"text": "Calculate the additional totals of the Cash Payments Journal and the final CPJ total for August.", "marks": 4, "answer": ["Bank charges 290 + debit order 1~100 + R/D cheque 1~200 = R2~590", "CPJ total: 33~900 + 2~590 = R36~490"]},
+      {"text": "Calculate the balance of the Bank account in the General Ledger on 31 August 2026.", "marks": 3, "answer": ["10~350 + 37~400 - 36~490 = R11~260", "Debit balance: favourable"]},
+      {"text": "Prepare the bank reconciliation statement on 31 August 2026 with debit and credit columns. Show that the totals agree.", "marks": 6, "answer": ["Credit balance per bank statement: Cr 9~100", "Credit outstanding deposit: Cr 5~100", "Debit outstanding cheques: no. 436 Dr 900 and no. 512 Dr 1~640", "Debit incorrect credit by bank: Dr 400", "Debit balance per Bank account: Dr 11~260", "Totals: Dr 14~200 = Cr 14~200"]},
+      {"text": "Explain why the R400 credited by the bank in error is shown in the debit column of the bank reconciliation statement and not in the journals.", "marks": 2, "answer": ["Our books are correct, so the journals do not change; only the bank must correct its error", "The bank will take the R400 back, which will decrease the bank balance, so it is a debit"]},
+      {"text": "Cheque 436 has been outstanding since July. Give TWO things the business should do about it.", "marks": 2, "answer": ["Contact the payee to find out why the cheque has not been deposited", "If it becomes stale (older than six months), cancel it by recording it in the CRJ"]}
+    ]
+  }
+}

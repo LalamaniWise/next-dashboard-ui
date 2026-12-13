@@ -75,6 +75,12 @@ const menuItems = [
         visible: ["admin", "teacher", "student", "parent"],
       },
       {
+        icon: "/result.png",
+        label: "Progress",
+        href: "/list/progress",
+        visible: ["student", "parent"],
+      },
+      {
         icon: "/singleLesson.png",
         label: "Extra Classes",
         href: "/list/extra-classes",
@@ -189,6 +195,17 @@ const Menu = async () => {
     role === "admin" && !locked
       ? await prisma.passwordResetRequest.count({ where: { handledAt: null } })
       : 0;
+  // Students and parents who signed up and are waiting for approval
+  const waitingRegistrations =
+    role === "admin" && !locked
+      ? (
+          await Promise.all([
+            prisma.studentRegistration.count({ where: { status: "PENDING" } }),
+            prisma.user.count({ where: { role: "parent", approved: false } }),
+          ])
+        ).reduce((a, b) => a + b, 0)
+      : 0;
+  const badges: Record<string, number> = { "/list/registrations": waitingRegistrations };
 
   const getHref = (href: string) => {
     if (href === "home") return homeHref;
@@ -198,21 +215,21 @@ const Menu = async () => {
   return (
     <nav className="mt-4 text-sm pb-6">
       {locked && (
-        <p className="hidden lg:block mx-1 mt-2 rounded-lg bg-lamaYellowLight px-3 py-2 text-xs text-gray-700">
+        <p className="hidden lg:block group-data-[open=true]/side:block mx-1 mt-2 rounded-lg bg-lamaYellowLight px-3 py-2 text-xs text-gray-700">
           Change your password on the Profile page to unlock the menu.
         </p>
       )}
       {resetRequests > 0 && (
         <Link
           href="/settings#password-requests"
-          className="hidden lg:block mx-1 mt-2 rounded-lg bg-lamaYellowLight px-3 py-2 text-xs text-gray-700 hover:brightness-95"
+          className="hidden lg:block group-data-[open=true]/side:block mx-1 mt-2 rounded-lg bg-lamaYellowLight px-3 py-2 text-xs text-gray-700 hover:brightness-95"
         >
           {resetRequests} password reset request{resetRequests === 1 ? "" : "s"} waiting →
         </Link>
       )}
       {menuItems.map((section) => (
         <div className="flex flex-col gap-1" key={section.title}>
-          <span className="hidden lg:block px-3 mt-4 mb-2 text-[11px] font-semibold tracking-wider text-gray-400">
+          <span className="hidden lg:block group-data-[open=true]/side:block px-3 mt-4 mb-2 text-[11px] font-semibold tracking-wider text-gray-400">
             {section.title}
           </span>
           {section.items.map((item) => {
@@ -230,6 +247,7 @@ const Menu = async () => {
                 href={getHref(item.href)}
                 icon={item.icon}
                 label={item.label}
+                badge={badges[item.href]}
                 disabled={locked && item.href !== "/profile"}
               />
             );

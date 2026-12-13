@@ -1,0 +1,115 @@
+{
+  "title": "Bank Reconciliation: Exam Questions and Internal Control",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "Last month's outstanding items, stale cheques and internal control over cash",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Bank Reconciliation: Exam Questions",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 4",
+      "narration": "Welcome to part four of our reconciliations series. In Grade 12 exams, bank reconciliation questions go further than just preparing a statement. You must use last month's reconciliation statement, deal with stale cheques, calculate missing amounts, and comment on internal control. That is what we practise today."
+    },
+    {
+      "type": "bullets",
+      "heading": "Last month's reconciliation: 31 May",
+      "bullets": [
+        "Bank account: R6 400 (Dr, favourable)",
+        "Outstanding deposit on 31 May: R3 000",
+        "Outstanding cheque no. 210 (dated 20 December 2025): R1 200",
+        "Outstanding cheque no. 214: R800"
+      ],
+      "narration": "Here is the business's bank reconciliation statement from the end of last month, thirty one May. The Bank account showed six thousand four hundred rand, debit. There was an outstanding deposit of three thousand rand, and two outstanding cheques: number two one zero for one thousand two hundred rand, dated twenty December twenty twenty five, and number two one four for eight hundred rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Bank statement balance on 31 May",
+      "lines": [
+        "\\text{Bank statement} + 3\\,000 - 1\\,200 - 800 = 6\\,400",
+        "\\text{Bank statement} = 6\\,400 - 3\\,000 + 1\\,200 + 800",
+        "\\text{Bank statement} = 5\\,400",
+        "\\text{R5 400 (Cr, favourable) on 31 May and on 1 June}"
+      ],
+      "narration": "A common exam question is: what was the balance on the bank statement at the end of last month? Use the same method as in part three. The bank statement balance, plus the outstanding deposit, minus the two outstanding cheques, must equal the Bank account balance of six thousand four hundred. So the bank statement balance is six thousand four hundred, minus three thousand, plus one thousand two hundred, plus eight hundred, which is five thousand four hundred rand, credit. This is also the opening balance on the June bank statement."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 1: tick last month's items",
+      "bullets": [
+        "Deposit R3 000 appears on 2 June: tick it, nothing more to do",
+        "Cheque 214 (R800) appears on the June statement: tick it",
+        "Cheque 210 (R1 200) is not on the June statement",
+        "It is still outstanding: it goes on the June reconciliation again"
+      ],
+      "narration": "Now look at the June bank statement and tick last month's items. The deposit of three thousand appears on the second of June: tick it. The bank has caught up, and nothing more needs to be done. Cheque two one four for eight hundred also appears: tick it. But cheque two one zero for one thousand two hundred is not on the June statement. It is still outstanding, so it would be listed again on the June reconciliation statement. But wait. Look at its date."
+    },
+    {
+      "type": "steps",
+      "heading": "Cheque 210 is now stale",
+      "lines": [
+        "\\text{Dated 20 December 2025}",
+        "\\text{On 30 June 2026: more than 6 months old}",
+        "\\text{Cancel it: CRJ R1 200 (credit the creditor)}",
+        "\\text{Not on the June reconciliation statement}"
+      ],
+      "narration": "Cheque two one zero is dated twenty December twenty twenty five. By thirty June twenty twenty six it is more than six months old, so it is stale and the bank will not pay it. The business cancels it by recording one thousand two hundred rand in the C R J, and credits the account that was debited when the cheque was written, for example Creditors control. Because it is cancelled, it is no longer an outstanding cheque, and it does not appear on the June reconciliation statement. If the business still owes the money, it pays again with a new cheque or an E F T."
+    },
+    {
+      "type": "bullets",
+      "heading": "Finding missing amounts",
+      "bullets": [
+        "Write down what must be equal",
+        "Favourable is positive, overdraft is negative",
+        "Bank statement + deposits - cheques (+ or - bank errors) = Bank account",
+        "Solve for the missing amount, then check that it makes sense"
+      ],
+      "narration": "Exams often give you all the amounts except one, and ask you to find it. It could be the bank statement balance, the Bank account balance, or the amount of an outstanding deposit. Do it the same way every time. Write down the equation: bank statement, plus outstanding deposits, minus outstanding cheques, plus or minus bank errors, equals the Bank account. Write a favourable balance as positive and an overdraft as negative. Then solve for the missing amount, and check that the answer makes sense, like we did in part three."
+    },
+    {
+      "type": "bullets",
+      "heading": "Warning signs: possible fraud",
+      "bullets": [
+        "An outstanding deposit that is weeks old: was it ever banked?",
+        "The same outstanding deposit appearing month after month",
+        "Cheques or EFTs to unknown suppliers",
+        "Many bank errors that are never corrected"
+      ],
+      "narration": "Exams also ask you to identify problems. A deposit should reach the bank within a day or two. If an outstanding deposit is weeks old, or the same deposit is outstanding month after month, the money may never have been banked: an employee may have stolen the cash and recorded a false deposit. Other warning signs are payments to suppliers nobody knows, and bank errors that are never corrected. The owner must investigate these at once."
+    },
+    {
+      "type": "bullets",
+      "heading": "Internal control over cash",
+      "bullets": [
+        "Division of duties: the person handling cash does not record or reconcile",
+        "Bank all cash daily; pay suppliers by EFT, not cash",
+        "Two people must approve large payments",
+        "The owner checks the bank statement online and the reconciliation monthly"
+      ],
+      "narration": "Finally, internal control. The person who receives cash should not be the person who records it in the C R J or prepares the bank reconciliation. This division of duties makes theft much harder. Cash should be banked every day, and suppliers should be paid by E F T rather than in cash. Two people should approve large payments. And the owner should check the bank statement online often, and check the bank reconciliation statement every month. In the exam, always link your answer to the facts in the question."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: creditors reconciliation"
+    ],
+    "narration": "Thank you for watching part four. That completes bank reconciliation. If this helped you, like and share it so other Grade 12 learners can find it. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Accounting lessons. Ask your questions in the comments. In part five we move on to creditors reconciliation. See you there!"
+  },
+  "activity": {
+    "title": "Bank Reconciliation: Exam Questions",
+    "instructions": "Show all your working.",
+    "questions": [
+      {"text": "On 31 July the Bank account showed R4 900 (Dr). There was an outstanding deposit of R2 200 and outstanding cheques of R1 500 and R350. Calculate the balance on the bank statement on 31 July.", "marks": 3, "answer": ["Bank statement + 2 200 - 1 500 - 350 = 4 900", "Bank statement = 4 900 - 2 200 + 1 500 + 350 = R4 550", "Favourable (credit on the bank statement)"]},
+      {"text": "On 31 August the bank statement showed an overdraft of R2 600. There was an outstanding deposit of R5 100 and an outstanding cheque of R1 300. Calculate the balance of the Bank account and say whether it is favourable or unfavourable.", "marks": 3, "answer": ["-2 600 + 5 100 - 1 300 = 1 200", "Bank account: R1 200", "Debit, so favourable"]},
+      {"text": "The July reconciliation showed outstanding cheque no. 455 for R700. This cheque does not appear on the August bank statement. What should the business do with it on 31 August, if it is less than six months old?", "marks": 2, "answer": ["Nothing in the journals", "List it again as an outstanding cheque on the August bank reconciliation statement"]},
+      {"text": "Cheque no. 301 for R950 to a creditor was issued on 10 January. On 31 July it has still not been presented. Explain how the business must treat this cheque.", "marks": 3, "answer": ["It is a stale cheque (older than six months)", "Record R950 in the CRJ and credit Creditors control", "Do not list it as an outstanding cheque"]},
+      {"text": "An outstanding deposit of R4 300 dated 3 May still appears on the bank reconciliation statement on 30 June. Explain what this could mean and what the owner should do.", "marks": 3, "answer": ["The deposit should have reached the bank within a day or two", "The cash may never have been banked: possible theft by an employee", "The owner must investigate, check the deposit slip with the bank and the person who did the deposit"]},
+      {"text": "Give TWO internal control measures that would reduce the risk of cash being stolen.", "marks": 2, "answer": ["Division of duties: the person who receives cash must not record it or prepare the reconciliation", "Bank cash daily / owner checks the bank statement and reconciliation monthly"]}
+    ]
+  }
+}

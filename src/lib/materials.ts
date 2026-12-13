@@ -14,15 +14,20 @@ export type LearnerScope = {
 // A learner sees materials and playlists for the subjects they registered for, in their
 // grade (or for all grades). Learners added before subject registration
 // existed have no subjects yet, so they see their grade's materials.
+// A full-access (demo) learner sees everything.
 export const learnerWhere = (student: {
   gradeId: number;
   subjects: { subjectId: number }[];
-}): LearnerScope => ({
-  OR: [{ gradeId: null }, { gradeId: student.gradeId }],
-  ...(student.subjects.length > 0 && {
-    subjectId: { in: student.subjects.map((s) => s.subjectId) },
-  }),
-});
+  fullAccess?: boolean;
+}): LearnerScope =>
+  student.fullAccess
+    ? {}
+    : {
+        OR: [{ gradeId: null }, { gradeId: student.gradeId }],
+        ...(student.subjects.length > 0 && {
+          subjectId: { in: student.subjects.map((s) => s.subjectId) },
+        }),
+      };
 
 // Materials (and playlists) a user may see; null means none
 export const materialAccessWhere = async (
@@ -35,6 +40,7 @@ export const materialAccessWhere = async (
   const studentSelect = {
     gradeId: true,
     subjects: { select: { subjectId: true } },
+    fullAccess: true,
   } as const;
 
   if (role === "student") {

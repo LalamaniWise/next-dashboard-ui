@@ -1,0 +1,128 @@
+{
+  "title": "GAAP Principles: GAAP, IFRS and Companies",
+  "subject": "Accounting",
+  "grade": 12,
+  "seriesGrades": [10, 11, 12],
+  "topic": "GAAP principles",
+  "subtopic": "GAAP and IFRS in company financial statements",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "GAAP, IFRS and Companies",
+      "subheading": "Accounting · Grades 10 to 12 · Part 5",
+      "narration": "Welcome to part five of our GAAP series. In Grade twelve you prepare financial statements for companies. Today we see how the GAAP principles and IFRS apply to companies, and how they show up in your exam answers."
+    },
+    {
+      "type": "bullets",
+      "heading": "IFRS and the Companies Act",
+      "bullets": [
+        "IFRS: International Financial Reporting Standards",
+        "Set by the IASB, used in more than 140 countries",
+        "Companies Act 71 of 2008: financial statements must follow IFRS",
+        "Smaller private companies may use IFRS for SMEs"
+      ],
+      "narration": "IFRS, the International Financial Reporting Standards, are set by the International Accounting Standards Board and used in more than one hundred and forty countries. In South Africa, the Companies Act seventy one of two thousand and eight requires companies to prepare their annual financial statements according to IFRS. Smaller private companies may use a simpler version, IFRS for small and medium-sized entities. The GAAP principles you learnt are the foundation of these standards."
+    },
+    {
+      "type": "bullets",
+      "heading": "Business entity: a separate legal person",
+      "bullets": [
+        "A company exists separately from its shareholders",
+        "Shareholders' private affairs are never in its books",
+        "Directors' fees and salaries: expenses of the company",
+        "Dividends: a share of profit to shareholders, NOT an expense"
+      ],
+      "narration": "Let's apply the principles. The business entity rule is even stronger for a company, because a company is a separate legal person. The shareholders' private affairs are never recorded in its books. Directors' fees and salaries are expenses of the company, because the directors work for it. But dividends are not an expense: they are a share of the profit paid to the shareholders, the owners. That's why dividends appear in the retained income note, not in the income statement."
+    },
+    {
+      "type": "steps",
+      "heading": "Matching: income tax",
+      "lines": [
+        "\\text{Net profit before tax: } 480\\,000",
+        "\\text{Income tax: } 28\\% \\times 480\\,000 = 134\\,400",
+        "\\text{Provisional tax paid: } 120\\,000",
+        "\\text{SARS (income tax) payable: } 134\\,400 - 120\\,000 = 14\\,400"
+      ],
+      "narration": "The matching principle applies to income tax. A company's net profit before tax is four hundred and eighty thousand rand, and the tax rate is twenty eight percent, so the income tax for the year is one hundred and thirty four thousand four hundred rand. That is the expense for this year, even though the company paid only one hundred and twenty thousand in provisional tax during the year. The difference, fourteen thousand four hundred rand, is still owed to SARS and is shown as a current liability."
+    },
+    {
+      "type": "bullets",
+      "heading": "Matching: dividends and other adjustments",
+      "bullets": [
+        "Final dividends declared at year end: recorded this year",
+        "Shown as shareholders for dividends, a current liability",
+        "Accruals, prepayments and depreciation, as in Grade 11",
+        "Income and expenses in the year they belong to"
+      ],
+      "narration": "Matching also applies to dividends. When the directors declare a final dividend at the end of the year, it relates to this year's profit, so it is recorded this year, even though it is paid only next year. It is shown as shareholders for dividends, a current liability. All the year-end adjustments you learnt in Grade eleven, accruals, prepayments and depreciation, apply to companies too."
+    },
+    {
+      "type": "bullets",
+      "heading": "Cost, going concern and prudence",
+      "bullets": [
+        "Historical cost: the fixed asset note shows cost and accumulated depreciation",
+        "Going concern: the directors and auditors must confirm it",
+        "Prudence: provision for bad debts, careful values",
+        "Prudence: losses recorded as soon as they are likely"
+      ],
+      "narration": "Historical cost appears in the fixed asset note, which shows each asset's cost, accumulated depreciation and carrying value. Going concern: the directors' report and the auditor must say whether the company can continue to operate. If there is serious doubt, they must report it. And prudence shows in the provision for bad debts, and in recording losses as soon as they are likely, while gains are only recorded once they are earned."
+    },
+    {
+      "type": "bullets",
+      "heading": "Materiality: the notes",
+      "bullets": [
+        "Financial statements of companies have many notes",
+        "Material items are disclosed separately in the notes",
+        "e.g. directors' fees, audit fees, interest, income tax",
+        "Small items are grouped, e.g. sundry expenses"
+      ],
+      "narration": "Materiality explains the notes to the financial statements. A company's income statement shows only the main figures, and the notes give the details of material items: directors' fees, audit fees, interest expense, income tax and so on. These items are important to shareholders, so they are shown separately. Small items are grouped as sundry expenses."
+    },
+    {
+      "type": "bullets",
+      "heading": "Relevance and reliability: the audit",
+      "bullets": [
+        "An independent external auditor checks the financial statements",
+        "The audit report gives an opinion to the shareholders",
+        "Unqualified: fairly presented, according to IFRS",
+        "Qualified or adverse: there are problems; users beware"
+      ],
+      "narration": "Relevance and reliability is why public companies must be audited. An independent external auditor checks the financial statements and gives an opinion to the shareholders. An unqualified opinion means the statements fairly present the company's position, according to IFRS: the information can be trusted. A qualified opinion means there are some problems, and an adverse or disclaimer of opinion means the statements cannot be relied on. Exam questions often ask what an unqualified audit report means for shareholders."
+    },
+    {
+      "type": "bullets",
+      "heading": "Exam tips for Grade 12",
+      "bullets": [
+        "Dividends are not an expense: business entity rule",
+        "Income tax for the year, SARS payable: matching",
+        "Directors' fees shown in a note: materiality",
+        "Audit and unqualified opinion: relevance and reliability"
+      ],
+      "narration": "Exam tips for Grade twelve. Dividends are not an expense, because of the business entity rule. Income tax and dividends belong to the year of the profit, which is matching. Directors' fees and audit fees are shown separately in the notes, which is materiality. And the external audit supports relevance and reliability."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: exam practice, name the principle"
+    ],
+    "narration": "Thank you for watching part five. Download the activity and practise GAAP in companies. In part six we do exam practice: we read scenarios and name the GAAP principle, step by step. Please like and share this lesson, and follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "GAAP, IFRS and Companies",
+    "instructions": "Answer all the questions and show your working.",
+    "questions": [
+      {"text": "What does IFRS stand for, and which Act requires South African companies to follow it?", "marks": 2, "answer": ["International Financial Reporting Standards", "The Companies Act 71 of 2008"]},
+      {"text": "Explain why dividends are not shown as an expense in the Statement of Comprehensive Income. Name the principle.", "marks": 2, "answer": ["Dividends are a share of profit paid to the owners (shareholders), not a cost of earning income", "Business entity rule"]},
+      {"text": "A company's net profit before tax is R620~000. Income tax is 28\\% of net profit. Provisional tax payments were R160~000. Calculate the income tax for the year and the amount owed to SARS.", "marks": 4, "answer": ["Income tax: 28\\% $\\times$ 620~000 = R173~600", "Owed to SARS: 173~600 - 160~000 = R13~600 (current liability)"]},
+      {"text": "Final dividends of R90~000 were declared on the last day of the financial year and will be paid next year. In which year is it recorded, and how is it shown in the Statement of Financial Position? Name the principle.", "marks": 3, "answer": ["In this financial year", "As shareholders for dividends, a current liability", "Matching"]},
+      {"text": "Why are directors' fees and audit fees shown separately in the notes? Name the principle.", "marks": 2, "answer": ["They are important to shareholders and could affect their decisions", "Materiality"]},
+      {"text": "Explain what an unqualified audit report means for the shareholders.", "marks": 2, "answer": ["The financial statements fairly present the company's financial position and results, according to IFRS", "Shareholders can rely on the information to make decisions"]},
+      {"text": "Which GAAP principle does the external audit support?", "marks": 1, "answer": ["Relevance and reliability"]}
+    ]
+  }
+}

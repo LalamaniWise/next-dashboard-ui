@@ -1,0 +1,120 @@
+{
+  "title": "GAAP Principles: What GAAP Is and the Business Entity Rule",
+  "subject": "Accounting",
+  "grade": 10,
+  "seriesGrades": [10, 11, 12],
+  "topic": "GAAP principles",
+  "subtopic": "What GAAP is, and the business entity rule",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "GAAP Principles",
+      "subheading": "Accounting · Grades 10 to 12 · Part 1",
+      "narration": "Welcome to our series on GAAP principles for Grade ten to twelve Accounting. GAAP comes up in every grade and in almost every exam paper, usually as: name the GAAP principle. In this first part we learn what GAAP is, why we need it, and the first principle: the business entity rule."
+    },
+    {
+      "type": "bullets",
+      "heading": "What is GAAP?",
+      "bullets": [
+        "GAAP: Generally Accepted Accounting Practice",
+        "Rules that every accountant follows",
+        "So financial statements are prepared in the same way",
+        "Linked to IFRS: International Financial Reporting Standards"
+      ],
+      "narration": "GAAP stands for Generally Accepted Accounting Practice. These are the rules that accountants agree to follow when they record transactions and prepare financial statements. Because everyone follows the same rules, financial statements of different businesses can be understood and compared. Today the rules come from IFRS, the International Financial Reporting Standards, which South African companies must use. In Grade twelve we look at that more closely."
+    },
+    {
+      "type": "bullets",
+      "heading": "Why do we need GAAP?",
+      "bullets": [
+        "Owners, banks, SARS and investors read financial statements",
+        "They must be able to trust and compare them",
+        "Without rules, each business could show what it likes",
+        "GAAP makes the information useful and fair"
+      ],
+      "narration": "Why do we need these rules? Many people use financial statements: the owner, the bank that lends money, SARS, investors and suppliers. They make decisions based on what they read, so they must be able to trust the figures and compare one business with another, or one year with the next. Without rules, every business could choose how to show its results, and could make itself look better than it is. GAAP makes accounting information useful and fair."
+    },
+    {
+      "type": "bullets",
+      "heading": "The GAAP principles in CAPS",
+      "bullets": [
+        "Business entity rule",
+        "Historical cost",
+        "Going concern",
+        "Matching",
+        "Prudence",
+        "Materiality",
+        "Relevance and reliability"
+      ],
+      "narration": "These are the GAAP principles you must know for the exams: the business entity rule, historical cost, going concern, matching, prudence, materiality, and relevance and reliability. You meet the first ones in Grade ten. In Grade eleven you use matching and prudence at the end of the financial year, and in Grade twelve you apply all of them to companies. In each part of this series we explain one or two principles, with examples."
+    },
+    {
+      "type": "bullets",
+      "heading": "The business entity rule",
+      "bullets": [
+        "The business and its owner are two separate entities",
+        "Only the business's own transactions are recorded",
+        "The owner's private income and expenses are NOT recorded",
+        "This is also called the separate entity concept"
+      ],
+      "narration": "The first principle is the business entity rule. The business and its owner are two separate entities, and the accounting records are kept for the business only. We record the business's own transactions, and never the owner's private income and expenses. If the owner pays their home's electricity from their own bank account, it has nothing to do with the business, so it is not recorded."
+    },
+    {
+      "type": "bullets",
+      "heading": "Example: Zodwa's Bakery",
+      "bullets": [
+        "Zodwa invests R50 000 in her bakery: Capital",
+        "The bakery pays its rent: an expense of the business",
+        "Zodwa pays her own medical aid from her own account: not recorded",
+        "Zodwa takes bread home for her family: Drawings"
+      ],
+      "narration": "Let's look at Zodwa's Bakery. Zodwa invests fifty thousand rand in the business. The business now owes her this money, so we record it as capital. When the bakery pays its rent, that is an expense of the business. When Zodwa pays her own medical aid from her own bank account, it is a private transaction, so the bakery does not record it at all. But when Zodwa takes bread from the bakery for her family, the business gives away its stock, so we record it as drawings, not as an expense."
+    },
+    {
+      "type": "bullets",
+      "heading": "Why capital and drawings exist",
+      "bullets": [
+        "Capital: what the business owes the owner",
+        "Drawings: what the owner takes out for private use",
+        "Both only make sense if business and owner are separate",
+        "Private expenses paid by the business: debit Drawings"
+      ],
+      "narration": "The business entity rule is the reason we have capital and drawings accounts at all. Capital is what the business owes its owner, and drawings is what the owner takes out of the business for private use. This only makes sense if the business and the owner are separate. So whenever the business pays a private expense for the owner, such as the owner's cell phone account, we do not debit an expense account. We debit drawings."
+    },
+    {
+      "type": "bullets",
+      "heading": "In Grades 11 and 12",
+      "bullets": [
+        "Partnerships: each partner has a capital and a drawings account",
+        "Companies: a company is a separate legal person",
+        "Shareholders own it; their private affairs are not recorded",
+        "Exam: why are drawings not an expense? Business entity rule"
+      ],
+      "narration": "In Grade eleven you work with partnerships, where each partner has their own capital, current and drawings accounts, again because the partners and the business are separate. In Grade twelve, a company is a separate legal person: it can own assets, owe money and be sued in its own name. The shareholders own the company, but their private affairs are never recorded in its books. A common exam question is: why are drawings not shown as an expense? The answer is the business entity rule."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: historical cost and going concern"
+    ],
+    "narration": "Thank you for watching part one. Download the activity and test yourself on the business entity rule. In part two we look at historical cost and going concern. If this lesson helped you, please like it and share it with your classmates. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Accounting lessons. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "What GAAP Is and the Business Entity Rule",
+    "instructions": "Answer all the questions. Show your working where there are calculations.",
+    "questions": [
+      {"text": "What does GAAP stand for?", "marks": 1, "answer": ["Generally Accepted Accounting Practice"]},
+      {"text": "Give TWO reasons why businesses must follow GAAP.", "marks": 2, "answer": ["So financial statements are prepared in the same way and can be compared", "So users (owners, banks, SARS, investors) can trust the information to make decisions"]},
+      {"text": "Explain the business entity rule in your own words.", "marks": 2, "answer": ["The business and its owner are separate entities", "Only the business's transactions are recorded, not the owner's private transactions"]},
+      {"text": "Lebo's Salon paid R850 for Lebo's private cell phone account. Which account must be debited, and why?", "marks": 2, "answer": ["Drawings", "It is a private expense of the owner, not an expense of the business (business entity rule)"]},
+      {"text": "Lebo paid her home's rent of R6~500 from her personal bank account. What is recorded in the salon's books? Explain.", "marks": 2, "answer": ["Nothing is recorded", "It is a private transaction of the owner, not of the business"]},
+      {"text": "Lebo took hair products costing R1~200 from the salon's stock for her own use. Name the account debited and the account credited.", "marks": 2, "answer": ["Debit: Drawings", "Credit: Trading stock"]},
+      {"text": "Why is a company called a separate legal person? Give ONE thing a company can do in its own name.", "marks": 2, "answer": ["It exists separately from its shareholders in law", "It can own assets / borrow money / enter into contracts / sue and be sued in its own name"]}
+    ]
+  }
+}

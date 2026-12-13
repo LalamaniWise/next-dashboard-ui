@@ -13,13 +13,24 @@ import {
   MAX_UPLOAD_MB,
   yearRequired,
 } from "@/lib/materialTypes";
+import { TermSelect } from "./videos/LessonVideoForms";
 
 type Option = { id: number; name: string };
 
 const label = "text-xs font-medium text-gray-600";
 
 // Upload button and dialog. Sends the file to /api/materials with progress
-const MaterialUpload = ({ subjects, grades }: { subjects: Option[]; grades: Option[] }) => {
+const MaterialUpload = ({
+  subjects,
+  grades,
+  terms,
+  termId,
+}: {
+  subjects: Option[];
+  grades: Option[];
+  terms: Option[];
+  termId: number | null;
+}) => {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState("STUDY_MATERIAL");
   const [file, setFile] = useState<File | null>(null);
@@ -149,6 +160,9 @@ const MaterialUpload = ({ subjects, grades }: { subjects: Option[]; grades: Opti
                     placeholder={String(new Date().getFullYear())}
                     className="form-control"
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <TermSelect id="m-term" terms={terms} defaultValue={termId} />
                 </div>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <label htmlFor="m-desc" className={label}>

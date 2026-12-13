@@ -1,0 +1,155 @@
+{
+  "title": "Creditors Reconciliation",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "Creditor's statement, Creditors Ledger and Creditors control",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Creditors Reconciliation",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 5",
+      "narration": "Welcome to part five of our reconciliations series. Now we move from the bank to creditors. Creditors are the suppliers the business buys from on credit, and owes money to. We will reconcile a creditor's statement with the creditor's account in our Creditors Ledger, and then reconcile the Creditors control account with the creditors list."
+    },
+    {
+      "type": "bullets",
+      "heading": "Two reconciliations",
+      "bullets": [
+        "1. Creditor's statement vs. the creditor's account in our Creditors Ledger",
+        "2. Creditors control (General Ledger) vs. the creditors list",
+        "Creditors list: the total of all accounts in the Creditors Ledger",
+        "Creditors control must equal the creditors list"
+      ],
+      "narration": "There are two different reconciliations, so keep them apart. The first compares a supplier's statement, which the supplier sends us every month, with that supplier's account in our Creditors Ledger. The second is inside our own books. The Creditors control account in the General Ledger shows the total we owe to all creditors. The creditors list adds up the balances of every individual creditor's account in the Creditors Ledger. These two totals must be equal. If they are not, there are errors."
+    },
+    {
+      "type": "bullets",
+      "heading": "Why a creditor's statement differs",
+      "bullets": [
+        "Timing: a payment we made has not reached the creditor yet",
+        "Timing: goods returned that the creditor has not recorded yet",
+        "Discount received that the creditor has not recorded",
+        "Errors by the creditor, or errors in our Creditors Ledger"
+      ],
+      "narration": "Why would the creditor's statement show a different balance from our records? Often it is timing. We paid at the end of the month, but the payment only reached the creditor after the statement was printed. Or we returned goods and issued a debit note, but the creditor has not recorded it yet. The creditor may not have recorded a discount we received. And then there are errors, either by the creditor or by us."
+    },
+    {
+      "type": "bullets",
+      "heading": "Example: Ace Traders and Kwena Suppliers",
+      "bullets": [
+        "Our Creditors Ledger: Kwena Suppliers R11 920 (Cr)",
+        "Kwena's statement on 30 June: R19 880",
+        "a) Payment of R3 600 on 29 June is not on the statement",
+        "b) Invoice R2 450 on the statement was never recorded by us",
+        "c) Discount of R150 received is not on the statement",
+        "d) We recorded a return of R620 twice in Kwena's account",
+        "e) Kwena charged us an invoice of R1 140 meant for another client"
+      ],
+      "narration": "Ace Traders buys on credit from Kwena Suppliers. In Ace's Creditors Ledger, Kwena's account shows eleven thousand nine hundred and twenty rand credit. Kwena's statement on thirty June shows nineteen thousand eight hundred and eighty rand. We find five differences. A, a payment of three thousand six hundred on twenty nine June is not on the statement. B, an invoice of two thousand four hundred and fifty on the statement was never recorded by Ace: the invoice was lost. C, a discount of one hundred and fifty rand that Ace received is not on the statement. D, Ace recorded a return of goods of six hundred and twenty rand twice in Kwena's account. And E, Kwena charged Ace for an invoice of one thousand one hundred and forty rand that belongs to another customer."
+    },
+    {
+      "type": "bullets",
+      "heading": "Whose records are wrong?",
+      "bullets": [
+        "Our ledger: b) we must record the invoice",
+        "Our ledger: d) undo the second entry of the return",
+        "Creditor's statement: a) payment, c) discount (timing)",
+        "Creditor's statement: e) the creditor's error"
+      ],
+      "narration": "For each item ask: who needs to fix this, us or the creditor? Items b and d are in our books. We must record the lost invoice, and we must cancel the second entry of the return. Items a and c are timing differences on the creditor's side: the creditor will record them soon. And item e is the creditor's error, which the creditor must correct. We do not change our books for a, c or e."
+    },
+    {
+      "type": "steps",
+      "heading": "Correct our Creditors Ledger account",
+      "lines": [
+        "\\text{Balance per Creditors Ledger: } 11\\,920",
+        "+\\ 2\\,450 \\ \\text{(b: invoice not recorded)}",
+        "+\\ 620 \\ \\text{(d: return recorded twice)}",
+        "= 14\\,990 \\ \\text{(correct amount owed)}"
+      ],
+      "narration": "First correct our own account. Start with eleven thousand nine hundred and twenty. The missing invoice increases what we owe, so add two thousand four hundred and fifty. The return recorded twice reduced what we owe by six hundred and twenty too much, so add six hundred and twenty back. The correct amount Ace owes Kwena is fourteen thousand nine hundred and ninety rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Reconcile the creditor's statement",
+      "lines": [
+        "\\text{Balance per statement: } 19\\,880",
+        "-\\ 3\\,600 \\ \\text{(a: payment not yet recorded)}",
+        "-\\ 150 \\ \\text{(c: discount not yet recorded)}",
+        "-\\ 1\\,140 \\ \\text{(e: invoice of another client)}",
+        "= 14\\,990 \\ \\text{(agrees with our ledger)}"
+      ],
+      "narration": "Now the creditor's statement. Start with nineteen thousand eight hundred and eighty. When Kwena records our payment, the amount owed will drop by three thousand six hundred. When Kwena records the discount, it drops by one hundred and fifty. And when Kwena removes the invoice that is not ours, it drops by one thousand one hundred and forty. That leaves fourteen thousand nine hundred and ninety rand, which agrees with our corrected ledger account. The creditor's statement is reconciled."
+    },
+    {
+      "type": "bullets",
+      "heading": "Control account vs. creditors list",
+      "bullets": [
+        "Creditors control: R38 400. Creditors list: R39 000",
+        "1) Invoice of R2 450 (Kwena) not recorded at all",
+        "2) Return of R620 posted twice to Kwena's account only",
+        "3) Invoice of R1 080 from Mabaso posted to Mabaso's account as R1 800",
+        "4) Creditors Journal total undercast by R500"
+      ],
+      "narration": "Now the second reconciliation. Ace's Creditors control account shows thirty eight thousand four hundred rand, but the creditors list adds up to thirty nine thousand rand. We find four errors. One: Kwena's invoice of two thousand four hundred and fifty was not recorded anywhere. Two: the return of six hundred and twenty was posted twice, but only to Kwena's account in the ledger, not to the control account. Three: an invoice of one thousand and eighty rand from Mabaso was correct in the Creditors Journal, but posted to Mabaso's account as one thousand eight hundred. Four: the Creditors Journal was added up wrongly. Its total was five hundred rand too small. This is called an undercast."
+    },
+    {
+      "type": "bullets",
+      "heading": "The key question: what does it affect?",
+      "bullets": [
+        "The control account is posted from journal TOTALS",
+        "The creditors list is posted from individual ENTRIES",
+        "A wrong journal total affects only the control account",
+        "A wrong posting to one creditor affects only the list",
+        "A missing document affects both"
+      ],
+      "narration": "Here is the secret to these questions. The Creditors control account is posted from the totals of the journals. The individual creditors' accounts, and so the creditors list, are posted from each separate entry. So a mistake in a journal total, like the undercast, affects only the control account. A mistake when posting to one creditor's account affects only the list. And a document that was never recorded at all affects both."
+    },
+    {
+      "type": "steps",
+      "heading": "Correct both totals",
+      "lines": [
+        "\\text{Control: } 38\\,400 + 2\\,450 + 500 = 41\\,350",
+        "\\text{List: } 39\\,000 + 2\\,450",
+        "+\\ 620 \\ \\text{(return posted twice)}",
+        "-\\ 720 \\ \\text{(1 800 - 1 080, Mabaso)}",
+        "\\text{List} = 41\\,350 \\ \\text{(agrees with control)}"
+      ],
+      "narration": "Now correct both. Creditors control: thirty eight thousand four hundred, plus the missing invoice of two thousand four hundred and fifty, plus the undercast of five hundred, gives forty one thousand three hundred and fifty. Creditors list: thirty nine thousand, plus the missing invoice of two thousand four hundred and fifty. Plus six hundred and twenty, because the return was wrongly taken off Kwena's account twice. Minus seven hundred and twenty, because Mabaso's account was overstated by one thousand eight hundred minus one thousand and eighty. The list also comes to forty one thousand three hundred and fifty rand. Both agree, and this is the correct amount Ace owes all its creditors."
+    },
+    {
+      "type": "bullets",
+      "heading": "Internal control over creditors",
+      "bullets": [
+        "Reconcile every creditor's statement monthly",
+        "Pay only invoices that match an order and a delivery note",
+        "Pay before the due date to earn discount and keep a good name",
+        "Watch the creditors payment period (in days)"
+      ],
+      "narration": "A few internal control points for creditors. Reconcile each creditor's statement every month, so you never pay for something you did not buy. Only pay an invoice that matches an order and a delivery note. Pay before the due date, to earn discount and to keep a good credit record with suppliers. And in financial analysis, watch the creditors payment period: the average number of days the business takes to pay. In part six we do debtors reconciliation."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: debtors reconciliation"
+    ],
+    "narration": "Thank you for watching part five. Please like this lesson and share it with your classmates. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Grade 12 Accounting lessons, and write your questions in the comments. In part six, the last part of this series, we do debtors reconciliation. See you there!"
+  },
+  "activity": {
+    "title": "Creditors Reconciliation",
+    "instructions": "Mega Stores, 31 October 2026. Show all your working.",
+    "questions": [
+      {"text": "Mega Stores' account for Zola Wholesalers in the Creditors Ledger shows R8 700 (Cr). Zola's statement shows R13 630. Differences: (a) an EFT of R2 500 on 31 October is not on the statement; (b) an invoice of R1 900 on the statement was not recorded by Mega Stores; (c) goods returned of R430 are not on the statement; (d) Zola charged interest of R100 on the statement that Mega Stores accepts but did not record. Correct the Creditors Ledger account.", "marks": 3, "answer": ["8 700 + 1 900 (invoice) + 100 (interest) = R10 700"]},
+      {"text": "Reconcile Zola's statement for Question 1 with the corrected Creditors Ledger balance.", "marks": 3, "answer": ["13 630 - 2 500 (EFT) - 430 (returns) = R10 700", "This agrees with the corrected Creditors Ledger balance of R10 700"]},
+      {"text": "Explain why a payment made on the last day of the month often does not appear on a creditor's statement.", "marks": 2, "answer": ["It is a timing difference", "The creditor received or processed the payment after the statement was prepared"]},
+      {"text": "Creditors control shows R25 600 and the creditors list R24 180. Errors: (i) the Creditors Journal total was overcast by R300; (ii) an invoice of R560 from Lindi was posted to the debit of Lindi's account instead of the credit. Calculate the correct totals.", "marks": 4, "answer": ["Control: 25 600 - 300 = R25 300", "List: 24 180 + 560 + 560 = R25 300 (the R560 must be removed from the debit and added to the credit)", "Both totals agree: R25 300"]},
+      {"text": "A creditor's invoice of R1 200 was never recorded. Which total is affected: the Creditors control account, the creditors list, or both? Explain.", "marks": 2, "answer": ["Both", "The invoice is missing from the Creditors Journal total and from the creditor's account"]},
+      {"text": "Give TWO internal control measures for creditors.", "marks": 2, "answer": ["Reconcile creditors' statements every month", "Only pay invoices that match an order and a delivery note / pay on time to earn discount"]}
+    ]
+  }
+}

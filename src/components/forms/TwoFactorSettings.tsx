@@ -28,25 +28,32 @@ const ConfirmEmailFlow = ({
   onDone: () => void;
   onCancel: () => void;
 }) => {
-  const [started, start, starting] = useActionState(startEmailCode, {} as EmailCodeState);
-  const [confirmed, confirm, confirming] = useActionState(confirmEmailCode, {} as EmailCodeState);
-  const [resent, resend, resending] = useActionState(resendProfileCode, {} as EmailCodeState);
-
   const [step, setStep] = useState<"details" | "code">("details");
   const [problem, setProblem] = useState<string>();
 
-  useEffect(() => {
-    setProblem(started.error);
-    if (started.sent) setStep("code");
-  }, [started]);
-  useEffect(() => {
-    if (confirmed.done) onDone();
-    // The code is gone (expired, or the address is taken): start over
-    if (confirmed.error && !confirmed.sent) {
-      setProblem(confirmed.error);
-      setStep("details");
-    }
-  }, [confirmed, onDone]);
+  const [started, start, starting] = useActionState(
+    async (prev: EmailCodeState, formData: FormData) => {
+      const result = await startEmailCode(prev, formData);
+      setProblem(result.error);
+      if (result.sent) setStep("code");
+      return result;
+    },
+    {} as EmailCodeState
+  );
+  const [confirmed, confirm, confirming] = useActionState(
+    async (prev: EmailCodeState, formData: FormData) => {
+      const result = await confirmEmailCode(prev, formData);
+      if (result.done) onDone();
+      // The code is gone (expired, or the address is taken): start over
+      if (result.error && !result.sent) {
+        setProblem(result.error);
+        setStep("details");
+      }
+      return result;
+    },
+    {} as EmailCodeState
+  );
+  const [resent, resend, resending] = useActionState(resendProfileCode, {} as EmailCodeState);
 
   const sentTo = started.email;
 

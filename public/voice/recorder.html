@@ -48,27 +48,56 @@
   .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
   .warn { color: #B45309; font-size: 13px; }
   label.check { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  select { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px;
+           background: var(--card); color: var(--ink); max-width: 100%; }
+  .sessions { display: grid; gap: 8px; margin-top: 16px; text-align: left; }
+  .sessions button { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; text-align: left; }
+  .sessions .done { color: var(--green); font-weight: 600; }
+  /* On a phone the buttons sit at the bottom, under your thumb */
+  @media (max-width: 640px) {
+    header { padding: 12px 16px; }
+    header .sub, .keys { display: none; }
+    main { margin: 12px auto 150px; }
+    .card { padding: 16px; }
+    .prompt { font-size: 22px; min-height: 0; }
+    .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0 !important;
+                padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--card);
+                border-top: 1px solid var(--line); display: grid !important;
+                grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .controls .rec { grid-column: 1 / -1; padding: 16px; font-size: 18px; }
+    .controls .meter { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>Voice Recorder</h1>
-    <div class="sub">Record lesson narration or voice-training sentences, then download them all at once.</div>
+    <div class="sub">Record lesson narration or voice-training sentences, then send them all at once.</div>
   </div>
   <div class="row">
-    <label class="file">Open lesson (.json) or sentences (.txt)
+    <select id="sessionSelect" hidden aria-label="Recording session"></select>
+    <label class="file">Open a file
       <input type="file" id="fileInput" accept=".json,.txt">
     </label>
-    <button id="downloadBtn" class="primary" disabled>Download all (.zip)</button>
+    <button id="downloadBtn" class="primary" disabled>Send recordings (.zip)</button>
   </div>
 </header>
 
 <main>
   <div class="card empty" id="emptyState">
-    Open a <b>lesson .json</b> to record its narration scene by scene,<br>
-    or a <b>sentences .txt</b> (one sentence per line) to record voice-training data.<br><br>
-    Your recordings are kept in this browser, so you can stop and continue another day.
+    <div id="sessionIntro" hidden>
+      <b>Train an AI voice that sounds like you.</b><br>
+      Record the sessions below, about 10 minutes each. Session 1 and five more (about an hour) is enough
+      for a good voice; more sessions make it sound even more like you.<br>
+      Use a quiet room, hold the phone 20 to 30 cm from your mouth and read like you're teaching.
+      <div class="sessions" id="sessionList"></div>
+    </div>
+    <div id="fileIntro">
+      Open a <b>lesson .json</b> to record its narration scene by scene,<br>
+      or a <b>sentences .txt</b> (one sentence per line) to record voice-training data.
+    </div>
+    <br>Your recordings are kept in this browser, so you can stop and continue another day.
   </div>
 
   <div class="card" id="recorder" hidden>
@@ -77,7 +106,7 @@
       <span class="status" id="lineStatus"></span>
     </div>
     <div class="prompt" id="prompt"></div>
-    <div class="row" style="margin: 16px 0;">
+    <div class="row controls" style="margin: 16px 0;">
       <button class="rec" id="recBtn">● Record</button>
       <button id="playBtn" disabled>▶ Play</button>
       <button id="prevBtn">← Previous</button>
@@ -98,6 +127,7 @@
     <div class="bar"><div id="progressBar"></div></div>
     <div class="grid" id="grid"></div>
     <div class="row" style="margin-top: 14px; justify-content: space-between;">
+      <label class="check"><input type="checkbox" id="autoNext" checked> Go to the next line after each recording</label>
       <label class="check"><input type="checkbox" id="noiseToggle"> Reduce background noise (leave off for voice training)</label>
       <button id="clearBtn">Delete all recordings for this file</button>
     </div>
@@ -154,8 +184,7 @@
       id: `${stem}_${String(i + 1).padStart(4, "0")}`, text: l })) };
   }
 
-  async function load(name, text) {
-    const parsed = parseSource(name, text);
+  async function load(name, text, parsed = parseSource(name, text)) {
     Object.assign(state, { source: name, kind: parsed.kind, items: parsed.items, index: 0, clips: new Map() });
     for (const item of state.items) {
       const saved = await store("get", keyFor(item.id));
@@ -166,9 +195,66 @@
     $("emptyState").hidden = true;
     $("recorder").hidden = false;
     $("progressCard").hidden = false;
-    $("sourceName").textContent = `${name} · ${state.kind === "lesson" ? "lesson narration" : "voice-training sentences"}`;
+    $("sourceName").textContent = parsed.title || `${name} · ${state.kind === "lesson" ? "lesson narration" : "voice-training sentences"}`;
+    $("sessionSelect").value = parsed.title ? name : "";
+    try { localStorage.setItem("voice-recorder-session", parsed.title ? name : ""); } catch (e) {}
+    keepAwake();
     render();
   }
+
+  // ---------- the voice-training sessions (sessions.json next to this page) ----------
+  let sessions = [];
+  const sessionItems = (s) => s.lines.map((l, i) => ({ id: `${s.id}_${String(i + 1).padStart(4, "0")}`, text: l }));
+  const loadSession = (s) => load(s.id, null, { kind: "sentences", title: `${s.title} · about ${s.minutes} min`, items: sessionItems(s) });
+
+  async function setupSessions() {
+    try {
+      const res = await fetch("sessions.json", { cache: "no-cache" });
+      if (!res.ok) return;
+      sessions = (await res.json()).sessions;
+    } catch (e) { return; }
+    const keys = new Set((await store("getAllKeys")) || []);
+    const select = $("sessionSelect");
+    select.innerHTML = `<option value="">Choose a session…</option>`;
+    $("sessionList").innerHTML = "";
+    for (const s of sessions) {
+      const items = sessionItems(s);
+      const done = items.filter((it) => keys.has(`${s.id}::${it.id}`)).length;
+      const label = `${s.title} (${s.minutes} min)`;
+      select.add(new Option(done === items.length ? `✓ ${label}` : label, s.id));
+      const b = document.createElement("button");
+      b.innerHTML = `<span></span><span class="${done === items.length ? "done" : "meta"}"></span>`;
+      b.firstChild.textContent = label;
+      b.lastChild.textContent = done === items.length ? "✓ Done" : done ? `${done} of ${items.length}` : "";
+      b.onclick = () => loadSession(s);
+      $("sessionList").appendChild(b);
+    }
+    select.hidden = false;
+    $("sessionIntro").hidden = false;
+    $("fileIntro").hidden = true;
+    let last = "";
+    try { last = localStorage.getItem("voice-recorder-session") || ""; } catch (e) {}
+    const resume = sessions.find((s) => s.id === last);
+    if (resume && !state.source) loadSession(resume);
+  }
+  $("sessionSelect").addEventListener("change", (e) => {
+    const s = sessions.find((x) => x.id === e.target.value);
+    if (s && !state.recording) loadSession(s);
+  });
+
+  // Keep the phone's screen on while recording
+  let wakeLock = null;
+  async function keepAwake() {
+    try {
+      if (!wakeLock && navigator.wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.onrelease = () => { wakeLock = null; };
+      }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.source) keepAwake();
+  });
 
   $("fileInput").addEventListener("change", async (e) => {
     const file = e.target.files[0];
@@ -248,7 +334,7 @@
     if (state.recording) { state.recorder.stop(); return; }
     let stream;
     try { stream = await getStream(); }
-    catch (err) { $("warn").textContent = "Microphone blocked. Allow microphone access and open this page via http://localhost (see README)."; return; }
+    catch (err) { $("warn").textContent = "Microphone blocked. Allow this site to use the microphone in your browser settings, then try again."; return; }
     $("warn").textContent = "";
     const item = state.items[state.index];
     const mime = pickMime();
@@ -263,6 +349,10 @@
       if (state.kind === "sentences" && seconds > 20) $("warn").textContent = "Long clip (over 20 s). Shorter sentences train better.";
       state.clips.set(item.id, blob);
       await store("put", keyFor(item.id), blob);
+      if ($("autoNext").checked) {
+        const next = state.items.findIndex((it, i) => i > state.index && !state.clips.has(it.id));
+        if (next !== -1) state.index = next;
+      }
       render();
     };
     state.recording = true;
@@ -353,11 +443,21 @@
       meta.push(`${name}|${item.text.replace(/\s*\|\s*/g, " ")}`);
     }
     files.push({ name: "metadata.csv", data: new TextEncoder().encode(meta.join("\n") + "\n") });
+    const name = state.source.replace(/\.[^.]+$/, "") + "-recordings.zip";
+    const zip = makeZip(files);
+    // On a phone, send it straight to WhatsApp, Google Drive or email
+    const file = new File([zip], name, { type: "application/zip" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(makeZip(files));
-    a.download = state.source.replace(/\.[^.]+$/, "") + "-recordings.zip";
+    a.href = URL.createObjectURL(zip);
+    a.download = name;
     a.click();
   };
+
+  setupSessions();
 })();
 </script>
 </body>

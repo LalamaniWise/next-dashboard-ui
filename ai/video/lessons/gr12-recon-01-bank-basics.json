@@ -1,0 +1,139 @@
+{
+  "title": "Bank Reconciliation: The Basics",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "Why the Bank account and the bank statement differ",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Bank Reconciliation: The Basics",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 1",
+      "narration": "Welcome to part one of our Grade 12 Accounting series on reconciliations. In this series we cover bank reconciliation, creditors reconciliation and debtors reconciliation. In this first lesson we learn what a bank reconciliation is, why the business's records and the bank's records are never exactly the same, and the four steps we always follow."
+    },
+    {
+      "type": "bullets",
+      "heading": "What is a reconciliation?",
+      "bullets": [
+        "Two different records of the same thing",
+        "Business: the Bank account in the General Ledger",
+        "Bank: the bank statement it sends every month",
+        "To reconcile: explain every difference until they agree"
+      ],
+      "narration": "To reconcile means to compare two different records of the same thing, and to explain every difference between them until they agree. The business keeps its own record of the money in the bank: the Bank account in the General Ledger. The bank also keeps a record of the same money, and it sends the business a bank statement every month. At the end of the month, these two balances are almost never the same. The bank reconciliation statement explains why."
+    },
+    {
+      "type": "bullets",
+      "heading": "Why do we reconcile?",
+      "bullets": [
+        "To find items the business has not recorded yet",
+        "To find errors, by the business or by the bank",
+        "To find fraud and theft early",
+        "It is an important internal control over cash"
+      ],
+      "narration": "Why do we do this every month? First, the bank statement shows things the business did not know about, like bank charges, so the business can record them. Second, it helps us find errors, whether the business or the bank made them. Third, it helps us find fraud and theft early, for example money that was never deposited. That is why a bank reconciliation is one of the most important internal controls over cash."
+    },
+    {
+      "type": "bullets",
+      "heading": "Two points of view",
+      "bullets": [
+        "Money in the bank is an asset to the business",
+        "The same money is a liability to the bank: it owes it to you",
+        "Favourable: Debit in Bank account, Credit on bank statement",
+        "Overdraft: Credit in Bank account, Debit on bank statement"
+      ],
+      "narration": "This is the part learners find most confusing, so listen carefully. Money in the bank is an asset to the business, so a positive balance is a debit in the Bank account. But to the bank, that same money is a liability, because the bank owes it back to you. So the bank shows it as a credit on the bank statement. A favourable balance is therefore a debit in the Bank account and a credit on the bank statement. An overdraft, also called an unfavourable balance, is the opposite: a credit in the Bank account and a debit on the bank statement. Remember: the two records are mirror images."
+    },
+    {
+      "type": "bullets",
+      "heading": "The documents we use",
+      "bullets": [
+        "Cash Receipts Journal (CRJ): money into the bank",
+        "Cash Payments Journal (CPJ): money out of the bank",
+        "The bank statement for the month",
+        "Last month's bank reconciliation statement"
+      ],
+      "narration": "To do a bank reconciliation we need four documents. The Cash Receipts Journal, the C R J, which records all money deposited into the bank. The Cash Payments Journal, the C P J, which records all money paid out, by cheque, E F T or debit order. The bank statement for the month. And last month's bank reconciliation statement, because it shows items that were still outstanding at the end of last month."
+    },
+    {
+      "type": "bullets",
+      "heading": "On the bank statement only",
+      "bullets": [
+        "Bank charges and service fees",
+        "Interest: earned on a credit balance, or charged on an overdraft",
+        "Debit orders and stop orders, like insurance",
+        "Direct deposits (EFTs) by debtors",
+        "Dishonoured (R/D) cheques from debtors"
+      ],
+      "narration": "Some items appear on the bank statement, but the business has not recorded them yet, because it only finds out about them when the statement arrives. These are: bank charges and service fees. Interest, either interest earned on a credit balance, or interest charged on an overdraft. Debit orders and stop orders, for example insurance or a loan repayment. Direct deposits, also called E F Ts, made by debtors straight into our bank account. And dishonoured cheques, marked R D, which means refer to drawer: a debtor's cheque that bounced. The business records all of these in its journals, the C R J or the C P J."
+    },
+    {
+      "type": "bullets",
+      "heading": "In the journals only",
+      "bullets": [
+        "Outstanding deposits: banked too late for this statement",
+        "Outstanding cheques: issued, but not yet cashed by the payee",
+        "These are timing differences: nothing is wrong",
+        "They go on the bank reconciliation statement"
+      ],
+      "narration": "Other items are in the business's journals, but the bank does not know about them yet. An outstanding deposit is money the business recorded in the C R J, but that reached the bank too late, often on the last day of the month, so it is not on this statement. An outstanding cheque is a cheque the business issued and recorded in the C P J, but the person who received it has not taken it to the bank yet. These are timing differences. Nothing is wrong, and the business does not change its books. Instead, we list them on the bank reconciliation statement."
+    },
+    {
+      "type": "bullets",
+      "heading": "What about errors?",
+      "bullets": [
+        "Error by the business: correct it in the CRJ or CPJ",
+        "Error by the bank: do not change our books",
+        "Show a bank error on the reconciliation statement",
+        "The bank will correct it on a later statement"
+      ],
+      "narration": "Errors can happen on both sides. If the business made the error, for example it wrote a cheque amount wrongly in the C P J, then the business corrects its own books in the C R J or the C P J. If the bank made the error, for example it took money for another customer's cheque from our account, then we do not change our books, because our books are correct. We show the bank error on the bank reconciliation statement, and the bank will correct it on a later statement."
+    },
+    {
+      "type": "bullets",
+      "heading": "The four steps",
+      "bullets": [
+        "1. Tick last month's outstanding items on this statement",
+        "2. Tick the CRJ against deposits, the CPJ against payments",
+        "3. Unticked on the statement: record in the CRJ or CPJ",
+        "4. Unticked in the journals: list on the reconciliation"
+      ],
+      "narration": "Here are the four steps we will follow in every bank reconciliation. Step one: take last month's reconciliation statement and tick its outstanding deposits and cheques where they appear on this month's statement. Step two: tick each entry in the C R J against a deposit on the statement, and each entry in the C P J against a payment on the statement. Step three: anything left unticked on the bank statement must be recorded by the business in the C R J or the C P J, unless it is a bank error. Step four: anything left unticked in the journals goes on the bank reconciliation statement. In part two we will do steps one to three with a full example."
+    },
+    {
+      "type": "bullets",
+      "heading": "Stale and post-dated cheques",
+      "bullets": [
+        "A stale cheque is older than six months: the bank will not pay it",
+        "Cancel a stale cheque: record it in the CRJ",
+        "A post-dated cheque has a future date: it cannot be banked yet",
+        "Do not record a post-dated cheque in this month's journals"
+      ],
+      "narration": "Two special cases often come up in exams. A stale cheque is a cheque that is more than six months old. The bank will no longer pay it, so the business cancels it. Since the cheque was recorded as a payment in the C P J, we cancel it by recording the same amount in the C R J, and we remove it from the list of outstanding cheques. A post-dated cheque has a date in the future. It cannot be banked before that date, so it is not recorded in this month's journals and it is not an outstanding cheque. It is recorded in the month of its date."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Next: updating the journals"
+    ],
+    "narration": "Thank you for watching part one. If this lesson helped you, please like it and share it with your classmates. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for the rest of this reconciliation series and more Grade 12 Accounting lessons. If you have a question, write it in the comments. In part two, we update the journals with a full worked example. See you there!"
+  },
+  "activity": {
+    "title": "Bank Reconciliation: The Basics",
+    "instructions": "Answer the questions. Give a reason where you are asked to explain.",
+    "questions": [
+      {"text": "The Bank account in the General Ledger shows a debit balance of R8 000. Is this balance favourable or unfavourable? On which side of the bank statement will the bank show a favourable balance?", "marks": 2, "answer": ["Favourable (positive) balance", "The bank shows it as a credit, because the bank owes the money to the business"]},
+      {"text": "Explain why money in the bank is an asset to the business but a liability to the bank.", "marks": 2, "answer": ["The business owns the money, so it is an asset to the business", "The bank must pay the money back to the business, so it is a liability (an amount owed) to the bank"]},
+      {"text": "Classify each item: (a) bank charges, (b) an outstanding cheque, (c) a direct deposit by a debtor, (d) an outstanding deposit. Write whether it is recorded in the journals (CRJ or CPJ) or shown on the bank reconciliation statement.", "marks": 4, "answer": ["(a) Bank charges: CPJ", "(b) Outstanding cheque: bank reconciliation statement", "(c) Direct deposit: CRJ", "(d) Outstanding deposit: bank reconciliation statement"]},
+      {"text": "What does R/D on a dishonoured cheque mean, and in which journal does the business record a dishonoured cheque from a debtor?", "marks": 2, "answer": ["R/D means refer to drawer: the debtor's bank refused to pay the cheque", "Record it in the CPJ (Bank is credited and Debtors control is debited)"]},
+      {"text": "The bank debited R600 to the business's account for a cheque written by another customer. Should the business change its CPJ? Explain.", "marks": 2, "answer": ["No, it is an error by the bank and the business's books are correct", "Show the R600 on the bank reconciliation statement; the bank will correct it"]},
+      {"text": "A cheque for R1 250 was issued eight months ago and has never been presented to the bank. What is this cheque called and how is it treated?", "marks": 3, "answer": ["It is a stale cheque (older than six months)", "Cancel it by recording R1 250 in the CRJ", "Remove it from the list of outstanding cheques"]},
+      {"text": "Give TWO reasons why a business should prepare a bank reconciliation every month.", "marks": 2, "answer": ["To record items on the bank statement that are not yet in the journals", "To find errors and fraud (internal control over cash)"]}
+    ]
+  }
+}

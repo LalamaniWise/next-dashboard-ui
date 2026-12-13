@@ -1,0 +1,165 @@
+{
+  "title": "Debtors Reconciliation: A Full Activity, Step by Step",
+  "subject": "Accounting",
+  "grade": 12,
+  "topic": "Reconciliations",
+  "subtopic": "A full exam-style debtors reconciliation, worked step by step",
+  "language": "en",
+  "scenes": [
+    {
+      "type": "title",
+      "heading": "Debtors: A Full Activity",
+      "subheading": "Grade 12 Accounting · Reconciliations, part 9",
+      "narration": "Welcome to part nine of our reconciliations series. In part six we learnt how to reconcile the Debtors control account with the debtors list. Today we work through one full exam-style debtors reconciliation, step by step, exactly the way you would answer it in the exam. Get a pen and paper and work along with me."
+    },
+    {
+      "type": "bullets",
+      "heading": "The question",
+      "bullets": [
+        "Zanele Electrical sells on credit",
+        "Debtors control, 31 October: R37 090 (Dr)",
+        "Debtors list, 31 October: R41 945",
+        "The two totals differ: find the errors and correct both"
+      ],
+      "narration": "Here is the question. Zanele Electrical sells goods on credit. On thirty one October, the Debtors control account in the General Ledger shows a debit balance of thirty seven thousand and ninety rand. But the debtors list, which adds up all the accounts in the Debtors Ledger, comes to forty one thousand nine hundred and forty five rand. They should be equal, so there are errors. Our job is to find the correct amount and show that both sides agree."
+    },
+    {
+      "type": "bullets",
+      "heading": "The errors: a) to d)",
+      "bullets": [
+        "a) The Debtors Journal total was undercast by R1 000",
+        "b) An invoice of R2 340 to L. Khumalo was posted as R3 240",
+        "c) A receipt of R1 800 from S. Naidoo was posted to the debit side",
+        "d) J. Mokoena's cheque of R1 250 was dishonoured: not recorded"
+      ],
+      "narration": "These are the errors. a) The Debtors Journal total was undercast by one thousand rand. Undercast means it was added up one thousand rand too low. b) A sales invoice of two thousand three hundred and forty rand to L Khumalo was correct in the Debtors Journal, but posted to Khumalo's account as three thousand two hundred and forty. c) A receipt of one thousand eight hundred rand from S Naidoo was correct in the Cash Receipts Journal, but posted to the debit side of Naidoo's account. d) A cheque of one thousand two hundred and fifty rand from J Mokoena was dishonoured by the bank, and this has not been recorded anywhere."
+    },
+    {
+      "type": "bullets",
+      "heading": "The errors: e) to h)",
+      "bullets": [
+        "e) Discount allowed of R120 to P. Botha: in the CRJ, not in Botha's account",
+        "f) Interest of R65 on R. Pillay's account: journalised, not posted to Pillay",
+        "g) T. Mabaso's R700 written off in Mabaso's account only",
+        "h) A receipt of R1 500 from K. Smith was posted to K. Smit's account"
+      ],
+      "narration": "e) Discount allowed of one hundred and twenty rand to P Botha was recorded in the discount column of the Cash Receipts Journal, but never posted to Botha's account. f) Interest of sixty five rand was charged on R Pillay's overdue account. It was recorded in the General Journal and in the control account, but not posted to Pillay's account. g) T Mabaso's debt of seven hundred rand was written off as a bad debt in Mabaso's account, but it was never recorded in the General Journal. h) A receipt of one thousand five hundred rand from K Smith was posted to the account of K Smit, a different debtor."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 1: a total or one account?",
+      "bullets": [
+        "Control only (journal totals): a), g)",
+        "List only (posting to one debtor): b), c), e), f)",
+        "Both (never recorded at all): d)",
+        "Neither total: h) is posted to the wrong debtor"
+      ],
+      "narration": "Step one. For every error, ask: does it affect a journal total, or one debtor's account? A journal total affects the control account. A posting to one debtor affects the list. Errors a) and g) affect only the control account: a) is a journal total, and in g) Mabaso's account is already correct, but the journal and control account are missing the bad debt. Errors b), c), e) and f) were posting mistakes to individual debtors, so they affect only the list. Error d) was never recorded at all, so it affects both. And h) affects neither total: Smit's account is too low and Smith's is too high by the same amount, so the list total does not change. But the two accounts must still be corrected."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 2: add or subtract?",
+      "bullets": [
+        "Debtors are assets: a debit balance",
+        "Ask: does the correction make the debtors owe MORE or LESS?",
+        "More: add. Less: subtract",
+        "A posting to the wrong side counts twice"
+      ],
+      "narration": "Step two. Decide whether to add or subtract. Debtors are assets, so they have a debit balance. For every correction, ask one question: does the correction make the debtors owe more, or less? If they owe more, add. If they owe less, subtract. And remember from part eight: when an amount is posted to the wrong side, you must remove the wrong entry and post the correct one, so the amount counts twice."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 3: correct Debtors control",
+      "lines": [
+        "\\text{Balance per Debtors control: } 37\\,090",
+        "+\\ 1\\,000 \\ \\text{(a: Debtors Journal undercast)}",
+        "+\\ 1\\,250 \\ \\text{(d: dishonoured cheque)}",
+        "-\\ 700 \\ \\text{(g: bad debt written off)}",
+        "= 38\\,640 \\ \\text{(correct balance)}"
+      ],
+      "narration": "Step three, correct the Debtors control account. Start with thirty seven thousand and ninety. For a), the Debtors Journal total was one thousand too low, so the control account was debited one thousand too little: add one thousand. For d), Mokoena owes us the money again: add one thousand two hundred and fifty. For g), the bad debt must still be written off in the control account, so debtors owe less: subtract seven hundred. The correct Debtors control balance is thirty eight thousand six hundred and forty rand."
+    },
+    {
+      "type": "steps",
+      "heading": "Step 4: correct the debtors list",
+      "lines": [
+        "\\text{Balance per debtors list: } 41\\,945",
+        "-\\ 900 \\ \\text{(b: } 3\\,240 - 2\\,340 \\text{, Khumalo)}",
+        "-\\ 3\\,600 \\ \\text{(c: } 1\\,800 \\times 2 \\text{, Naidoo)}",
+        "+\\ 1\\,250 \\ \\text{(d: Mokoena)}",
+        "-\\ 120 + 65 \\ \\text{(e: Botha, f: Pillay)}",
+        "= 38\\,640 \\ \\text{(agrees with control)}"
+      ],
+      "narration": "Step four, correct the debtors list. Start with forty one thousand nine hundred and forty five. For b), Khumalo was debited three thousand two hundred and forty instead of two thousand three hundred and forty, which is nine hundred too much: subtract nine hundred. For c), Naidoo's receipt was posted to the debit side. Removing the wrong debit takes off one thousand eight hundred, and posting the correct credit takes off another one thousand eight hundred: subtract three thousand six hundred. For d), Mokoena owes us again: add one thousand two hundred and fifty. For e), Botha's discount reduces what Botha owes: subtract one hundred and twenty. For f), Pillay's interest increases what Pillay owes: add sixty five. The list is now thirty eight thousand six hundred and forty rand, which agrees with the control account."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 5: the exam table",
+      "bullets": [
+        "Columns: Debtors control and Debtors list",
+        "First row: the two balances, R37 090 and R41 945",
+        "One row per error: the amount with + or -",
+        "d) goes in BOTH columns; h) shows no effect",
+        "Last row: R38 640 in both columns"
+      ],
+      "narration": "Step five. In the exam you usually fill in a table with two columns: Debtors control and Debtors list. The first row has the two balances, thirty seven thousand and ninety and forty one thousand nine hundred and forty five. Each error gets its own row, with the amount and a plus or a minus sign in the column it affects. The dishonoured cheque, d), goes in both columns. For h), write no effect, or a dash, in both columns. The last row shows thirty eight thousand six hundred and forty in both columns. If they are not equal, check your signs and the errors that count twice."
+    },
+    {
+      "type": "bullets",
+      "heading": "Step 6: the age analysis",
+      "bullets": [
+        "Current R21 000 · 30 days R9 400",
+        "60 days R5 240 · 90 days and more R3 000",
+        "Credit terms: 30 days",
+        "Overdue: R5 240 + R3 000 = R8 240, about 21% of R38 640",
+        "Mokoena: stop credit, charge interest, hand over if needed"
+      ],
+      "narration": "Step six. Exams usually follow up with the debtors age analysis. Zanele's age analysis shows twenty one thousand rand current, nine thousand four hundred at thirty days, five thousand two hundred and forty at sixty days, and three thousand at ninety days and more. That adds up to thirty eight thousand six hundred and forty, the same as our corrected balance. Zanele gives thirty days' credit, so the sixty and ninety day amounts are overdue: eight thousand two hundred and forty rand, about twenty one percent of all debtors. When you comment, name the problem debtors, like Mokoena, whose cheque bounced, and say what to do: stop selling to them on credit, charge interest on overdue amounts, and hand the account over for collection if they still do not pay."
+    },
+    {
+      "type": "bullets",
+      "heading": "Where learners lose marks",
+      "bullets": [
+        "Adjusting the list for journal totals, like a)",
+        "Subtracting R1 800 for c) instead of R3 600",
+        "Putting d) in only one column",
+        "Changing a total for h), which has no effect",
+        "Using the wrong sign: ask, do the debtors owe more or less?"
+      ],
+      "narration": "Here is where learners lose marks. They adjust the debtors list for a journal total error, like a). They subtract only one thousand eight hundred for the receipt posted to the wrong side, instead of three thousand six hundred. They put the dishonoured cheque in only one column. They change a total for h), which has no effect on either total. And they get the signs wrong: always ask, do the debtors owe more or less? Follow the six steps every time."
+    }
+  ],
+  "outro": {
+    "heading": "Thank you for watching!",
+    "lines": [
+      "Follow me: Lalamani Ramaru",
+      "on TikTok, Facebook and YouTube",
+      "Like and share this lesson",
+      "Now try the activity on your own"
+    ],
+    "narration": "Thank you for watching part nine. Now it is your turn: download the activity, work through a new debtors reconciliation on your own using the same six steps, and check your answers with the memo. If this lesson helped you, please like it and share it with your study group. Follow me, Lalamani Ramaru, on TikTok, Facebook and YouTube for more Grade 12 Accounting lessons, and write your questions in the comments. See you in the next lesson!"
+  },
+  "activity": {
+    "title": "Debtors Reconciliation: A Full Activity",
+    "instructions": "Use the information below for Kea's Pharmacy to answer the questions. Show all your working.",
+    "information": [
+      "On 30 November 2026 the Debtors control account of Kea's Pharmacy shows R23~805 (Dr) and the debtors list totals R25~460. The following errors were found:",
+      "a) The debtors column of the Cash Receipts Journal was overcast by R500.",
+      "b) An invoice of R1~870 to B. Nkosi was posted to Nkosi's account as R1~780.",
+      "c) An allowance of R360 for goods returned by C. Moyo was posted to the debit side of Moyo's account.",
+      "d) A cheque of R980 received from D. Pretorius was dishonoured. This has not been recorded.",
+      "e) Interest of R75 was posted to F. Mahlangu's account, but was not recorded in the General Journal.",
+      "f) A receipt of R1~200 from G. Smith was posted to G. Smit's account.",
+      "g) H. Khoza's debt of R450 was written off in the General Journal and posted to Debtors control, but not to Khoza's account.",
+      "Debtors age analysis on 30 November (after the corrections): current R13~200; 30 days R6~400; 60 days R3~560; 90 days and more R2~200. Credit terms are 30 days."
+    ],
+    "questions": [
+      {"text": "For each error a) to g), say whether it affects Debtors control, the debtors list, both, or neither.", "marks": 4, "answer": ["Debtors control only: a), e)", "Debtors list only: b), c), g)", "Both: d)", "Neither total: f)"]},
+      {"text": "Calculate the correct balance of the Debtors control account on 30 November 2026.", "marks": 4, "answer": ["23~805 + 500 (a) + 980 (d) + 75 (e) = R25~360"]},
+      {"text": "Calculate the correct total of the debtors list on 30 November 2026.", "marks": 5, "answer": ["25~460 + 90 (b: 1~870 - 1~780) - 720 (c: 360 $\\times$ 2) + 980 (d) - 450 (g)", "= R25~360, which agrees with Debtors control"]},
+      {"text": "Explain why error f) does not change the debtors list total, and what must still be done.", "marks": 2, "answer": ["Smit's account is R1~200 too low and Smith's is R1~200 too high, so the total stays the same", "Debit Smit's account and credit Smith's account with R1~200"]},
+      {"text": "Calculate the percentage of debtors that are overdue (60 days and more) and comment.", "marks": 3, "answer": ["3~560 + 2~200 = R5~760; 5~760 / 25~360 $\\times$ 100 = 22,7\\%", "About a fifth of debtors do not keep to the 30-day credit terms: credit control is weak", "Follow up the overdue debtors, stop their credit and charge interest / hand over"]},
+      {"text": "Give TWO internal control measures Kea's Pharmacy should use for debtors.", "marks": 2, "answer": ["Check a customer's credit record and set a credit limit before giving credit", "Reconcile Debtors control with the debtors list every month and send monthly statements"]}
+    ]
+  }
+}

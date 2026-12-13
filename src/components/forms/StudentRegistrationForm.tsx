@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   studentRegistrationSchema,
   StudentRegistrationSchema,
@@ -13,7 +13,6 @@ import { formatRand } from "@/lib/money";
 import { registerStudent } from "@/lib/registrationActions";
 import { Section, SelectField, TextAreaField, TextField } from "./RegistrationFields";
 import SubjectPicker, { SubjectChoice, SubjectOption } from "./SubjectPicker";
-
 
 type Props = {
   grades: { id: number; level: number }[];
@@ -35,7 +34,6 @@ const StudentRegistrationForm = ({
   const {
     register,
     handleSubmit,
-    watch,
     control,
     setValue,
     getValues,
@@ -50,10 +48,13 @@ const StudentRegistrationForm = ({
     error: false,
   });
 
-  const fullName = [watch("name"), watch("surname")].filter(Boolean).join(" ");
+  const [name, surname, phase, chosenGradeId] = useWatch({
+    control,
+    name: ["name", "surname", "phase", "gradeId"],
+  });
+  const fullName = [name, surname].filter(Boolean).join(" ");
 
   // Only the grades in the chosen school phase can be picked
-  const phase = watch("phase");
   const phaseGrades = phase ? grades.filter((g) => phaseOf(g.level) === phase) : [];
   useEffect(() => {
     const chosen = grades.find((g) => String(g.id) === String(getValues("gradeId")));
@@ -62,7 +63,7 @@ const StudentRegistrationForm = ({
 
   // Only subjects offered for the chosen grade can be picked; changing the
   // grade drops choices the new grade doesn't offer
-  const gradeId = Number(watch("gradeId")) || null;
+  const gradeId = Number(chosenGradeId) || null;
   const gradeSubjects = useMemo(
     () =>
       gradeId
