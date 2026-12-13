@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import {
   addTerm,
@@ -11,10 +11,13 @@ import {
   publishTest,
   saveQuestion,
   setTestTerm,
+  setTimeLimit,
+  startTest,
   submitTest,
   writeMissingTests,
   writeTest,
 } from "@/lib/quizActions";
+import { useCameraGuard, type CameraState } from "./useCameraGuard";
 
 type State = { success: boolean; error: boolean; message?: string };
 const initial: State = { success: false, error: false };
@@ -317,63 +320,540 @@ export const QuestionEditor = ({
   );
 };
 
+// Leaving the test screen (another app or tab, or out of full screen) is
+// allowed this many times with a warning; the next time hands the test in
+const LEAVE_WARNINGS = 1;
+
+const enterFullScreen = () => {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+};
+
+const clock = (seconds: number) => {
+  const s = Math.max(0, Math.ceil(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+
+// Before the questions show: what the test is, and a Start button. The
+// camera must be on first; then the clock starts on the server.
+const StartTest = ({
+  quizId,
+  count,
+  timeLimit,
+  camera,
+  startCamera,
+}: {
+  quizId: number;
+  count: number;
+  timeLimit: number;
+  camera: CameraState;
+  startCamera: () => Promise<boolean>;
+}) => {
+  const [state, action, pending] = useActionState(startTest, initial);
+  useResult(state, { quiet: true });
+  const formRef = useRef<HTMLFormElement>(null);
+  const [quiet, setQuiet] = useState(false);
+  const begin = async () => {
+    // Full screen has to be asked for straight from the tap
+    enterFullScreen();
+    if (await startCamera()) formRef.current?.requestSubmit();
+  };
+  const busy = pending || camera === "starting";
+  return (
+    <form ref={formRef} action={action} className="rounded-lg border border-gray-200 p-4 flex flex-col gap-3 max-w-xl">
+      <input type="hidden" name="quizId" value={quizId} />
+      <p className="text-sm font-medium text-gray-900">
+        {count} questions · {timeLimit} minute{timeLimit === 1 ? "" : "s"}
+      </p>
+      <ul className="list-disc pl-5 text-sm text-gray-600 flex flex-col gap-1">
+        <li>The clock starts when you press Start and keeps running if you leave or refresh the page.</li>
+        <li>When the time runs out, the test is handed in with the answers you have. Unanswered questions get no marks.</li>
+        <li>
+          Your front camera stays on during the test to check that no other phone is used. If it sees a phone, the
+          screen switches off. Nothing is recorded or sent: the check happens on your device.
+        </li>
+        <li>
+          Once you start, stay on the test until you hand it in. If you leave it (another app or tab, or out of full
+          screen) you get one warning; the next time, your test is handed in with the answers you have.
+        </li>
+        <li>Screenshots, copying and printing aren&apos;t allowed during a test.</li>
+      </ul>
+      {/* A website can't silence calls or notifications, so the learner
+          does it, and confirms before starting */}
+      <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 flex flex-col gap-2">
+        <p className="font-medium">First, turn on Do Not Disturb</p>
+        <p>
+          A call or notification takes you out of the test, and that counts as leaving it. Silence them before you
+          start:
+        </p>
+        <ul className="list-disc pl-5 flex flex-col gap-0.5">
+          <li>
+            <span className="font-medium">Android:</span> swipe down from the top of the screen and tap{" "}
+            <span className="font-medium">Do Not Disturb</span>.
+          </li>
+          <li>
+            <span className="font-medium">iPhone:</span> swipe down from the top-right corner, tap{" "}
+            <span className="font-medium">Focus</span>, then <span className="font-medium">Do Not Disturb</span>.
+          </li>
+          <li>
+            <span className="font-medium">Computer:</span> turn on Do Not Disturb (Windows: Notifications; Mac:
+            Control Centre, Focus) and close other apps.
+          </li>
+        </ul>
+        <label className="flex items-start gap-2 font-medium">
+          <input
+            type="checkbox"
+            className="mt-0.5 accent-indigo-500"
+            checked={quiet}
+            onChange={(e) => setQuiet(e.target.checked)}
+          />
+          I&apos;ve turned on Do Not Disturb and closed other apps
+        </label>
+      </div>
+      {camera === "denied" && (
+        <p className="text-sm text-red-600">
+          The camera isn&apos;t allowed. Allow it in your browser&apos;s settings for this site, then try again. You
+          need a front camera to take tests.
+        </p>
+      )}
+      <button type="button" className="btn-primary self-start" disabled={busy || !quiet} onClick={begin}>
+        {camera === "starting" ? "Turning on the camera..." : pending ? "Starting..." : "Turn on camera and start"}
+      </button>
+    </form>
+  );
+};
+
 export const TakeTestForm = ({
   quizId,
   questions,
+  timeLimit,
+  startedAt,
+  serverNow,
+  watermark,
+  title,
 }: {
   quizId: number;
+  // Shown at the top, since the test covers the page's own heading
+  title: string;
   questions: { id: number; question: string; options: string[]; marks: number }[];
+  timeLimit: number;
+  // When the learner pressed Start; null until they do
+  startedAt: string | null;
+  // The server's clock when the page was made, so a wrong phone clock
+  // doesn't change the time left
+  serverNow: string;
+  // Name and student number, written faintly across the questions
+  watermark: string;
 }) => {
   const [state, action, pending] = useActionState(submitTest, initial);
-  const [answered, setAnswered] = useState<Record<number, boolean>>({});
   useResult(state);
-  const left = questions.length - Object.keys(answered).length;
+  const formRef = useRef<HTMLFormElement>(null);
+  const storeKey = `test-${quizId}`;
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [away, setAway] = useState(0);
+  const [hidden, setHidden] = useState(false);
+  const [left, setLeft] = useState<number | null>(null);
+  const [timeUp, setTimeUp] = useState(false);
+  // Why the test handed itself in early, if it did
+  const [forced, setForced] = useState<"" | "left">("");
+  const awayRef = useRef(0);
+  const sent = useRef(false);
+  const hiddenRef = useRef(false);
+  const [phones, setPhones] = useState(0);
+  const show = () => {
+    hiddenRef.current = false;
+    setHidden(false);
+    if (!sent.current) enterFullScreen();
+  };
+
+  // Answers and the away count survive a refresh: they're saved as they
+  // change, and read back after the first render (the server can't see
+  // this browser's storage)
+  const save = useCallback(
+    (next: { answers?: Record<number, number>; away?: number; phones?: number }) => {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
+        sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, ...next }));
+      } catch {}
+    },
+    [storeKey],
+  );
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved.answers) setAnswers(saved.answers);
+      if (saved.away) {
+        setAway(saved.away);
+        awayRef.current = saved.away;
+      }
+      if (saved.phones) setPhones(saved.phones);
+    } catch {}
+  }, [storeKey]);
+
+  // The front camera, watching for a second phone
+  const {
+    videoRef,
+    state: cameraState,
+    start: startCamera,
+    stop: stopCamera,
+  } = useCameraGuard({
+    onPhone: useCallback(() => {
+      setPhones((n) => {
+        save({ phones: n + 1 });
+        return n + 1;
+      });
+    }, [save]),
+  });
+  useEffect(() => {
+    if (state.success) stopCamera();
+  }, [state, stopCamera]);
+  const choose = (questionId: number, option: number) => {
+    if (sent.current) return;
+    setAnswers((a) => {
+      const next = { ...a, [questionId]: option };
+      save({ answers: next });
+      return next;
+    });
+  };
+
+  // The countdown, measured against the server's clock
+  useEffect(() => {
+    if (!startedAt) return;
+    const offset = new Date(serverNow).getTime() - Date.now();
+    const deadline = new Date(startedAt).getTime() + timeLimit * 60_000;
+    const tick = () => setLeft((deadline - (Date.now() + offset)) / 1000);
+    tick();
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [startedAt, serverNow, timeLimit]);
+
+  // At 0:00 the test hands itself in, once
+  useEffect(() => {
+    if (left === null || left > 0 || sent.current) return;
+    sent.current = true;
+    setTimeUp(true);
+    show();
+    setTimeout(() => formRef.current?.requestSubmit(), 50);
+  }, [left]);
+
+  // Hide the questions whenever the learner leaves the test screen, or
+  // presses a screenshot key, and count it
+  useEffect(() => {
+    if (!startedAt) return;
+    const leave = () => {
+      if (sent.current || hiddenRef.current) return;
+      hiddenRef.current = true;
+      setHidden(true);
+      awayRef.current += 1;
+      setAway(awayRef.current);
+      save({ away: awayRef.current });
+      if (awayRef.current > LEAVE_WARNINGS) {
+        // Left again after the warning: the test is handed in now
+        sent.current = true;
+        setForced("left");
+        setTimeout(() => formRef.current?.requestSubmit(), 50);
+      }
+    };
+    const onFullScreen = () => {
+      if (!document.fullscreenElement) leave();
+    };
+    const onVisibility = () => document.hidden && leave();
+    const onKey = (e: KeyboardEvent) => {
+      const shot =
+        e.key === "PrintScreen" ||
+        ((e.metaKey || e.ctrlKey) && e.shiftKey && ["3", "4", "5", "s", "S"].includes(e.key));
+      if (!shot) return;
+      leave();
+      toast.error("Screenshots aren't allowed during a test.");
+      navigator.clipboard?.writeText("").catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("fullscreenchange", onFullScreen);
+    window.addEventListener("blur", leave);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("fullscreenchange", onFullScreen);
+      window.removeEventListener("blur", leave);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+    };
+  }, [startedAt, save]);
+
+  // Came back (a refresh or reopened page) after already using the warning
+  // and leaving again: hand in straight away
+  useEffect(() => {
+    if (!startedAt || sent.current) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "{}");
+      if ((saved.away ?? 0) > LEAVE_WARNINGS) {
+        sent.current = true;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setForced("left");
+        setTimeout(() => formRef.current?.requestSubmit(), 300);
+      }
+    } catch {}
+  }, [startedAt, storeKey]);
+
+  // While the test is open there's no way out but handing in: refreshing or
+  // closing asks first, and the Back button stays on the test
+  useEffect(() => {
+    if (!startedAt) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (sent.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onBack = () => {
+      if (sent.current) return;
+      history.pushState(null, "", location.href);
+      toast.error("Hand in the test before you leave it.");
+    };
+    history.pushState(null, "", location.href);
+    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("popstate", onBack);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("popstate", onBack);
+    };
+  }, [startedAt]);
+
+  // Out of full screen once handed in (the results replace the test)
+  useEffect(() => {
+    if (!startedAt) return;
+    return () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [startedAt]);
+
+  // A hand-in that failed (e.g. no connection) can be tried again
+  useEffect(() => {
+    if (state.error) sent.current = false;
+  }, [state]);
+
+  // One video element for the whole page, so the camera keeps running
+  // when the start screen turns into the test
+  const preview = (
+    <video
+      ref={videoRef}
+      muted
+      playsInline
+      aria-label="Your front camera"
+      className={
+        startedAt
+          ? "h-10 w-12 rounded object-cover -scale-x-100 bg-black"
+          : `w-40 rounded-lg object-cover -scale-x-100 bg-black ${cameraState === "off" || cameraState === "denied" ? "hidden" : ""}`
+      }
+    />
+  );
+
+  if (!startedAt) {
+    return (
+      <div className="flex flex-col gap-3">
+        <StartTest
+          quizId={quizId}
+          count={questions.length}
+          timeLimit={timeLimit}
+          camera={cameraState}
+          startCamera={startCamera}
+        />
+        {preview}
+      </div>
+    );
+  }
+  const cameraOk = cameraState === "on" || timeUp;
+
+  const answered = questions.filter((q) => answers[q.id] !== undefined).length;
+  const toGo = questions.length - answered;
+  const urgent = left !== null && left <= 60;
+  const soon = left !== null && left <= 300;
+  const block = (e: React.SyntheticEvent) => e.preventDefault();
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      ref={formRef}
+      action={action}
+      // Covers the whole screen (no menu or links to leave by), and no
+      // selecting or copying, including the long-press menu on phones
+      className="fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6 flex flex-col gap-4 select-none [-webkit-touch-callout:none] [-webkit-user-select:none]"
+      onCopy={block}
+      onCut={block}
+      onContextMenu={block}
+      onDragStart={block}
+      onSelect={block}
+      // Handing in isn't leaving
+      onSubmit={() => {
+        sent.current = true;
+      }}
+    >
       <input type="hidden" name="quizId" value={quizId} />
-      <ol className="flex flex-col gap-4">
-        {questions.map((q, n) => (
-          <li key={q.id} className="rounded-lg border border-gray-200 p-4">
-            <fieldset className="flex flex-col gap-2">
-              <legend className="flex w-full items-start justify-between gap-4 text-sm font-medium text-gray-900">
-                <span className="whitespace-pre-line">
-                  {n + 1}. {q.question}
-                </span>
-                <span className="shrink-0 text-xs font-normal text-gray-500">{q.marks} marks</span>
-              </legend>
-              {q.options.map((option, i) => (
-                <label
-                  key={i}
-                  className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 has-[:checked]:bg-lamaSkyLight"
-                >
-                  <input
-                    type="radio"
-                    name={`q${q.id}`}
-                    value={i}
-                    required
-                    className="mt-0.5 accent-indigo-500"
-                    onChange={() => setAnswered((a) => ({ ...a, [q.id]: true }))}
-                  />
-                  <span>
-                    {LETTERS[i]}. {option}
+      <input type="hidden" name="awayCount" value={away} />
+      <input type="hidden" name="phoneCount" value={phones} />
+      <input type="hidden" name="forced" value={forced} />
+      <p className="text-sm font-semibold text-gray-900">{title}</p>
+
+      {/* The clock stays in view while scrolling */}
+      <div
+        className={`sticky top-0 z-20 flex items-center justify-between gap-3 rounded-lg px-4 py-2 shadow-sm ${
+          urgent ? "bg-red-600 text-white" : soon ? "bg-amber-100 text-amber-900" : "bg-lamaSkyLight text-gray-900"
+        }`}
+        role="timer"
+        aria-live={urgent ? "assertive" : "off"}
+      >
+        <span className="flex items-center gap-2 text-xs font-medium">
+          {preview}
+          {answered} of {questions.length} answered
+        </span>
+        <span className="font-mono text-xl font-semibold tabular-nums" aria-label="Time left">
+          {timeUp ? "0:00" : left === null ? "…" : clock(left)}
+        </span>
+      </div>
+
+      <p className="hidden print:block text-sm">Tests can&apos;t be printed.</p>
+      <div className="relative print:hidden">
+        <ol
+          className={`flex flex-col gap-4 transition ${hidden || !cameraOk ? "blur-xl" : ""}`}
+          aria-hidden={hidden || !cameraOk}
+        >
+          {questions.map((q, n) => (
+            <li key={q.id} className="rounded-lg border border-gray-200 p-4 bg-white/90">
+              {/* Not "disabled" when time is up: disabled answers aren't sent */}
+              <fieldset className={`flex flex-col gap-2 ${timeUp ? "pointer-events-none opacity-70" : ""}`}>
+                <legend className="flex w-full items-start justify-between gap-4 text-sm font-medium text-gray-900">
+                  <span className="whitespace-pre-line">
+                    {n + 1}. {q.question}
                   </span>
-                </label>
-              ))}
-            </fieldset>
-          </li>
-        ))}
-      </ol>
+                  <span className="shrink-0 text-xs font-normal text-gray-500">{q.marks} marks</span>
+                </legend>
+                {q.options.map((option, i) => (
+                  <label
+                    key={i}
+                    className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 has-[:checked]:bg-lamaSkyLight"
+                  >
+                    <input
+                      type="radio"
+                      name={`q${q.id}`}
+                      value={i}
+                      checked={answers[q.id] === i}
+                      className="mt-0.5 accent-indigo-500"
+                      onChange={() => choose(q.id, i)}
+                    />
+                    <span>
+                      {LETTERS[i]}. {option}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            </li>
+          ))}
+        </ol>
+
+        {/* The learner's name across the questions: a screenshot or photo
+            that gets shared shows whose test it was */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          <div className="absolute -inset-1/2 flex flex-wrap content-start gap-x-16 gap-y-20 rotate-[-24deg] opacity-[0.07]">
+            {Array.from({ length: 80 }, (_, i) => (
+              <span key={i} className="text-sm font-semibold text-gray-900 whitespace-nowrap">
+                {watermark}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {!cameraOk && cameraState !== "phone" && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-start pt-24 text-center">
+            <div className="rounded-lg bg-white px-4 py-3 shadow-md text-sm text-gray-800 flex flex-col items-center gap-2 max-w-xs">
+              <span className="font-semibold">
+                {cameraState === "covered" ? "Your camera is covered" : "Your camera is off"}
+              </span>
+              <span className="text-gray-600">
+                {cameraState === "covered"
+                  ? "Uncover the front camera to see the questions. The clock is still running."
+                  : cameraState === "denied"
+                  ? "Allow the camera in your browser's settings for this site, then tap below. The clock is still running."
+                  : "The camera must be on while you take the test. The clock is still running."}
+              </span>
+              {cameraState !== "covered" && (
+                <button type="button" className="btn-primary" onClick={() => void startCamera()} disabled={cameraState === "starting"}>
+                  {cameraState === "starting" ? "Turning on..." : "Turn on camera"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {hidden && (
+          <button
+            type="button"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-start gap-2 pt-24 text-center"
+            onClick={show}
+          >
+            <span className="rounded-lg bg-white px-4 py-3 shadow-md text-sm text-gray-800">
+              <span className="block font-semibold">The questions are hidden</span>
+              <span className="block text-gray-600">
+                {forced
+                  ? "You left the test screen again, so your test is being handed in."
+                  : "You left the test screen. The clock kept running. If you leave again, your test will be handed in. Tap here to carry on."}
+              </span>
+            </span>
+          </button>
+        )}
+      </div>
+
+      {cameraState === "phone" && !timeUp && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black p-6 text-center" role="alert">
+          <p className="text-sm text-gray-500 max-w-xs">
+            Another phone was seen. The test screen is off until it&apos;s out of view. Your teacher will see this
+            with your mark.
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-sm text-gray-500">
-          {left > 0
-            ? `${left} question${left === 1 ? "" : "s"} still to answer. You get one go, so check your answers first.`
+          {forced
+            ? "You left the test screen again. Handing in your answers..."
+            : timeUp
+            ? "Time's up. Handing in your answers..."
+            : toGo > 0
+            ? `${toGo} question${toGo === 1 ? "" : "s"} still to answer. You get one go, so check your answers first.`
             : "All answered. You get one go, so check your answers before you hand in."}
         </p>
-        <button className="btn-primary" disabled={pending || left > 0}>
+        <button className="btn-primary" disabled={pending || timeUp || !!forced || toGo > 0}>
           {pending ? "Marking..." : "Hand in"}
         </button>
       </div>
+    </form>
+  );
+};
+
+// A teacher sets how many minutes learners get for a test
+export const TimeLimitForm = ({ id, minutes }: { id: number; minutes: number }) => {
+  const [state, action, pending] = useActionState(setTimeLimit, initial);
+  useResult(state);
+  return (
+    <form action={action} className="flex items-end gap-2">
+      <input type="hidden" name="id" value={id} />
+      <label className="flex flex-col gap-1 text-xs text-gray-500">
+        Time limit (minutes)
+        <input
+          type="number"
+          name="timeLimit"
+          min={1}
+          max={180}
+          defaultValue={minutes}
+          required
+          className="w-24 rounded-md p-2 text-sm ring-[1.5px] ring-gray-300"
+        />
+      </label>
+      <button className={`${smallButton} bg-indigo-500 text-white hover:bg-indigo-600 mb-1.5`} disabled={pending}>
+        {pending ? "Saving..." : "Save"}
+      </button>
     </form>
   );
 };
