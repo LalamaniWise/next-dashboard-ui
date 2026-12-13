@@ -7,7 +7,9 @@ asks for them), opens Google's sign-in page in your browser, and prints the
 YOUTUBE_REFRESH_TOKEN line to add to ai/service/.env.
 
 Sign in with the Google account that owns (or manages) the school's channel.
-The token only allows uploading videos (scope youtube.upload).
+The token allows uploading videos (youtube.upload) and keeping the school's
+playlists (youtube.force-ssl). A token made before playlists still uploads,
+but run this again so videos can go in playlists too.
 """
 
 import os

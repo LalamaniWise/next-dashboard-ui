@@ -34,14 +34,59 @@ On **Create video**, type what the lesson should explain, attach a PDF or a pict
 an activity PDF and a memo PDF, typeset with LaTeX. Admins and teachers download them
 from the Videos page; the service keeps the files of the last 30 jobs, the MP4 too.
 
-### Sharing on TikTok and Facebook
+### Posting to Facebook, TikTok and playlists
 
-Download a finished video from the Videos page and upload it in the TikTok or
-Facebook app. Under **Share on TikTok or Facebook** there is a ready caption to copy:
-title, subject, grade, a line asking viewers to follow `SOCIAL_HANDLE` (default
-"Lalamani Ramaru"), the voice credit when one is needed, and hashtags. The same
-follow line is in the YouTube description, and the handle is on the cover.
-Leave `SOCIAL_HANDLE` empty to leave it off.
+When an admin **publishes** a video in the app, it is:
+
+- added to the app's own playlists for its subject and grade ("Grade 12 Accounting")
+  and its topic ("Grade 12 Accounting: Bank reconciliations"), for each grade it's
+  published to;
+- queued to go in the same playlists on YouTube, and (if "Also post it to the
+  school's Facebook Page and TikTok" is ticked) on the Facebook Page and TikTok.
+
+The live site can't reach this PC, so this service collects the queued posts
+itself: every `SOCIAL_POLL_SECONDS` it asks each app in `SOCIAL_APP_URLS`
+(`/api/social/queue`, with `SOCIAL_QUEUE_SECRET`), posts the video and reports
+back. The Videos page shows where each video has been posted, with **Retry** for
+failures; hover a status to see why. Posts simply wait while this PC is off.
+It runs inside `app.py`; `python social_worker.py --once` does one round on its own.
+
+Facebook and TikTok get the MP4 from this PC: AI videos from the job's files (kept
+until both are posted, or 30 days), series videos from `ai/video/<series>/`. Videos
+added from a YouTube link have no file, so they only go in the playlists. Neither
+Facebook nor TikTok lets apps make playlists, so make those in their apps if you want them.
+
+Setup (once):
+
+1. **Secret.** Make one (`python -c "import secrets; print(secrets.token_urlsafe(32))"`)
+   and set it as `SOCIAL_QUEUE_SECRET` here, in the app's `.env`, and in the live
+   site's environment variables on Vercel. Set `SOCIAL_APP_URLS` here to the live
+   site's address and/or `http://localhost:3000`, comma separated.
+2. **YouTube playlists.** Run `python youtube_auth.py` again and replace
+   `YOUTUBE_REFRESH_TOKEN`: the old login could only upload. Playlists are
+   `YOUTUBE_PLAYLIST_PRIVACY` (default public).
+3. **Facebook Page.** At developers.facebook.com make an app (type Business) and
+   make sure you're an admin of it and of the Page. Put its ID and secret in `.env`
+   as `FACEBOOK_APP_ID` / `FACEBOOK_APP_SECRET`, then run `python facebook_auth.py`
+   and follow it. It prints `FACEBOOK_PAGE_ID` and a `FACEBOOK_PAGE_TOKEN` that doesn't
+   expire. While the Meta app is in development mode, its admins can post to their own
+   Pages without Meta reviewing it.
+4. **TikTok.** At developers.tiktok.com make an app with **Login Kit** and the
+   **Content Posting API** (turn on Direct Post), with the redirect URI
+   `https://<live site>/api/social/tiktok/callback`. Put `TIKTOK_CLIENT_KEY` and
+   `TIKTOK_CLIENT_SECRET` in `.env` and run `python tiktok_auth.py https://<live site>`.
+   **Then submit the app for TikTok's audit.** Until it passes, TikTok only allows
+   private posts (only you can see them) and the TikTok account must be private while
+   posting. Posts longer than TikTok allows the account are skipped.
+
+To try it without posting anything, set `SOCIAL_DRY_RUN=1` and point
+`SOCIAL_APP_URLS` at a local copy of the app.
+
+The caption for Facebook and TikTok is the same as the one under **Share on TikTok or
+Facebook** on the Videos page: title, subject, grade, a line asking viewers to follow
+`SOCIAL_HANDLE` (default "Lalamani Ramaru"), the voice credit when one is needed, and
+hashtags. You can still download a video and post it by hand. Leave `SOCIAL_HANDLE`
+empty to leave the follow line off.
 
 ### Covers
 

@@ -29,6 +29,7 @@ from config import (  # noqa: E402
 )
 from jobs import JobStore, QueueFull  # noqa: E402
 from pipeline import make_runner  # noqa: E402
+from social_worker import Worker  # noqa: E402
 from sources import remove_source, save_source  # noqa: E402
 
 HOST = "127.0.0.1"
@@ -83,16 +84,23 @@ class JobRequest(BaseModel):
         return value
 
 
-def create_app(settings: Settings, run_job=None) -> FastAPI:
+def create_app(settings: Settings, run_job=None, social_worker=None) -> FastAPI:
     if len(settings.secret) < 16:
         raise SystemExit("Set VIDEO_SERVICE_SECRET (at least 16 characters) in ai/service/.env")
     os.makedirs(settings.work_dir, exist_ok=True)
     store = JobStore(settings.jobs_file, run_job or make_runner(settings), settings.max_queued)
 
+    # Posts published videos to YouTube playlists, Facebook and TikTok, when
+    # SOCIAL_APP_URLS and SOCIAL_QUEUE_SECRET are set
+    worker = social_worker or Worker(settings)
+
     @asynccontextmanager
     async def lifespan(_app):
         store.start()
+        if worker.start():
+            logging.info("posting videos from %s", ", ".join(settings.social_app_urls))
         yield
+        worker.stop()
         store.stop()
 
     app = FastAPI(title="Lesson video service", lifespan=lifespan, docs_url=None, redoc_url=None,

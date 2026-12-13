@@ -7,6 +7,7 @@ import re
 import secrets
 import shutil
 import sys
+import time
 
 from config import JOB_FILES, KEEP_OUTPUTS, PIPER_LIBRARY, SAMPLE_LESSON, VIDEO_DIR, library_model
 from sources import load_source, remove_source
@@ -144,11 +145,15 @@ def upload_step(mp4_path, lesson, job, settings):
     return video_id, f"https://www.youtube.com/watch?v={video_id}", privacy
 
 
-def prune_outputs(settings):
+def prune_outputs(settings, now=time.time):
+    """Keeps the newest jobs' files, and older ones whose video may still be
+    posted to Facebook and TikTok."""
+    from social_worker import keep_unposted
     folders = [e for e in os.scandir(settings.outputs_dir) if e.is_dir()]
     folders.sort(key=lambda e: e.stat().st_mtime, reverse=True)
     for old in folders[KEEP_OUTPUTS:]:
-        shutil.rmtree(old.path, ignore_errors=True)
+        if not keep_unposted(old.name, (now() - old.stat().st_mtime) / 86400, settings):
+            shutil.rmtree(old.path, ignore_errors=True)
 
 
 def make_runner(settings):

@@ -305,7 +305,8 @@ export const recordSocialResult = async (id: number, result: SocialResult) => {
       status,
       attempts,
       claimedAt: null,
-      error: status === "DONE" ? null : result.error ?? null,
+      // On a DONE post it's a note, e.g. that TikTok kept it private
+      error: result.error ?? null,
       ...(result.externalId ? { externalId: result.externalId } : {}),
       ...(result.url ? { url: result.url } : {}),
     },
