@@ -6,6 +6,7 @@ Two parts, built to work together:
 |---|---|---|
 | Lesson videos | `video/` | Turns a lesson (JSON) into a narrated MP4 with animated equations and graphs |
 | Tutor model | `finetune/` | Fine-tunes an open model on CAPS past papers + memos so it explains like a South African teacher |
+| Hologram explainers | `explainer/` | The CMS IT-nerd stickman teaching on a hologram: episode template, voice, captions and music (see `explainer/README.md`) |
 | Your voice | `voice/` | Record lessons in your own voice, or train a voice model of your voice (see `voice/README.md`) |
 
 ```
