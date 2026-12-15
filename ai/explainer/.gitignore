@@ -1,0 +1,7 @@
+# generated: run make_sfx.py / voice.py / render.py to recreate
+sfx/
+voices/
+episodes/*/vo/
+episodes/*/media/
+episodes/*/out/
+__pycache__/

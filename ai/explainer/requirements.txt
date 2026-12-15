@@ -1,0 +1,4 @@
+manim>=0.18
+numpy
+scipy
+piper-tts>=1.3
