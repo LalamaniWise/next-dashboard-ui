@@ -38,8 +38,8 @@ for start, i, d in said:
             parts = []
             for kk in ch:
                 w = words[kk]
-                emph = (w.strip(".,!?:'").isupper() and len(w.strip(".,!?:'")) > 1) or re.search(r"[²=+√−°\d]", w)
-                txt = w.upper() if not re.search(r"[²√]", w) else w
+                emph = (w.strip(".,!?:'").isupper() and len(w.strip(".,!?:'")) > 1) or re.search(r"[²³=+√−°π≈×\d]", w)
+                txt = w.upper() if not re.search(r"[²³√π]", w) else w
                 if kk == k:
                     parts.append(r"{\c" + YEL + r"\fscx112\fscy112}" + txt + r"{\c" + WHT + r"\fscx100\fscy100}")
                 elif emph:

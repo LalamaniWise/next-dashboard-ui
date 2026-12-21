@@ -3,6 +3,7 @@ and music. The finished video is written to <episode>/out/<name>.mp4.
 
     python render.py episodes/demo                 # full HD, 60 fps
     python render.py episodes/demo --draft         # 480p 15 fps, quick check
+    python render.py episodes/demo --preview       # 720p 30 fps, to share for feedback
     python render.py episodes/demo --phone         # also a 720p copy for phones
 """
 import argparse
@@ -20,6 +21,7 @@ def main():
     ap.add_argument("episode")
     ap.add_argument("--scene", help="scene class (default: the first class in scene.py)")
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--preview", action="store_true")
     ap.add_argument("--phone", action="store_true")
     ap.add_argument("--music", default=os.path.join(HERE, "sfx", "music_tech.wav"))
     ap.add_argument("--music-vol", default="0.12")
@@ -39,7 +41,7 @@ def main():
                 scene = line.split()[1].split("(")[0]
                 break
     media = os.path.join(ep, "media")
-    q = ["-ql", "--fps", "15"] if a.draft else ["-qh", "--fps", "60"]
+    q = ["-ql", "--fps", "15"] if a.draft else ["-qm", "--fps", "30"] if a.preview else ["-qh", "--fps", "60"]
     subprocess.run(["manim", *q, "--disable_caching", "--media_dir", media, "-o", "raw.mp4",
                     os.path.join(ep, "scene.py"), scene], check=True, cwd=HERE)
     raw = glob.glob(os.path.join(media, "videos", "scene", "*", "raw.mp4"))
@@ -47,7 +49,7 @@ def main():
 
     out_dir = os.path.join(ep, "out")
     os.makedirs(out_dir, exist_ok=True)
-    out = os.path.join(out_dir, f"{name}{'-draft' if a.draft else ''}.mp4")
+    out = os.path.join(out_dir, f"{name}{'-draft' if a.draft else '-preview' if a.preview else ''}.mp4")
     subprocess.run([sys.executable, os.path.join(HERE, "finish.py"), raw, out, os.path.join(ep, "lines.json"),
                     os.path.join(ep, "vo", "said.json"), os.path.join(ep, "vo"), a.music, a.music_vol],
                    check=True, cwd=out_dir)

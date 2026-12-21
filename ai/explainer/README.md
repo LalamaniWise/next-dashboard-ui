@@ -52,6 +52,35 @@ The video lands in `episodes/demo/out/`.
    ```
 
 4. Run `python voice.py episodes/<name>` after changing lines, then `python render.py episodes/<name>`.
+   Add `--preview` for a quicker 720p version to share for feedback.
+
+## 3D holograms
+
+When a topic is 3D, the model rises out of the desk projector like the Iron
+Man lab: a glowing see-through model that turns in the air. Faces and edges
+light up, labels stick to the model as it turns, sizes can grow, and he
+grabs it and spins it. It folds back into the projector when the beat ends.
+See `episodes/volume-3d` for a whole lesson built this way.
+
+Models in `holo3d.py`:
+
+- **Maths:** `box`, `cube`, `prism` (any polygon base), `cylinder`, `cone`, `pyramid`, `sphere`
+- **Science:** `water` (H₂O), `molecule` (your own atoms and bonds), `dna` (double helix)
+
+The moves, used inside a beat's `dia` the same way as the 2D steps:
+
+```python
+h = self.holo_in(prism, base=TRI, h=0.04, size=1.05)   # rises out of the projector
+self.holo_face(h, "base", GOLD)                         # light up a face
+self.holo_set(h, h=1.3)                                 # the prism grows up out of its base
+self.holo_label(h, (0, -2.5, 1.5), "4 cm")              # label pinned to a 3D point
+self.holo_line(h, (0, -0.7, 0), (0.75, -0.7, 0))        # a radius, a diagonal...
+self.holo_spin(h, turns=0.5)                            # he grabs it and spins it
+```
+
+`beat()` folds any 3D model it shows back into the projector when the
+beat ends. `quiz(..., holo=(cube, dict(s=1.2)))` puts a model next to the
+question.
 
 Useful voice options:
 
@@ -71,6 +100,7 @@ Useful voice options:
 | `base.py` | Camera that eases and follows, shake, blooms of light, sound effects, narration |
 | `fx.py` | Sparks, rings, screen flash, beams, floating formulas |
 | `holo.py` | The spinning wireframe globe he catches in the cold open |
+| `holo3d.py` | 3D holograms: models, perspective, lit faces, labels that follow, and his 3D moves |
 | `captime.py` | Estimates when each word is spoken (for visuals and captions) |
 | `voice.py`, `finish.py`, `make_sfx.py`, `render.py` | Narration, captions + music, sounds, the whole pipeline |
 
