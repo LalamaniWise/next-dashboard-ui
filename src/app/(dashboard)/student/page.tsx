@@ -8,6 +8,8 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import ReadinessCard from "@/components/tests/ReadinessCard";
 import { quizLearnersFor } from "@/lib/quizzes";
+import StudyBoostCard from "@/components/boost/StudyBoostCard";
+import WorkOnTheseCard from "@/components/boost/WorkOnTheseCard";
 
 const StudentPage = async () => {
   const { userId, role } = await auth();
@@ -44,6 +46,8 @@ const StudentPage = async () => {
         </div>
         {/* RIGHT */}
         <div className="w-full xl:w-1/3 flex flex-col gap-8">
+          <StudyBoostCard studentId={userId!} />
+          <WorkOnTheseCard studentId={userId!} />
           <ReadinessCard students={learners} />
           <OnlineClassesCard role="student" userId={userId!} />
           <EventCalendar />

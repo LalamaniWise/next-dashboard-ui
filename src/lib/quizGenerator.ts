@@ -277,3 +277,80 @@ export const missingQuizSources = async (take: number): Promise<QuizSource[]> =>
     ...materials.map((m) => ({ materialId: m.id })),
   ].slice(0, take);
 };
+
+// PRACTICE FROM PAST PAPERS: Claude reads the paper (and memo, when there is
+// one) and writes exam-style multiple-choice questions on the same topics.
+// Like tests, they wait as PENDING until an admin checks and publishes them.
+
+const paperDocument = async (file: string | null, url: string | null, title: string): Promise<BetaContentBlockParam | null> => {
+  if (file) {
+    const bytes = await readStoredFile("materials", file);
+    if (bytes && bytes.length <= MAX_PDF_BYTES) {
+      return { type: "document", source: { type: "base64", media_type: "application/pdf", data: Buffer.from(bytes).toString("base64") }, title };
+    }
+  }
+  // Claude can read a PDF straight from a department's website
+  if (url && /\.pdf$/i.test(new URL(url).pathname)) return { type: "document", source: { type: "url", url }, title };
+  return null;
+};
+
+export const canPractise = (p: { paperFile: string | null; paperUrl: string | null }) =>
+  !!p.paperFile || (!!p.paperUrl && /\.pdf$/i.test(new URL(p.paperUrl).pathname));
+
+export const startPractice = async (paperId: number): Promise<{ ok: true } | { error: string }> => {
+  const paper = await prisma.pastPaper.findUnique({
+    where: { id: paperId },
+    select: { practiceStatus: true, practiceUpdatedAt: true, _count: { select: { practiceAttempts: true } } },
+  });
+  if (!paper) return { error: "That paper was removed." };
+  if (paper.practiceStatus === "GENERATING" && paper.practiceUpdatedAt && Date.now() - paper.practiceUpdatedAt.getTime() < STUCK_MS) {
+    return { error: "The practice questions are already being written." };
+  }
+  await prisma.pastPaper.update({
+    where: { id: paperId },
+    data: { practiceStatus: "GENERATING", practiceError: null, practiceUpdatedAt: new Date(), practiceQuestions: { deleteMany: {} } },
+  });
+  return { ok: true };
+};
+
+export const writePractice = async (paperId: number) => {
+  try {
+    const paper = await prisma.pastPaper.findUnique({ where: { id: paperId } });
+    if (!paper) throw new QuizError("That paper was removed.");
+    const doc = await paperDocument(paper.paperFile, paper.paperUrl, paper.title);
+    if (!doc) throw new QuizError("Only uploaded papers, or links straight to a PDF, can be turned into practice.");
+    const memo = await paperDocument(paper.memoFile, paper.memoUrl, `${paper.title}: memo`).catch(() => null);
+    const content: BetaContentBlockParam[] = [doc];
+    if (memo) content.push(memo);
+    content.push(
+      askForQuestions(
+        paper.subject ?? "the subject of this paper",
+        paper.grade ?? 12,
+        `the topics examined in the past exam paper "${paper.title}" above${memo ? " (its memo follows it: use it to check your answers)" : ""}. Write exam-style questions in the spirit of this paper's questions, so a learner who gets them right is ready for questions like these. Keep each question self-contained: copy any numbers or facts it needs into the question itself`
+      )
+    );
+    const { questions } = await writeQuestions(content);
+    await prisma.pastPaper.update({
+      where: { id: paperId },
+      data: {
+        practiceStatus: "PENDING",
+        practiceUpdatedAt: new Date(),
+        practiceQuestions: {
+          create: questions.map((q, i) => ({
+            position: i,
+            question: q.question,
+            options: JSON.stringify(q.options),
+            answer: q.answer,
+            explanation: q.explanation || null,
+          })),
+        },
+      },
+    });
+  } catch (err) {
+    if (!(err instanceof QuizError)) console.log(err);
+    const message = err instanceof QuizError ? err.message : "Something went wrong writing the practice questions. Try again.";
+    await prisma.pastPaper
+      .update({ where: { id: paperId }, data: { practiceStatus: "FAILED", practiceError: message, practiceUpdatedAt: new Date() } })
+      .catch(() => {});
+  }
+};

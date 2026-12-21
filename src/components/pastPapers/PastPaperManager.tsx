@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deletePastPaper } from "@/lib/pastPaperActions";
+import { makePractice } from "@/lib/practiceActions";
 
 type Paper = {
   id: number; title: string; source: string; province: string | null; grade: number | null;
   subject: string | null; year: number | null; session: string | null;
   paperUrl: string | null; memoUrl: string | null; paperFile: boolean; memoFile: boolean;
+  practiceStatus: string | null; practiceQuestions: number;
 };
 
 const field = "rounded-lg border border-gray-300 p-2 text-sm";
@@ -102,7 +104,7 @@ const PastPaperManager = ({ papers, subjects, provinces, sessions }: {
         <thead>
           <tr className="text-left text-xs text-gray-500">
             <th className="p-2">Paper</th><th className="p-2 hidden md:table-cell">From</th>
-            <th className="p-2 hidden md:table-cell">Grade · year</th><th className="p-2">Files</th><th />
+            <th className="p-2 hidden md:table-cell">Grade · year</th><th className="p-2">Files</th><th className="p-2">Practice</th><th />
           </tr>
         </thead>
         <tbody>
@@ -117,6 +119,18 @@ const PastPaperManager = ({ papers, subjects, provinces, sessions }: {
                 {(p.memoFile || p.memoUrl) && " · "}
                 {p.memoFile ? <a className="text-indigo-700 hover:underline" href={`/api/past-papers/${p.id}/memo`} target="_blank">Memo PDF</a>
                   : p.memoUrl ? <a className="text-indigo-700 hover:underline" href={p.memoUrl} target="_blank" rel="noopener noreferrer">Memo link</a> : null}
+              </td>
+              <td className="p-2 text-xs">
+                {p.practiceStatus ? (
+                  <a href={`/list/practice/${p.id}`} className="font-semibold text-indigo-700 hover:underline">
+                    {p.practiceStatus === "PUBLISHED" ? `Live · ${p.practiceQuestions} Qs` : p.practiceStatus === "PENDING" ? "Check & publish" : p.practiceStatus === "GENERATING" ? "Being written…" : "Failed: see why"}
+                  </a>
+                ) : (p.paperFile || /\.pdf$/i.test(p.paperUrl ?? "")) ? (
+                  <button disabled={pending} onClick={() => start(async () => {
+                    const r = await makePractice(p.id);
+                    if (r.error) setError(r.error); else router.refresh();
+                  })} className="rounded-full border border-indigo-200 px-3 py-1 font-semibold text-indigo-700 hover:bg-indigo-50">Make practice</button>
+                ) : <span className="text-gray-400">Upload the PDF</span>}
               </td>
               <td className="p-2 text-right">
                 <button disabled={pending} onClick={() => confirm(`Remove "${p.title}"?`) && start(() => deletePastPaper(p.id))}

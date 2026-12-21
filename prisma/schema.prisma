@@ -127,6 +127,10 @@ model Student {
   // days earned that are added to their next subscription
   referralCode            String?                  @unique
   referredById            String?
+  // Left off the weekly leaderboard
+  hideFromLeaderboard Boolean @default(false)
+  practiceAttempts    PracticeAttempt[]
+  tutorMessages       TutorMessage[]
   bonusDays               Int                      @default(0)
 }
 
@@ -945,6 +949,13 @@ model PastPaper {
   memoFile  String?
   addedById String
   createdAt DateTime    @default(now())
+  // Practice mode: Claude turns the paper (and its memo) into multiple-choice
+  // questions; an admin checks them before learners can practise
+  practiceStatus    QuizStatus?
+  practiceError     String?
+  practiceUpdatedAt DateTime?
+  practiceQuestions PracticeQuestion[]
+  practiceAttempts  PracticeAttempt[]
 
   @@index([grade])
   @@index([year])
@@ -1074,4 +1085,49 @@ model PromoCode {
   active        Boolean        @default(true)
   createdAt     DateTime       @default(now())
   subscriptions Subscription[]
+}
+
+// A practice question drawn from a past paper
+model PracticeQuestion {
+  id          Int       @id @default(autoincrement())
+  paperId     Int
+  position    Int
+  question    String
+  // JSON array of the four answer options
+  options     String
+  answer      Int
+  explanation String?
+  paper       PastPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@index([paperId, position])
+}
+
+// Each time a learner practises a paper (as often as they like; it never counts as a mark)
+model PracticeAttempt {
+  id        Int       @id @default(autoincrement())
+  paperId   Int
+  studentId String
+  score     Int
+  total     Int
+  createdAt DateTime  @default(now())
+  paper     PastPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([paperId])
+}
+
+// ASK NOVA: the learner's chat with the study tutor (Claude)
+model TutorMessage {
+  id        Int      @id @default(autoincrement())
+  studentId String
+  // "user" or "assistant"
+  role      String
+  content   String
+  // The learner sent a photo with it (the photo itself isn't kept)
+  hasImage  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
 }
