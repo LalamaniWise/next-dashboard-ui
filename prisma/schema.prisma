@@ -119,6 +119,10 @@ model Student {
   payments                Payment[]
   quizAttempts            QuizAttempt[]
   quizStarts              QuizStart[]
+  // Paid the registration fee, so keeps their own subjects' videos,
+  // material and tests without a subscription
+  subscriptionExempt      Boolean                  @default(false)
+  subscriptions           Subscription[]
 }
 
 model Teacher {
@@ -201,6 +205,7 @@ model Subject {
   feeRates      FeeRate[]
   playlists     Playlist[]
   termExams     Quiz[]
+  subscriptions SubscriptionSubject[]
 }
 
 model Lesson {
@@ -338,6 +343,13 @@ model Setting {
   // When the video service on the school's PC last asked for videos to post
   // (see SocialPost), so admins can tell when it isn't running
   socialWorkerSeenAt     DateTime?
+  // SUBSCRIPTIONS: from this date learners who aren't exempt need a paid
+  // subscription for videos, study material and tests (empty = never).
+  // Prices in cents; a payment opens the chosen subjects for subscriptionDays.
+  subscriptionsFrom      DateTime?
+  subscription3Price     Int       @default(5000)
+  subscription6Price     Int       @default(10000)
+  subscriptionDays       Int       @default(30)
 }
 
 // Optional weekly sessions students sign up for. Times are "HH:MM" strings
@@ -893,4 +905,102 @@ model QuizStart {
 
   @@id([quizId, studentId])
   @@index([studentId])
+}
+
+// PAST PAPERS on the public website: links to the official papers on the
+// national (DBE) and provincial department websites, and papers admins
+// upload (stored with the study materials, see fileStore.ts)
+enum PaperSource {
+  NATIONAL
+  PROVINCIAL
+  OTHER
+}
+
+model PastPaper {
+  id        Int         @id @default(autoincrement())
+  title     String
+  source    PaperSource
+  // For provincial papers, e.g. "Gauteng"
+  province  String?
+  // 8 to 12; empty when the link covers several grades
+  grade     Int?
+  // Empty when the link covers every subject
+  subject   String?
+  year      Int?
+  // "November", "May/June", "Preparatory", "Common test"...
+  session   String?
+  paperUrl  String?
+  memoUrl   String?
+  // Uploaded PDFs: stored names in the materials area
+  paperFile String?
+  memoFile  String?
+  addedById String
+  createdAt DateTime    @default(now())
+
+  @@index([grade])
+  @@index([year])
+}
+
+// SUBSCRIPTIONS: R50 for 3 subjects or R100 for 6, paid with Paystack.
+// A row is made when the learner (or a parent) starts paying and becomes
+// ACTIVE once Paystack confirms the payment.
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  FAILED
+}
+
+model Subscription {
+  id           Int                   @id @default(autoincrement())
+  studentId    String
+  subjectCount Int
+  // Cents
+  amount       Int
+  status       SubscriptionStatus    @default(PENDING)
+  // Paystack's transaction reference
+  reference    String                @unique
+  paidAt       DateTime?
+  startsAt     DateTime?
+  expiresAt    DateTime?
+  // The learner or parent who paid
+  createdById  String
+  createdAt    DateTime              @default(now())
+  student      Student               @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjects     SubscriptionSubject[]
+
+  @@index([studentId])
+}
+
+model SubscriptionSubject {
+  subscriptionId Int
+  subjectId      Int
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subject        Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([subscriptionId, subjectId])
+}
+
+// TESTIMONIALS and ratings from learners and parents, shown on the public
+// website once an admin approves them. One per account; editing it sends it
+// back for approval.
+enum TestimonialStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+model Testimonial {
+  id          Int               @id @default(autoincrement())
+  userId      String            @unique
+  role        String
+  // How it's signed on the website, e.g. "Lerato D. · Grade 10 learner"
+  displayName String
+  // 1 to 5 stars
+  rating      Int
+  text        String
+  status      TestimonialStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([status])
 }

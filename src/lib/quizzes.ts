@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { learnerWhere } from "./materials";
 import prisma from "./prisma";
+import { withUnlocked, type Unlocked } from "./subscriptions";
 
 // Each question is worth this many marks, and a test has 10 to 20 of them,
 // so every test is out of 20 to 40
@@ -29,6 +30,8 @@ export type QuizLearner = {
   grade: { level: number };
   subjects: { subjectId: number }[];
   fullAccess?: boolean;
+  // Set once subscriptions start: only these subjects' tests are open
+  unlocked?: Unlocked;
 };
 
 export const learnerSelect = {
@@ -51,12 +54,19 @@ export const learnerQuizWhere = (student: QuizLearner): Prisma.QuizWhereInput =>
     : {
         status: "PUBLISHED",
         OR: [
-          { video: { status: "PUBLISHED", grades: { some: { level: student.grade.level } } } },
+          {
+            video: {
+              status: "PUBLISHED",
+              grades: { some: { level: student.grade.level } },
+              ...(student.unlocked && { subjectName: { in: student.unlocked.names } }),
+            },
+          },
           { material: learnerWhere(student) },
           {
             termId: { not: null },
             gradeId: student.gradeId,
             ...(student.subjects.length > 0 && { subjectId: { in: student.subjects.map((s) => s.subjectId) } }),
+            ...(student.unlocked && { AND: [{ subjectId: { in: student.unlocked.ids } }] }),
           },
         ],
       };
@@ -90,14 +100,16 @@ export const quizLearnersFor = async (
   if (role === "admin" || role === "teacher") return null;
   if (!userId) return [];
   if (role === "student") {
-    return prisma.student.findMany({ where: { id: userId }, select: learnerSelect });
+    return withUnlocked(await prisma.student.findMany({ where: { id: userId }, select: learnerSelect }));
   }
   if (role === "parent") {
-    return prisma.student.findMany({
-      where: { parentId: userId },
-      select: learnerSelect,
-      orderBy: { name: "asc" },
-    });
+    return withUnlocked(
+      await prisma.student.findMany({
+        where: { parentId: userId },
+        select: learnerSelect,
+        orderBy: { name: "asc" },
+      })
+    );
   }
   return [];
 };

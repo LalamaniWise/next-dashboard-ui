@@ -129,6 +129,30 @@ const menuItems = [
         visible: ["admin", "teacher", "student", "parent"],
       },
       {
+        icon: "/finance.png",
+        label: "Subscribe",
+        href: "/list/subscribe",
+        visible: ["student", "parent"],
+      },
+      {
+        icon: "/finance.png",
+        label: "Subscriptions",
+        href: "/list/subscriptions",
+        visible: ["admin"],
+      },
+      {
+        icon: "/exam.png",
+        label: "Past papers",
+        href: "/list/past-papers",
+        visible: ["admin"],
+      },
+      {
+        icon: "/message.png",
+        label: "Reviews",
+        href: "/list/reviews",
+        visible: ["admin", "student", "parent"],
+      },
+      {
         icon: "/gallery.png",
         label: "Gallery",
         href: "/list/gallery",

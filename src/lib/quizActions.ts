@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { auth } from "./auth";
 import prisma from "./prisma";
+import { withUnlocked } from "./subscriptions";
 import { missingQuizSources, QuizSource, startQuiz, writeQuiz } from "./quizGenerator";
 import { canUploadFor } from "./materials";
 import {
@@ -215,8 +216,9 @@ const LATE_GRACE_SECONDS = 60;
 // Checks a learner may take this test now, and returns what's needed to
 // start or hand it in
 const takeableTest = async (userId: string, quizId: number) => {
-  const student = await prisma.student.findUnique({ where: { id: userId }, select: learnerSelect });
-  if (!student) return { error: "Your student account wasn't found." } as const;
+  const found = await prisma.student.findUnique({ where: { id: userId }, select: learnerSelect });
+  if (!found) return { error: "Your student account wasn't found." } as const;
+  const [student] = await withUnlocked([found]);
   const quiz = await prisma.quiz.findFirst({
     where: { AND: [{ id: quizId }, learnerQuizWhere(student)] },
     select: {
