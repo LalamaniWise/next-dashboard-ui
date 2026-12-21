@@ -1004,3 +1004,38 @@ model Testimonial {
 
   @@index([status])
 }
+
+// NOTIFICATIONS: how each person wants to hear from the school. WhatsApp is
+// off until they switch it on (Meta requires their opt-in).
+model NotificationPref {
+  userId    String   @id
+  email     Boolean  @default(true)
+  whatsapp  Boolean  @default(false)
+  push      Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+// A phone or computer that accepted notifications (Web Push)
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Every alert sent, so the daily job never sends the same one twice
+model NotificationLog {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  userId    String
+  kind      String
+  // Where it went, e.g. "email,push"
+  channels  String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}

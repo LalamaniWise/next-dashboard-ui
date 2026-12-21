@@ -1,5 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import LazyYouTube from "@/components/app/LazyYouTube";
+import { lowDataOn } from "@/lib/lowData";
+import { viewerUnlocked } from "@/lib/subscriptions";
 import { usesBlob } from "@/lib/fileStore";
 import { isUploadedFile } from "@/lib/lessonVideoOptions";
 import prisma from "@/lib/prisma";
@@ -79,11 +82,17 @@ const LessonVideos = async ({
 }) => {
   const canCreate = role === "admin" || role === "teacher";
   const isAdmin = role === "admin";
-  const grades = await videoGradesFor(role, userId);
+  const [grades, unlocked, lowData] = await Promise.all([videoGradesFor(role, userId), viewerUnlocked(role, userId), lowDataOn()]);
   // Learners see published videos for their grades (uploaded ones once
-  // they're on YouTube); staff see every video, those waiting for approval first
+  // they're on YouTube) in the subjects they've unlocked; staff see every
+  // video, those waiting for approval first
   const where: Prisma.VideoWhereInput = grades
-    ? { status: "PUBLISHED", youtubeUrl: { startsWith: "https://" }, grades: { some: { level: { in: grades } } } }
+    ? {
+        status: "PUBLISHED",
+        youtubeUrl: { startsWith: "https://" },
+        grades: { some: { level: { in: grades } } },
+        ...(unlocked && { subjectName: { in: unlocked.names } }),
+      }
     : {};
   const page = Math.max(1, parseInt(query.lvpage ?? "1") || 1);
 
@@ -305,15 +314,7 @@ const LessonVideos = async ({
           {playing && playingId && (
             <div className="lg:col-span-2 flex flex-col gap-2">
               <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
-                <iframe
-                  key={playing.id}
-                  src={embedUrl(playingId)}
-                  title={playing.title}
-                  className="absolute inset-0 h-full w-full"
-                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
+                <LazyYouTube key={playing.id} src={embedUrl(playingId)} title={playing.title} lowData={lowData} />
               </div>
               <h2 className="font-semibold text-gray-900">{playing.title}</h2>
               <p className="text-xs text-gray-500">
@@ -336,7 +337,7 @@ const LessonVideos = async ({
                     className={`flex gap-3 rounded-lg p-2 transition ${active ? "bg-lamaSkyLight" : "hover:bg-gray-50"}`}
                   >
                     <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-md bg-gray-100">
-                      {id && <Image src={`/api/covers/video/${v.id}`} alt="" fill unoptimized className="object-cover" />}
+                      {id && !lowData && <Image src={`/api/covers/video/${v.id}`} alt="" fill unoptimized className="object-cover" />}
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-900 line-clamp-2">{v.title}</p>

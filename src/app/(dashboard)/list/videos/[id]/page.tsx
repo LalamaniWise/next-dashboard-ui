@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import LazyYouTube from "@/components/app/LazyYouTube";
+import { lowDataOn } from "@/lib/lowData";
 import { notFound } from "next/navigation";
 import { AddVideoForm, PlaylistDelete, VideoControls } from "@/components/videos/PlaylistForms";
 import { auth } from "@/lib/auth";
@@ -14,7 +16,7 @@ const PlaylistPage = async ({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ v?: string }>;
 }) => {
-  const [{ userId, role }, { id }, { v }] = await Promise.all([auth(), params, searchParams]);
+  const [{ userId, role }, { id }, { v }, lowData] = await Promise.all([auth(), params, searchParams, lowDataOn()]);
 
   const access = await materialAccessWhere(role, userId);
   const playlistId = parseInt(id);
@@ -66,15 +68,7 @@ const PlaylistPage = async ({
           {current ? (
             <>
               <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
-                <iframe
-                  key={current.id}
-                  src={embedUrl(current.youtubeId)}
-                  title={current.title}
-                  className="absolute inset-0 h-full w-full"
-                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
+                <LazyYouTube key={current.id} src={embedUrl(current.youtubeId)} title={current.title} lowData={lowData} />
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">

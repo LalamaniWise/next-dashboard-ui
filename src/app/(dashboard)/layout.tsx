@@ -6,6 +6,7 @@ import AutoRefresh from "@/components/AutoRefresh";
 import Menu from "@/components/Menu";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
+import InstallPrompt from "@/components/app/InstallPrompt";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
 
 export default async function DashboardLayout({
@@ -39,6 +40,7 @@ export default async function DashboardLayout({
       <div className="w-[86%] md:w-[92%] lg:w-[84%] xl:w-[86%] bg-[#F7F8FA] overflow-y-auto flex flex-col">
         <AutoRefresh />
         <Navbar />
+        {(role === "student" || role === "parent") && <InstallPrompt />}
         {children}
       </div>
     </div>
