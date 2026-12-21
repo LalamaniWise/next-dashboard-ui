@@ -4,9 +4,11 @@ import { PROVINCES, SESSIONS } from "@/lib/pastPapers";
 import prisma from "@/lib/prisma";
 
 // Admins only (see routeAccessMap): the past papers on the public website
+export const maxDuration = 300;
+
 const PastPapersAdminPage = async () => {
   const [papers, subjects] = await Promise.all([
-    prisma.pastPaper.findMany({ orderBy: [{ createdAt: "desc" }] }),
+    prisma.pastPaper.findMany({ orderBy: [{ createdAt: "desc" }], include: { _count: { select: { practiceQuestions: true } } } }),
     prisma.subject.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
   ]);
   return (
@@ -21,7 +23,7 @@ const PastPapersAdminPage = async () => {
         <Link href="/past-papers" className="text-sm text-indigo-700 hover:underline">View on the website →</Link>
       </div>
       <PastPaperManager
-        papers={papers.map((p) => ({ ...p, paperFile: !!p.paperFile, memoFile: !!p.memoFile }))}
+        papers={papers.map(({ _count, ...p }) => ({ ...p, paperFile: !!p.paperFile, memoFile: !!p.memoFile, practiceQuestions: _count.practiceQuestions }))}
         subjects={subjects.map((s) => s.name)}
         provinces={PROVINCES}
         sessions={SESSIONS}

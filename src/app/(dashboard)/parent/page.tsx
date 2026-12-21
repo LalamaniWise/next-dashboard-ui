@@ -6,6 +6,7 @@ import OverdueNotice from "@/components/fees/OverdueNotice";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import ReadinessCard from "@/components/tests/ReadinessCard";
+import WorkOnTheseCard from "@/components/boost/WorkOnTheseCard";
 import { quizLearnersFor } from "@/lib/quizzes";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +66,9 @@ const ParentPage = async () => {
       {/* RIGHT */}
       <div className="w-full xl:w-1/3 flex flex-col gap-8">
         <ReadinessCard students={learners} />
+        {students.map((s) => (
+          <WorkOnTheseCard key={s.id} studentId={s.id} name={s.name} forParent />
+        ))}
         {students.length > 0 && (
           <OnlineClassesCard role="parent" userId={currentUserId!} />
         )}

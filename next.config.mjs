@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Ask NOVA takes a photo of a question (shrunk on the phone first)
+  experimental: {
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   images: {
     remotePatterns: [{ hostname: "images.pexels.com" }],
   },

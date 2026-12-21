@@ -75,6 +75,18 @@ const menuItems = [
         visible: ["admin", "teacher", "student", "parent"],
       },
       {
+        icon: "/exam.png",
+        label: "Practice",
+        href: "/list/practice",
+        visible: ["admin", "student"],
+      },
+      {
+        icon: "/message.png",
+        label: "Ask NOVA",
+        href: "/list/tutor",
+        visible: ["student"],
+      },
+      {
         icon: "/result.png",
         label: "Progress",
         href: "/list/progress",
