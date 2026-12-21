@@ -427,6 +427,8 @@ model StudentRegistration {
   guardianRelationship String
   guardianPhone        String
   guardianEmail        String?
+  // When the parent/guardian agreed to the privacy notice (POPIA)
+  privacyConsentAt DateTime?
   contractVersion      String
   contractSignature    String
   contractSignedAt     DateTime
@@ -1130,4 +1132,22 @@ model TutorMessage {
   student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId, createdAt])
+}
+
+// POPIA: a request to delete someone's personal information. The admin
+// handles it (and records what was done); exports are instant downloads.
+model DataRequest {
+  id        Int       @id @default(autoincrement())
+  userId    String
+  // "student" or "parent"
+  role      String
+  name      String
+  reason    String?
+  // OPEN, DONE or DECLINED
+  status    String    @default("OPEN")
+  note      String?
+  createdAt DateTime  @default(now())
+  handledAt DateTime?
+
+  @@index([status])
 }
