@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import LazyYouTube from "@/components/app/LazyYouTube";
+import { lowDataOn } from "@/lib/lowData";
 import { Prisma } from "@prisma/client";
 import { materialAccessWhere } from "@/lib/materials";
 import { formatFileSize, materialTypeLabels, materialTypeStyles } from "@/lib/materialTypes";
@@ -37,10 +39,11 @@ const GradeResources = async ({
   basePath: string;
   query: Query;
 }) => {
-  const [access, unlocked, settings] = await Promise.all([
+  const [access, unlocked, settings, lowData] = await Promise.all([
     materialAccessWhere(role, userId),
     viewerUnlocked(role, userId),
     getSettings(),
+    lowDataOn(),
   ]);
   const isStudent = role === "student";
 
@@ -134,15 +137,7 @@ const GradeResources = async ({
             {playing && playingId && (
               <div className="lg:col-span-2 flex flex-col gap-2">
                 <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
-                  <iframe
-                    key={playing.id}
-                    src={embedUrl(playingId)}
-                    title={playing.title}
-                    className="absolute inset-0 h-full w-full"
-                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
+                  <LazyYouTube key={playing.id} src={embedUrl(playingId)} title={playing.title} lowData={lowData} />
                 </div>
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -167,7 +162,7 @@ const GradeResources = async ({
                       className={`flex gap-3 rounded-lg p-2 transition ${active ? "bg-lamaSkyLight" : "hover:bg-gray-50"}`}
                     >
                       <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-md bg-gray-100">
-                        <Image src={`/api/covers/video/${v.id}`} alt="" fill unoptimized className="object-cover" />
+                        {!lowData && <Image src={`/api/covers/video/${v.id}`} alt="" fill unoptimized className="object-cover" />}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-gray-900 line-clamp-2">{v.title}</p>

@@ -13,6 +13,9 @@ import { siteContent, DEFAULT_SETTINGS } from "@/lib/schoolSettings";
 import prisma from "@/lib/prisma";
 import { ResetRequests, TestEmailForm, type ResetRequestRow } from "@/components/AccountRecoveryAdmin";
 import { emailConfigured } from "@/lib/email";
+import NotificationSettings from "@/components/app/NotificationSettings";
+import { contactOf, prefsOf, whatsappReady } from "@/lib/notify";
+import { lowDataOn } from "@/lib/lowData";
 
 // Open "forgot password" requests, with the person's name and phone on file
 const openResetRequests = async (): Promise<ResetRequestRow[]> => {
@@ -42,7 +45,10 @@ const openResetRequests = async (): Promise<ResetRequestRow[]> => {
 };
 
 const SettingsPage = async () => {
-  const { role } = await auth();
+  const { role, userId } = await auth();
+  const [prefs, contact, lowData] = userId
+    ? await Promise.all([prefsOf(userId), contactOf(userId), lowDataOn()])
+    : [null, null, false];
   const settings = await getSettings();
   const builtIn = siteContent({ ...settings, ...DEFAULT_SETTINGS, schoolName: settings.schoolName });
   const resetRequests = role === "admin" ? await openResetRequests() : [];
@@ -59,6 +65,15 @@ const SettingsPage = async () => {
 
   return (
     <div className="flex-1 m-4 mt-0 flex flex-col gap-4">
+      {prefs && (
+        <NotificationSettings
+          prefs={{ email: prefs.email, whatsapp: prefs.whatsapp, push: prefs.push }}
+          phone={contact?.phone ?? null}
+          whatsappReady={whatsappReady()}
+          vapidKey={process.env.VAPID_PUBLIC_KEY ?? null}
+          lowData={lowData}
+        />
+      )}
       {role === "admin" && (
         <div className="card p-6">
           <h1 className="text-lg font-semibold">Setup checklist</h1>

@@ -24,6 +24,7 @@ export const sendEmail = async (message: {
   to: string;
   subject: string;
   text: string;
+  html?: string;
   attachments?: { filename: string; content: Buffer; contentType?: string }[];
 }) => {
   if (!emailConfigured()) throw new Error("Email is not set up (SMTP_HOST and MAIL_FROM in .env).");
