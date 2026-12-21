@@ -141,6 +141,12 @@ const menuItems = [
         visible: ["admin"],
       },
       {
+        icon: "/finance.png",
+        label: "Income",
+        href: "/list/income",
+        visible: ["admin"],
+      },
+      {
         icon: "/exam.png",
         label: "Past papers",
         href: "/list/past-papers",

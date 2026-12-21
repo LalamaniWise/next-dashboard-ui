@@ -1,5 +1,8 @@
 import Link from "next/link";
 import SubscribeForm from "@/components/subscriptions/SubscribeForm";
+import AutoRenewToggle from "@/components/subscriptions/AutoRenewToggle";
+import InviteFriends from "@/components/subscriptions/InviteFriends";
+import { ensureReferralCode } from "@/lib/subscriptionActions";
 import { auth } from "@/lib/auth";
 import { formatRand } from "@/lib/money";
 import { paystackReady } from "@/lib/paystack";
@@ -34,7 +37,10 @@ const SubscribePage = async ({ searchParams }: { searchParams: Promise<{ child?:
     );
   }
 
-  const { settings, student, active, on } = await subscriptionSummary(studentId);
+  const { settings, student, active: all, on } = await subscriptionSummary(studentId);
+  // Once renewed, only the new subscription is shown
+  const renewedIds = new Set(all.map((s) => s.renewedFromId).filter(Boolean));
+  const active = all.filter((s) => !renewedIds.has(s.id));
   if (!student) return null;
   const [subjects, contact] = await Promise.all([
     prisma.subject.findMany({
@@ -46,7 +52,16 @@ const SubscribePage = async ({ searchParams }: { searchParams: Promise<{ child?:
   ]);
   const ownIds = student.subjects.map((s) => s.subject.id).filter((id) => subjects.some((s) => s.id === id));
   const email = (role === "parent" ? contact?.parent?.email : contact?.email) ?? contact?.email ?? contact?.parent?.email ?? "";
-  const plans = [3, 6].map((size) => ({ size: size as 3 | 6, price: formatRand(planPrice(settings, size as 3 | 6)) }));
+  const plans = [3, 6].map((size) => ({
+    size: size as 3 | 6,
+    price: formatRand(planPrice(settings, size as 3 | 6)),
+    cents: planPrice(settings, size as 3 | 6),
+  }));
+  const [code, extra] = await Promise.all([
+    ensureReferralCode(student.id),
+    prisma.student.findUnique({ where: { id: student.id }, select: { bonusDays: true } }),
+  ]);
+  const site = process.env.APP_URL?.replace(/\/+$/, "") ?? "";
   const free = student.fullAccess || student.subscriptionExempt;
 
   return (
@@ -94,6 +109,9 @@ const SubscribePage = async ({ searchParams }: { searchParams: Promise<{ child?:
               <li key={s.id} className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
                 <span className="font-semibold">Unlocked until {day(s.expiresAt!)}:</span>{" "}
                 {s.subjects.map((x) => x.subject.name).join(", ")}
+                <div className="mt-1">
+                  <AutoRenewToggle id={s.id} on={s.autoRenew} card={s.cardLabel} />
+                </div>
               </li>
             ))}
           </ul>
@@ -118,6 +136,9 @@ const SubscribePage = async ({ searchParams }: { searchParams: Promise<{ child?:
             </p>
           )}
         </div>
+      )}
+      {code && settings.referralBonusDays > 0 && (
+        <InviteFriends code={code} link={`${site}/register?ref=${code}`} days={settings.referralBonusDays} bonusDays={extra?.bonusDays ?? 0} />
       )}
     </div>
   );

@@ -21,7 +21,10 @@ const SubscribeDonePage = async ({ searchParams }: { searchParams: Promise<{ ref
   const mine = sub && (sub.studentId === userId || (role === "parent" && sub.student.parentId === userId));
 
   let result: Awaited<ReturnType<typeof applyPayment>> | null = null;
-  if (mine) {
+  if (mine && sub.status === "ACTIVE" && sub.amount === 0) {
+    // Fully covered by a promo code: nothing to ask Paystack about
+    result = { ok: true, sub } as Awaited<ReturnType<typeof applyPayment>>;
+  } else if (mine) {
     try {
       result = await applyPayment(await checkPayment(reference));
     } catch (err) {
@@ -34,7 +37,7 @@ const SubscribeDonePage = async ({ searchParams }: { searchParams: Promise<{ ref
       {result?.ok ? (
         <>
           <p className="text-4xl" aria-hidden>🎉</p>
-          <h1 className="mt-2 text-xl font-semibold">Payment received</h1>
+          <h1 className="mt-2 text-xl font-semibold">{sub!.amount === 0 ? "Unlocked" : "Payment received"}</h1>
           <p className="mt-2 text-sm text-gray-700">
             Unlocked until {day(result.sub.expiresAt!)}: {sub!.subjects.map((s) => s.subject.name).join(", ")}.
           </p>

@@ -1,4 +1,5 @@
 import { sendDailyUpdates, sendFeeReminders } from "@/lib/alerts";
+import { renewSubscriptions, sendExpiryReminders } from "@/lib/subscriptionPayments";
 
 // Vercel runs this every morning (see vercel.json) with
 // "Authorization: Bearer <CRON_SECRET>". Each job is separate, so one
@@ -8,6 +9,9 @@ export const maxDuration = 60;
 const JOBS: Record<string, () => Promise<unknown>> = {
   dailyUpdates: () => sendDailyUpdates(),
   feeReminders: () => sendFeeReminders(),
+  // Renewals first, so a renewed subscription isn't also reminded about
+  renewals: () => renewSubscriptions(),
+  expiryReminders: () => sendExpiryReminders(),
 };
 
 export async function GET(request: Request) {

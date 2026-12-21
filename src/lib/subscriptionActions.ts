@@ -9,6 +9,7 @@ import { paystackReady, startPayment } from "./paystack";
 import prisma from "./prisma";
 import { getSettings } from "./schoolSettings";
 import { PLAN_SIZES, planPrice, type PlanSize } from "./subscriptions";
+import { applyPayment } from "./subscriptionPayments";
 
 export type SubscribeState = { error?: string };
 
@@ -49,18 +50,32 @@ export const startSubscription = async (_: SubscribeState, form: FormData): Prom
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter an email address for the Paystack receipt." };
 
   const settings = await getSettings();
-  const amount = planPrice(settings, size);
+  const price = planPrice(settings, size);
+  const promo = await findPromo(String(form.get("promo") ?? ""));
+  if (promo === "invalid") return { error: "That promo code isn't valid any more." };
+  const discount = promo ? Math.round((price * promo.percentOff) / 100) : 0;
+  const amount = price - discount;
   const reference = `cms_${randomBytes(9).toString("hex")}`;
   await prisma.subscription.create({
     data: {
       studentId: student.id,
       subjectCount: size,
       amount,
+      discount,
+      promoCodeId: promo ? promo.id : null,
+      autoRenew: form.get("autoRenew") === "on" && amount > 0,
+      payerEmail: email,
       reference,
       createdById: userId,
       subjects: { create: subjectIds.map((subjectId) => ({ subjectId })) },
     },
   });
+
+  // Free with a 100% promo code: open it straight away
+  if (amount === 0) {
+    await applyPayment({ status: "success", reference, amount: 0, currency: "ZAR", paid_at: new Date().toISOString() });
+    redirect(`/list/subscribe/done?reference=${reference}`);
+  }
 
   let payUrl: string;
   try {
@@ -118,8 +133,87 @@ export const saveSubscriptionSettings = async (
   // The start date is midnight in South Africa
   const subscriptionsFrom = from ? new Date(`${from}T00:00:00+02:00`) : null;
   if (subscriptionsFrom && isNaN(subscriptionsFrom.getTime())) return { error: "That start date isn't valid." };
-  const data = { subscription3Price: p3, subscription6Price: p6, subscriptionDays: days, subscriptionsFrom };
+  const bonus = Number(form.get("referralDays") ?? 7);
+  if (!Number.isInteger(bonus) || bonus < 0 || bonus > 90) return { error: "Referral days must be 0 to 90." };
+  const data = { subscription3Price: p3, subscription6Price: p6, subscriptionDays: days, subscriptionsFrom, referralBonusDays: bonus };
   await prisma.setting.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
   revalidatePath("/", "layout");
   return { saved: true };
+};
+
+// A promo code that can still be used, "invalid" when it can't, or null
+// when none was entered
+const findPromo = async (raw: string) => {
+  const code = raw.trim().toUpperCase();
+  if (!code) return null;
+  const promo = await prisma.promoCode.findUnique({ where: { code } });
+  const ok =
+    promo &&
+    promo.active &&
+    (!promo.expiresAt || promo.expiresAt > new Date()) &&
+    (promo.maxUses === null || promo.uses < promo.maxUses);
+  return ok ? promo : ("invalid" as const);
+};
+
+// Checks a promo code as the learner types it, to show the new price
+export const checkPromo = async (raw: string) => {
+  const promo = await findPromo(raw);
+  if (!promo) return { percentOff: 0 };
+  if (promo === "invalid") return { error: "That code isn't valid." };
+  return { percentOff: promo.percentOff };
+};
+
+// The payer switches auto-renew off (or back on, if there's a saved card)
+export const setAutoRenew = async (subscriptionId: number, on: boolean) => {
+  const { userId, role } = await auth();
+  if (!userId) return;
+  const sub = await prisma.subscription.findUnique({ where: { id: subscriptionId }, include: { student: { select: { parentId: true } } } });
+  const mine = sub && (sub.studentId === userId || (role === "parent" && sub.student.parentId === userId) || role === "admin");
+  if (!mine || (on && !sub.authorizationCode)) return;
+  await prisma.subscription.update({ where: { id: subscriptionId }, data: { autoRenew: on } });
+  revalidatePath("/list/subscribe");
+  revalidatePath("/list/subscriptions");
+};
+
+// Each learner's invite code: their first name and four digits, e.g. LERATO4821
+export const ensureReferralCode = async (studentId: string) => {
+  const s = await prisma.student.findUnique({ where: { id: studentId }, select: { referralCode: true, name: true } });
+  if (!s) return null;
+  if (s.referralCode) return s.referralCode;
+  const base = s.name.normalize("NFD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 8) || "CMS";
+  for (let i = 0; i < 20; i++) {
+    const code = `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+    const taken = await prisma.student.count({ where: { referralCode: code } });
+    if (!taken) {
+      await prisma.student.update({ where: { id: studentId }, data: { referralCode: code } });
+      return code;
+    }
+  }
+  return null;
+};
+
+export type PromoState = { error?: string; saved?: boolean };
+
+export const createPromoCode = async (_: PromoState, form: FormData): Promise<PromoState> => {
+  const { role } = await auth();
+  if (role !== "admin") return { error: "Only admins can add promo codes." };
+  const code = String(form.get("code") ?? "").trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return { error: "Codes are 3 to 20 letters or numbers." };
+  const percentOff = Number(form.get("percentOff"));
+  if (!Number.isInteger(percentOff) || percentOff < 1 || percentOff > 100) return { error: "Discount must be 1 to 100%." };
+  const maxUses = String(form.get("maxUses") ?? "").trim() ? Number(form.get("maxUses")) : null;
+  if (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) return { error: "Uses must be a whole number." };
+  const until = String(form.get("expiresAt") ?? "");
+  const expiresAt = until ? new Date(`${until}T23:59:59+02:00`) : null;
+  if (await prisma.promoCode.count({ where: { code } })) return { error: "That code already exists." };
+  await prisma.promoCode.create({ data: { code, percentOff, maxUses, expiresAt } });
+  revalidatePath("/list/subscriptions");
+  return { saved: true };
+};
+
+export const setPromoActive = async (id: number, active: boolean) => {
+  const { role } = await auth();
+  if (role !== "admin") return;
+  await prisma.promoCode.update({ where: { id }, data: { active } });
+  revalidatePath("/list/subscriptions");
 };

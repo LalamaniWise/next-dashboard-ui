@@ -1,9 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { startSubscription, type SubscribeState } from "@/lib/subscriptionActions";
+import { checkPromo, startSubscription, type SubscribeState } from "@/lib/subscriptionActions";
 
-type Plan = { size: 3 | 6; price: string };
+type Plan = { size: 3 | 6; price: string; cents: number };
+
+const rand = (cents: number) => `R ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
 // Pick a plan, tick up to that many subjects, then pay with Paystack
 const SubscribeForm = ({
@@ -31,7 +33,25 @@ const SubscribeForm = ({
     setSize(s);
     setChosen((c) => c.slice(0, s));
   };
-  const price = plans.find((p) => p.size === size)?.price;
+  const plan = plans.find((p) => p.size === size)!;
+  const [promo, setPromo] = useState("");
+  const [off, setOff] = useState(0);
+  const [promoMsg, setPromoMsg] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const total = plan.cents - Math.round((plan.cents * off) / 100);
+  const price = off ? rand(total) : plan.price;
+  const apply = async () => {
+    setChecking(true);
+    const r = await checkPromo(promo);
+    setChecking(false);
+    if ("error" in r && r.error) {
+      setOff(0);
+      setPromoMsg(r.error);
+    } else {
+      setOff(r.percentOff ?? 0);
+      setPromoMsg(r.percentOff ? `${r.percentOff}% off!` : null);
+    }
+  };
 
   return (
     <form action={action} className="flex flex-col gap-6">
@@ -85,6 +105,31 @@ const SubscribeForm = ({
         <input name="email" type="email" required defaultValue={email} className="rounded-lg border border-gray-300 p-2" />
       </label>
 
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-semibold text-gray-700">Promo code (optional)</span>
+          <input name="promo" value={promo} onChange={(e) => { setPromo(e.target.value); setOff(0); setPromoMsg(null); }}
+            className="w-44 rounded-lg border border-gray-300 p-2 uppercase" autoCapitalize="characters" />
+        </label>
+        <button type="button" onClick={apply} disabled={!promo || checking}
+          className="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+          {checking ? "Checking…" : "Apply"}
+        </button>
+        {promoMsg && <span className={`py-2 text-sm ${off ? "text-emerald-700" : "text-red-600"}`}>{promoMsg}</span>}
+      </div>
+
+      {total > 0 && (
+        <label className="flex items-start gap-3 rounded-xl bg-gray-50 p-3 text-sm">
+          <input type="checkbox" name="autoRenew" defaultChecked className="mt-0.5 h-4 w-4" />
+          <span>
+            <span className="font-semibold text-gray-800">Renew automatically every {days} days</span>
+            <span className="block text-xs text-gray-500">
+              When you pay by card, the same card is charged the day before it ends. You can switch this off at any time.
+            </span>
+          </span>
+        </label>
+      )}
+
       {state.error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
 
       <button
@@ -92,7 +137,7 @@ const SubscribeForm = ({
         disabled={pending || chosen.length === 0}
         className="self-start rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
       >
-        {pending ? "Opening Paystack…" : `Pay ${price} with Paystack`}
+        {pending ? (total > 0 ? "Opening Paystack…" : "Unlocking…") : total > 0 ? `Pay ${price} with Paystack` : "Unlock for free"}
       </button>
       <p className="text-xs text-gray-500">
         You&apos;ll pay on Paystack&apos;s secure page (card, Instant EFT and more), then come straight back here.

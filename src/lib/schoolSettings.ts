@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   subscription3Price: 5000,
   subscription6Price: 10000,
   subscriptionDays: 30,
+  referralBonusDays: 7,
 };
 
 // The row is only created the first time an admin saves settings
