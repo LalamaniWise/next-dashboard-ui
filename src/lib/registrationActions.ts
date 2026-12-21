@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { cookies } from "next/headers";
 import { Prisma } from "@prisma/client";
 import { auth } from "./auth";
 import { CONTRACT_VERSION } from "./contract";
@@ -207,6 +208,9 @@ export const registerStudent = async (
 
     const password = await bcrypt.hash(d.password, 10);
     const { registrationFee, bankDetails } = await getSettings();
+    // A friend's invite code, kept from /register?ref=CODE (see RefCapture)
+    const ref = (await cookies()).get("cms_ref")?.value?.toUpperCase();
+    const referredByCode = ref && /^[A-Z0-9]{3,20}$/.test(ref) ? ref : null;
 
     // Two people registering at the same moment can draw the same student
     // or invoice number; the unique index rejects one of them, which then
@@ -237,6 +241,7 @@ export const registerStudent = async (
               guardianRelationship: d.guardianRelationship,
               guardianPhone: d.guardianPhone,
               guardianEmail: d.guardianEmail || null,
+              referredByCode,
               contractVersion: CONTRACT_VERSION,
               contractSignature: d.contractSignature,
               contractSignedAt: new Date(),
@@ -533,6 +538,10 @@ export const approveRegistration = async (
           classId: classItem.id,
           parentId: reg.parentId,
           subjects: { create: reg.subjects },
+          // Who invited them, for the referral reward on their first subscription
+          referredById: reg.referredByCode
+            ? (await tx.student.findUnique({ where: { referralCode: reg.referredByCode }, select: { id: true } }))?.id ?? null
+            : null,
         },
       });
       await tx.studentRegistration.update({

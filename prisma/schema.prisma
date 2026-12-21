@@ -123,6 +123,11 @@ model Student {
   // material and tests without a subscription
   subscriptionExempt      Boolean                  @default(false)
   subscriptions           Subscription[]
+  // REFERRALS: this learner's own invite code, who invited them, and free
+  // days earned that are added to their next subscription
+  referralCode            String?                  @unique
+  referredById            String?
+  bonusDays               Int                      @default(0)
 }
 
 model Teacher {
@@ -350,6 +355,8 @@ model Setting {
   subscription3Price     Int       @default(5000)
   subscription6Price     Int       @default(10000)
   subscriptionDays       Int       @default(30)
+  // Free days each side gets when an invited learner first subscribes
+  referralBonusDays      Int       @default(7)
 }
 
 // Optional weekly sessions students sign up for. Times are "HH:MM" strings
@@ -431,6 +438,8 @@ model StudentRegistration {
   subjects             RegistrationSubject[]
   // Sent when the registration is submitted
   invoice              RegistrationInvoice?
+  // The invite code they registered with (another learner's referralCode)
+  referredByCode       String?
 
   @@index([status])
   @@index([username])
@@ -965,7 +974,19 @@ model Subscription {
   // The learner or parent who paid
   createdById  String
   createdAt    DateTime              @default(now())
+  // AUTO-RENEW: Paystack's saved card (reusable authorization) is charged
+  // again the day before this subscription ends
+  autoRenew         Boolean          @default(false)
+  authorizationCode String?
+  cardLabel         String?
+  payerEmail        String?
+  // The subscription this one renewed, so it's only renewed once
+  renewedFromId     Int?             @unique
+  promoCodeId       Int?
+  // Cents taken off by a promo code
+  discount          Int              @default(0)
   student      Student               @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  promoCode    PromoCode?            @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
   subjects     SubscriptionSubject[]
 
   @@index([studentId])
@@ -1038,4 +1059,19 @@ model NotificationLog {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+// PROMO CODES for subscriptions, e.g. SCHOOL20 for 20% off
+model PromoCode {
+  id            Int            @id @default(autoincrement())
+  // Stored in capitals; learners can type it any way
+  code          String         @unique
+  percentOff    Int
+  // Empty means no limit
+  maxUses       Int?
+  uses          Int            @default(0)
+  expiresAt     DateTime?
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  subscriptions Subscription[]
 }

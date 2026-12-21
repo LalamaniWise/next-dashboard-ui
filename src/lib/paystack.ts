@@ -55,11 +55,35 @@ export type PaystackTransaction = {
   amount: number;
   currency: string;
   paid_at?: string | null;
+  // The card, when the payer used one; reusable cards can be charged again
+  authorization?: {
+    authorization_code?: string;
+    reusable?: boolean;
+    last4?: string;
+    card_type?: string;
+    brand?: string;
+    channel?: string;
+  } | null;
+  customer?: { email?: string } | null;
 };
 
 // Asks Paystack how a payment went (never trust the browser's word for it)
 export const checkPayment = (reference: string) =>
   call<PaystackTransaction>(`/transaction/verify/${encodeURIComponent(reference)}`);
+
+// Charges a saved card again (auto-renew). Paystack answers with the
+// transaction; "success" means the money came off.
+export const chargeSavedCard = (p: { authorizationCode: string; email: string; amount: number; reference: string }) =>
+  call<PaystackTransaction>("/transaction/charge_authorization", {
+    method: "POST",
+    body: JSON.stringify({
+      authorization_code: p.authorizationCode,
+      email: p.email,
+      amount: p.amount,
+      currency: "ZAR",
+      reference: p.reference,
+    }),
+  });
 
 // Webhooks are signed with the secret key, so a forged one is ignored
 export const validWebhook = (rawBody: string, signature: string | null) => {

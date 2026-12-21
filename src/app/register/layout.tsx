@@ -3,6 +3,7 @@ import { getSettings, siteContent } from "@/lib/schoolSettings";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import RefCapture from "@/components/site/RefCapture";
 
 const RegisterLayout = async ({ children }: { children: React.ReactNode }) => {
   const { role } = await auth();
@@ -18,6 +19,7 @@ const RegisterLayout = async ({ children }: { children: React.ReactNode }) => {
           <Image src={siteContent(settings).logoUrl} alt="" width={32} height={32} unoptimized className="h-8 w-8 object-contain" />
           <span className="font-semibold text-gray-800">{schoolName}</span>
         </Link>
+        <RefCapture />
         {children}
       </div>
     </div>

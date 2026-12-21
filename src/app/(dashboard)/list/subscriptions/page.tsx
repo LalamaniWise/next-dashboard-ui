@@ -1,5 +1,8 @@
 import ExemptToggle from "@/components/subscriptions/ExemptToggle";
 import SubscriptionSettingsForm from "@/components/subscriptions/SubscriptionSettingsForm";
+import PromoCodes from "@/components/subscriptions/PromoCodes";
+import AutoRenewToggle from "@/components/subscriptions/AutoRenewToggle";
+import Link from "next/link";
 import { formatRand } from "@/lib/money";
 import { paystackReady } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
@@ -22,7 +25,7 @@ const STATUS_STYLE: Record<string, string> = {
 // registration fee, and every Paystack subscription payment
 const SubscriptionsAdminPage = async () => {
   const now = new Date();
-  const [settings, subs, students] = await Promise.all([
+  const [settings, subs, students, promos] = await Promise.all([
     getSettings(),
     prisma.subscription.findMany({
       orderBy: { createdAt: "desc" },
@@ -40,7 +43,9 @@ const SubscriptionsAdminPage = async () => {
       },
       orderBy: [{ name: "asc" }, { surname: "asc" }],
     }),
+    prisma.promoCode.findMany({ orderBy: { createdAt: "desc" } }),
   ]);
+  const renewed = new Set(subs.map((s) => s.renewedFromId).filter(Boolean));
   const income = subs.filter((s) => s.status === "ACTIVE").reduce((a, s) => a + s.amount, 0);
   const on = subscriptionsActive(settings, now);
 
@@ -58,6 +63,7 @@ const SubscriptionsAdminPage = async () => {
           price3={(settings.subscription3Price / 100).toFixed(2)}
           price6={(settings.subscription6Price / 100).toFixed(2)}
           days={settings.subscriptionDays}
+          referralDays={settings.referralBonusDays}
         />
       </div>
 
@@ -101,7 +107,16 @@ const SubscriptionsAdminPage = async () => {
       </div>
 
       <div className="card p-4">
-        <h2 className="font-semibold">Payments</h2>
+        <h2 className="font-semibold">Promo codes</h2>
+        <p className="mb-3 text-xs text-gray-500">Learners type these on the Subscribe page. 100% makes it free (no Paystack).</p>
+        <PromoCodes promos={promos.map((p) => ({ ...p, expiresAt: p.expiresAt ? day(p.expiresAt) : null, createdAt: undefined }))} />
+      </div>
+
+      <div className="card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Payments</h2>
+          <Link href="/list/income" className="text-sm text-indigo-700 hover:underline">Income dashboard →</Link>
+        </div>
         <p className="mb-3 text-xs text-gray-500">Paid through Paystack: {formatRand(income)} in the last {subs.length} attempts shown.</p>
         {subs.length === 0 ? (
           <p className="text-sm text-gray-500">No subscriptions yet.</p>
@@ -117,7 +132,14 @@ const SubscriptionsAdminPage = async () => {
               {subs.map((s) => (
                 <tr key={s.id} className="border-t border-gray-100 even:bg-slate-50 align-top">
                   <td className="p-2">{s.student.name} {s.student.surname}</td>
-                  <td className="p-2">{s.subjectCount} · {formatRand(s.amount)}</td>
+                  <td className="p-2">
+                    {s.subjectCount} · {formatRand(s.amount)}
+                    {s.discount > 0 && <span className="block text-xs text-emerald-700">−{formatRand(s.discount)} promo</span>}
+                    {s.renewedFromId && <span className="block text-xs text-gray-500">auto-renewal</span>}
+                    {s.status === "ACTIVE" && s.expiresAt && s.expiresAt > now && !renewed.has(s.id) && (
+                      <span className="block"><AutoRenewToggle id={s.id} on={s.autoRenew} card={s.cardLabel} /></span>
+                    )}
+                  </td>
                   <td className="p-2 hidden md:table-cell text-xs">{s.subjects.map((x) => x.subject.name).join(", ")}</td>
                   <td className="p-2"><span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[s.status]}`}>{s.status.toLowerCase()}</span></td>
                   <td className="p-2 text-xs">{day(s.expiresAt)}</td>
