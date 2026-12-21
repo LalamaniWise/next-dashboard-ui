@@ -13,6 +13,7 @@ from nerd_rig import npose, rest, v, NEON, LINE, INK, Nerd
 from lab import PANEL_C, PANEL_W, PANEL_H, envelope
 from lab2 import Lab2, RED, GREEN
 from holo import HoloSphere
+from holo3d import Holo3D, Holo3DLessons
 import captime
 
 LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "logo.png")
@@ -20,7 +21,7 @@ PURPLE = "#C08BFF"
 ORANGE = "#FF8A3D"
 
 
-class Episode(Lab2):
+class Episode(Holo3DLessons, Lab2):
     EP_DIR = None
     EP_NO = 1
     TITLE = ""
@@ -80,7 +81,7 @@ class Episode(Lab2):
         carry: mobjects left from the previous beat, swiped away first.
         keep:  leave this beat on the hologram (returns what is shown)."""
         if carry:
-            self.swipe_clear(list(carry))
+            self.clear_shown(list(carry))
         end = self.say(line)
         shown = [self.pop(heading, v(-2.95, 1.2), color=hcolor, size=19, left=-4.1, max_right=-0.3)]
         events = []
@@ -100,8 +101,16 @@ class Episode(Lab2):
         self.fill_lab(end)
         if keep:
             return shown
-        self.swipe_clear(shown)
+        self.clear_shown(shown)
         return []
+
+    def clear_shown(self, mobs):
+        """3D holograms fold back into the projector; everything else is swiped away."""
+        flat = [m for m in mobs if not isinstance(m, Holo3D)]
+        for h in [m for m in mobs if isinstance(m, Holo3D)]:
+            self.holo_out(h)
+        if flat:
+            self.swipe_clear(flat)
 
     # ------------------------------------------------------------ opening
     def open_episode(self, hook_pops):
@@ -207,7 +216,8 @@ class Episode(Lab2):
         self.swipe_clear([logo, frame, head, *items, c])
 
     # ------------------------------------------------------------ quiz
-    def quiz(self, line, lines_of_text, key_q="What's", key_c="Comment"):
+    def quiz(self, line, lines_of_text, key_q="What's", key_c="Comment", holo=None):
+        """holo: optional (model, params) - a 3D model rises next to the question."""
         end = self.say(line)
         qc = glow_tex(Text("QUICK CHECK", font="Poppins", weight=BOLD, font_size=46, color=GOLD), GOLD, 12, 0.3)\
             .move_to(v(2.4, 1.95)).set_z_index(12)
@@ -218,6 +228,10 @@ class Episode(Lab2):
             t = self.text(s, PANEL_C + v(-1.4, 0.9 - 0.6 * k), col, 28, True)
             self.play(Write(t), run_time=0.5)
             shown.append(t)
+        h3 = None
+        if holo:
+            build, params = holo
+            h3 = self.holo_in(build, pos=PANEL_C + v(1.45, -0.25), **params)
         self.until_word(key_q, lead=0.2)
         qm = Text("?", font="Poppins", weight=BOLD, font_size=90, color=GOLD).move_to(PANEL_C + v(2.6, -0.2)).set_z_index(6)
         self.sfx("pop", -4)
@@ -225,12 +239,12 @@ class Episode(Lab2):
                   npose(self.nerd, run_time=0.35, handR=v(0.45, 0.55), dip=0.3, touchR=1.0, look=None, brows=0.8), run_time=0.35)
         self.until_word(key_c, lead=0.2)
         cm = VGroup(glow_tex(Text("COMMENT YOUR ANSWER", font="Poppins", weight=BOLD, font_size=28, color=GREEN), GREEN, 10, 0.3),
-                    Text("↓", font_size=40, color=GREEN)).arrange(RIGHT, buff=0.2).move_to(PANEL_C + v(-0.9, -1.45)).set_z_index(12)
+                    Text("↓", font_size=40, color=GREEN)).arrange(RIGHT, buff=0.2).move_to(PANEL_C + v(-2.0, -0.85)).set_z_index(12)
         self.sfx("pop", -4)
         self.play(FadeIn(cm, scale=0.4), qm.animate(rate_func=there_and_back).scale(1.3), run_time=0.45)
         self.play(qm.animate(rate_func=there_and_back).scale(1.25), rest(self.nerd, run_time=0.4), run_time=0.45)
         self.fill_lab(end)
-        self.swipe_clear([qc, *shown, qm, cm])
+        self.clear_shown([qc, *shown, qm, cm] + ([h3] if h3 else []))
 
     # ------------------------------------------------------------ outro
     def outro(self, line, next_ep=None):
