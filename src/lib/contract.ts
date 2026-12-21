@@ -1,6 +1,6 @@
 // The enrolment agreement students sign when they register. Bump the version
 // whenever the wording changes; each registration stores the version signed.
-export const CONTRACT_VERSION = "2026-1";
+export const CONTRACT_VERSION = "2027-1";
 
 export const getContractTerms = (schoolName: string) => [
   {
@@ -29,6 +29,6 @@ export const getContractTerms = (schoolName: string) => [
   },
   {
     title: "Use of information",
-    body: `${schoolName} may store and use the information in this registration to run my education, contact my guardians and keep me safe, and will not share it outside the school except where the law requires.`,
+    body: `${schoolName} may store and use the information in this registration, and my learning records, to run my education, contact my guardians and keep me safe, as set out in its privacy notice (POPIA). It will not sell it or share it outside the school except with the service providers named in the notice, or where the law requires. I may ask to see, correct or delete my information.`,
   },
 ];

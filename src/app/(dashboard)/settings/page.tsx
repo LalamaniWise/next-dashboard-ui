@@ -14,6 +14,7 @@ import prisma from "@/lib/prisma";
 import { ResetRequests, TestEmailForm, type ResetRequestRow } from "@/components/AccountRecoveryAdmin";
 import { emailConfigured } from "@/lib/email";
 import NotificationSettings from "@/components/app/NotificationSettings";
+import PrivacyPanel from "@/components/privacy/PrivacyPanel";
 import { contactOf, prefsOf, whatsappReady } from "@/lib/notify";
 import { lowDataOn } from "@/lib/lowData";
 
@@ -72,6 +73,13 @@ const SettingsPage = async () => {
           whatsappReady={whatsappReady()}
           vapidKey={process.env.VAPID_PUBLIC_KEY ?? null}
           lowData={lowData}
+        />
+      )}
+      {(role === "student" || role === "parent") && (
+        <PrivacyPanel
+          openRequest={await prisma.dataRequest
+            .findFirst({ where: { userId: userId!, status: "OPEN" }, select: { createdAt: true } })
+            .then((r) => (r ? r.createdAt.toLocaleDateString("en-ZA", { day: "numeric", month: "long", timeZone: "Africa/Johannesburg" }) : null))}
         />
       )}
       {role === "admin" && (

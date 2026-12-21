@@ -395,6 +395,9 @@ export const studentRegistrationSchema = z
     acceptContract: z.literal(true, {
       message: "You must accept the enrolment agreement!",
     }),
+    acceptPrivacy: z.literal(true, {
+      message: "Your parent or guardian must agree to the privacy notice!",
+    }),
     contractSignature: z
       .string()
       .trim()
@@ -431,6 +434,9 @@ export const parentRegistrationSchema = z
     phase: phaseField,
     studentNumber: studentNumberField,
     childBirthday: childBirthdayField,
+    acceptPrivacy: z.literal(true, {
+      message: "You must agree to the privacy notice!",
+    }),
   })
   .refine(passwordsMatch.check, passwordsMatch.issue);
 

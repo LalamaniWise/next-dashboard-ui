@@ -34,6 +34,7 @@ export const routeAccessMap: RouteAccessMap = {
   "/list/past-papers": ["admin"],
   "/list/subscriptions": ["admin"],
   "/list/income": ["admin"],
+  "/list/privacy-requests": ["admin"],
   "/list/practice(/.*)?": ["admin", "student"],
   "/list/tutor": ["student"],
   // Not "(.*)": that would also catch /list/subscriptions

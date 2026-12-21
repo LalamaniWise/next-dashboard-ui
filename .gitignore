@@ -66,3 +66,8 @@ __pycache__/
 /ai/service/social_tokens.json*
 /ai/service/*.log
 /ai/video/*.log
+
+# end-to-end tests
+/e2e.db*
+/playwright-report
+/test-results

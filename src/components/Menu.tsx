@@ -159,6 +159,12 @@ const menuItems = [
         visible: ["admin"],
       },
       {
+        icon: "/view.png",
+        label: "Privacy requests",
+        href: "/list/privacy-requests",
+        visible: ["admin"],
+      },
+      {
         icon: "/exam.png",
         label: "Past papers",
         href: "/list/past-papers",

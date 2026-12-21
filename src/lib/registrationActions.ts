@@ -242,6 +242,7 @@ export const registerStudent = async (
               guardianPhone: d.guardianPhone,
               guardianEmail: d.guardianEmail || null,
               referredByCode,
+              privacyConsentAt: new Date(),
               contractVersion: CONTRACT_VERSION,
               contractSignature: d.contractSignature,
               contractSignedAt: new Date(),

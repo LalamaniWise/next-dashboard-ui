@@ -137,6 +137,14 @@ const ParentRegistrationForm = () => {
         <Link href="/sign-in" className="text-sm text-gray-500 hover:text-gray-700">
           Already have an account? Sign in
         </Link>
+        <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+          <input type="checkbox" className="mt-0.5 accent-indigo-500" {...register("acceptPrivacy")} />
+          <span>
+            I have read the <a href="/privacy" target="_blank" className="text-indigo-600 underline">privacy notice</a> and
+            agree that the school may use my and my child&apos;s information as it describes.
+          </span>
+        </label>
+        {errors.acceptPrivacy?.message && <p className="text-xs text-red-500 -mt-3">{errors.acceptPrivacy.message}</p>}
         <button className="btn-primary" disabled={pending}>
           {pending ? "Creating account..." : "Create parent account"}
         </button>

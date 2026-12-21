@@ -284,6 +284,21 @@ const StudentRegistrationForm = ({
         {errors.acceptContract?.message && (
           <p className="text-xs text-red-500 -mt-2">{errors.acceptContract.message}</p>
         )}
+        <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+          <input
+            type="checkbox"
+            className="mt-0.5 accent-indigo-500"
+            {...register("acceptPrivacy")}
+          />
+          <span>
+            My parent or guardian has read the{" "}
+            <a href="/privacy" target="_blank" className="text-indigo-600 underline">privacy notice</a>{" "}
+            and agrees that the school may use my information as it describes.
+          </span>
+        </label>
+        {errors.acceptPrivacy?.message && (
+          <p className="text-xs text-red-500 -mt-2">{errors.acceptPrivacy.message}</p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <TextField
             label="Signature (type your full name)"

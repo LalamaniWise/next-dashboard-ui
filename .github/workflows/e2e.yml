@@ -1,0 +1,37 @@
+# Clicks through the app in a real browser (phone and desktop sizes) on every
+# pull request, against a throwaway database. Nothing here touches Turso,
+# Paystack, WhatsApp or the Claude API.
+name: End-to-end tests
+
+on:
+  pull_request:
+  push:
+    branches: [starter]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TURSO_DATABASE_URL: file:./e2e.db
+      AUTH_SECRET: e2e-only-secret-not-used-anywhere-else-0123456789
+      CRON_SECRET: e2e-cron-secret
+      APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Make the test database
+        run: node scripts/turso-migrate.mjs && node e2e/seed.mjs
+      - run: npm run build
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
