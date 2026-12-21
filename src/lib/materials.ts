@@ -1,5 +1,6 @@
 import "server-only";
 import prisma from "./prisma";
+import { withUnlocked, type Unlocked } from "./subscriptions";
 
 // Uploaded files (fileStore.ts) are kept outside /public so every download
 // goes through the access check in /api/materials/[id]
@@ -15,19 +16,26 @@ export type LearnerScope = {
 // grade (or for all grades). Learners added before subject registration
 // existed have no subjects yet, so they see their grade's materials.
 // A full-access (demo) learner sees everything.
+// Once subscriptions start, only subjects the learner has unlocked
+// (see subscriptions.ts) are left.
 export const learnerWhere = (student: {
   gradeId: number;
   subjects: { subjectId: number }[];
   fullAccess?: boolean;
-}): LearnerScope =>
-  student.fullAccess
-    ? {}
-    : {
-        OR: [{ gradeId: null }, { gradeId: student.gradeId }],
-        ...(student.subjects.length > 0 && {
-          subjectId: { in: student.subjects.map((s) => s.subjectId) },
-        }),
-      };
+  unlocked?: Unlocked;
+}): LearnerScope => {
+  if (student.fullAccess) return {};
+  const own = student.subjects.map((s) => s.subjectId);
+  const allowed = student.unlocked
+    ? own.length > 0
+      ? own.filter((id) => student.unlocked!.ids.includes(id))
+      : student.unlocked.ids
+    : own;
+  return {
+    OR: [{ gradeId: null }, { gradeId: student.gradeId }],
+    ...((student.unlocked || own.length > 0) && { subjectId: { in: allowed } }),
+  };
+};
 
 // Materials (and playlists) a user may see; null means none
 export const materialAccessWhere = async (
@@ -38,6 +46,7 @@ export const materialAccessWhere = async (
   if (role === "admin" || role === "teacher") return {};
 
   const studentSelect = {
+    id: true,
     gradeId: true,
     subjects: { select: { subjectId: true } },
     fullAccess: true,
@@ -48,7 +57,7 @@ export const materialAccessWhere = async (
       where: { id: userId },
       select: studentSelect,
     });
-    return student ? learnerWhere(student) : null;
+    return student ? learnerWhere((await withUnlocked([student]))[0]) : null;
   }
 
   if (role === "parent") {
@@ -56,7 +65,7 @@ export const materialAccessWhere = async (
       where: { parentId: userId },
       select: studentSelect,
     });
-    return children.length ? { OR: children.map(learnerWhere) } : null;
+    return children.length ? { OR: (await withUnlocked(children)).map(learnerWhere) } : null;
   }
 
   return null;

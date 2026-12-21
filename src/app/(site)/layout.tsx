@@ -8,6 +8,7 @@ const NAV = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/subjects", label: "Subjects" },
+  { href: "/past-papers", label: "Past papers" },
   { href: "/online-classes", label: "Online classes" },
   { href: "/gallery", label: "Gallery" },
   { href: "/contact", label: "Contact" },
@@ -20,12 +21,12 @@ const SiteLayout = async ({ children }: { children: React.ReactNode }) => {
   const brand = isHexColor(settings.brandColor) ? settings.brandColor : "#4f46e5";
 
   const accountLinks = role ? (
-    <Link href={`/${role}`} className="rounded-full bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:brightness-110">
+    <Link href={`/${role}`} className="whitespace-nowrap rounded-full bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:brightness-110">
       My dashboard
     </Link>
   ) : (
     <>
-      <Link href="/sign-in" className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-[var(--brand)]">
+      <Link href="/sign-in" className="whitespace-nowrap px-3 py-2 text-sm font-medium text-gray-700 hover:text-[var(--brand)]">
         Sign in
       </Link>
       <Link href="/register" className="rounded-full bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:brightness-110">
@@ -44,11 +45,11 @@ const SiteLayout = async ({ children }: { children: React.ReactNode }) => {
           </Link>
           <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className="rounded-full px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+              <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-full px-2.5 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
                 {n.label}
               </Link>
             ))}
-            <Link href="/for-schools" className="rounded-full px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+            <Link href="/for-schools" className="hidden xl:inline whitespace-nowrap rounded-full px-2.5 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
               For schools
             </Link>
           </nav>

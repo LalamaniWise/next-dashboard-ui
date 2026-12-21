@@ -5,6 +5,9 @@ import { materialAccessWhere } from "@/lib/materials";
 import { formatFileSize, materialTypeLabels, materialTypeStyles } from "@/lib/materialTypes";
 import { gradeLabel } from "@/lib/phases";
 import prisma from "@/lib/prisma";
+import { planPrice, viewerUnlocked } from "@/lib/subscriptions";
+import { getSettings } from "@/lib/schoolSettings";
+import { formatRand } from "@/lib/money";
 import { embedUrl, parseYouTubeId } from "@/lib/youtube";
 
 type Query = { [key: string]: string | undefined };
@@ -34,16 +37,27 @@ const GradeResources = async ({
   basePath: string;
   query: Query;
 }) => {
-  const access = await materialAccessWhere(role, userId);
+  const [access, unlocked, settings] = await Promise.all([
+    materialAccessWhere(role, userId),
+    viewerUnlocked(role, userId),
+    getSettings(),
+  ]);
   const isStudent = role === "student";
 
-  const videoWhere: Prisma.VideoWhereInput = {
+  const gradeVideos: Prisma.VideoWhereInput = {
     status: "PUBLISHED",
     // An uploaded video shows once it's on YouTube
     youtubeUrl: { startsWith: "https://" },
     grades: { some: { id: grade.id } },
     ...(subject && { subjectName: subject.name }),
   };
+  // Once subscriptions start, only unlocked subjects' videos show
+  const videoWhere: Prisma.VideoWhereInput = unlocked
+    ? { AND: [gradeVideos, { subjectName: { in: unlocked.names } }] }
+    : gradeVideos;
+  const lockedVideos = unlocked
+    ? await prisma.video.count({ where: { AND: [gradeVideos, { subjectName: { notIn: unlocked.names } }] } })
+    : 0;
   const materialWhere: Prisma.MaterialWhereInput = {
     AND: [
       access ?? { id: -1 },
@@ -94,6 +108,23 @@ const GradeResources = async ({
 
   return (
     <div id="resources" className="flex flex-col gap-4">
+      {unlocked && (lockedVideos > 0 || unlocked.ids.length === 0) && (
+        <section className="card p-4 border border-amber-200 bg-amber-50 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-amber-900">
+              {unlocked.ids.length === 0 ? "Unlock your lessons" : "Some subjects are locked"}
+            </h2>
+            <p className="text-sm text-amber-800">
+              {lockedVideos > 0 && `${lockedVideos} lesson video${lockedVideos === 1 ? "" : "s"} and their tests are waiting. `}
+              Subscribe for {formatRand(planPrice(settings, 3))} (3 subjects) or {formatRand(planPrice(settings, 6))} (6 subjects)
+              to open videos, study material and tests.
+            </p>
+          </div>
+          <Link href="/list/subscribe" className="rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">
+            Subscribe
+          </Link>
+        </section>
+      )}
       <section className="card p-4">
         <h2 className="text-lg font-semibold">Lesson videos</h2>
         {videos.length === 0 ? (

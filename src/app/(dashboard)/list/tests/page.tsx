@@ -368,6 +368,14 @@ const LearnerTests = async ({ student, viewer }: { student: QuizLearner; viewer:
           ? "Multiple-choice tests on the lesson videos and study materials for your child's grade."
           : "One test for each lesson video and study material. You get one go at each, so watch or read first."}
       </p>
+      {student.unlocked && (
+        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          {student.unlocked.ids.length === 0
+            ? "Tests open once you subscribe. "
+            : "Tests for subjects you haven't unlocked are hidden. "}
+          <Link href="/list/subscribe" className="font-semibold underline">Subscribe</Link> for 3 or 6 subjects.
+        </p>
+      )}
       {quizzes.length === 0 ? (
         <p className="mt-3 text-sm text-gray-500">No tests have been published yet.</p>
       ) : (

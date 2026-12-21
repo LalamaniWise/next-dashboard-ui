@@ -7,7 +7,11 @@ import {
   Section,
   tint,
 } from "@/components/site/SiteBlocks";
+import Stars from "@/components/reviews/Stars";
+import { formatRand } from "@/lib/money";
 import prisma from "@/lib/prisma";
+import { planPrice } from "@/lib/subscriptions";
+import { publicTestimonials } from "@/lib/testimonials";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
 import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
@@ -40,9 +44,11 @@ const FAQ = [
 ];
 
 const HomePage = async () => {
-  const [settings, subjects] = await Promise.all([
+  const [settings, subjects, reviews, paperCount] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { name: true, formats: true }, orderBy: { name: "asc" } }),
+    prisma.subject.findMany({ select: { id: true, name: true, formats: true }, orderBy: { name: "asc" } }),
+    publicTestimonials(6),
+    prisma.pastPaper.count(),
   ]);
   const content = siteContent(settings);
 
@@ -97,17 +103,64 @@ const HomePage = async () => {
         <Section muted title="Subjects we offer" intro="Mathematics in all its forms, plus the sciences and commercial subjects that build on it.">
           <ul className="flex flex-wrap gap-2">
             {subjects.map((s) => (
-              <li key={s.name} className="rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-gray-100">
-                <span className="font-medium">{s.name}</span>
-                <span className="ml-2 text-xs text-gray-500">
-                  {parseFormats(s.formats).map((f) => formatLabels[f]).join(" · ")}
-                </span>
+              <li key={s.name}>
+                <Link href={`/subjects/${s.id}`} className="block rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-gray-100 hover:ring-[var(--brand)]">
+                  <span className="font-medium">{s.name}</span>
+                  <span className="ml-2 text-xs text-gray-500">
+                    {parseFormats(s.formats).map((f) => formatLabels[f]).join(" · ")}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
           <Link href="/subjects" className="mt-6 inline-block text-sm font-semibold text-[var(--brand)] hover:underline">
             Subject details →
           </Link>
+        </Section>
+      )}
+
+      <Section title="Lessons on your phone" intro="Tap a subject to see its tutorial videos, study material and tests.">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <p className="text-3xl font-bold text-gray-900">{formatRand(planPrice(settings, 3))}</p>
+            <p className="font-semibold text-gray-900">3 subjects</p>
+            <p className="mt-1 text-sm text-gray-600">Videos, study material and tests for {settings.subscriptionDays} days.</p>
+          </div>
+          <div className="rounded-2xl border-2 border-[var(--brand)] p-6 shadow-sm">
+            <p className="text-3xl font-bold text-gray-900">{formatRand(planPrice(settings, 6))}</p>
+            <p className="font-semibold text-gray-900">6 subjects</p>
+            <p className="mt-1 text-sm text-gray-600">Best value: double the subjects for {settings.subscriptionDays} days.</p>
+          </div>
+          <Link href="/past-papers" className={`${tint} flex flex-col justify-between rounded-2xl p-6 hover:shadow-sm`}>
+            <div>
+              <p className="text-3xl" aria-hidden>📝</p>
+              <p className="mt-2 font-semibold text-gray-900">Free past papers</p>
+              <p className="mt-1 text-sm text-gray-600">
+                {paperCount > 0 ? `${paperCount} collections` : "Collections"} of national and provincial papers and memos. No sign-in needed.
+              </p>
+            </div>
+            <span className="mt-4 text-sm font-semibold text-[var(--brand)]">Browse past papers →</span>
+          </Link>
+        </div>
+        <p className="mt-4 text-sm text-gray-500">Register as a student, then subscribe in the app with Paystack (card or Instant EFT).</p>
+      </Section>
+
+      {reviews.count > 0 && (
+        <Section muted title="What learners and parents say">
+          <div id="reviews" className="-mt-4 mb-6 flex items-center gap-3">
+            <Stars value={reviews.average} size="text-2xl" />
+            <span className="text-lg font-semibold text-gray-900">{reviews.average.toFixed(1)} out of 5</span>
+            <span className="text-sm text-gray-500">from {reviews.count} review{reviews.count === 1 ? "" : "s"}</span>
+          </div>
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {reviews.list.map((r) => (
+              <li key={r.id} className="flex flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                <Stars value={r.rating} />
+                <blockquote className="mt-3 flex-1 text-sm text-gray-700">&ldquo;{r.text}&rdquo;</blockquote>
+                <p className="mt-4 text-sm font-semibold text-gray-900">{r.displayName}</p>
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
 

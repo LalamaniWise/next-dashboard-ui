@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/schoolSettings";
 import { gradesSummary } from "@/lib/phases";
 import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const s = await getSettings();
@@ -43,7 +44,9 @@ const SubjectsPage = async () => {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {subjects.map((s) => (
               <article key={s.id} className="flex flex-col rounded-2xl border border-gray-100 p-6 shadow-sm">
-                <h2 className="text-lg font-semibold text-gray-900">{s.name}</h2>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  <Link href={`/subjects/${s.id}`} className="hover:text-[var(--brand)]">{s.name}</Link>
+                </h2>
                 <p className="mt-0.5 text-xs font-medium text-indigo-600">
                   {gradesSummary(s.grades.map((g) => g.level))}
                 </p>
@@ -75,6 +78,9 @@ const SubjectsPage = async () => {
                     );
                   })}
                 </ul>
+                <Link href={`/subjects/${s.id}`} className="mt-5 text-sm font-semibold text-[var(--brand)] hover:underline">
+                  Videos, study material and tests →
+                </Link>
               </article>
             ))}
           </div>

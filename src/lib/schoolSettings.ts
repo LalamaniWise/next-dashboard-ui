@@ -19,6 +19,11 @@ export const DEFAULT_SETTINGS = {
   showFeesPublicly: false,
   brandColor: "#4f46e5",
   logoFile: null as string | null,
+  socialWorkerSeenAt: null as Date | null,
+  subscriptionsFrom: null as Date | null,
+  subscription3Price: 5000,
+  subscription6Price: 10000,
+  subscriptionDays: 30,
 };
 
 // The row is only created the first time an admin saves settings
