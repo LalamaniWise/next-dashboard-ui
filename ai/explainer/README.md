@@ -1,6 +1,6 @@
 # Hologram explainer videos
 
-The CMS "IT nerd" stickman sits at his desk, a hologram pops out of the
+The CMS presenter (drawn in a clean comic style: black spiky hair, round eyes, black outfit) sits at his desk, a hologram pops out of the
 projector in front of him, and he teaches on it: he draws with his finger,
 drags and drops labels, taps answers in, and swipes the board clean. Each
 episode ends with the CMS extra classes promo, a quick-check question, and the
