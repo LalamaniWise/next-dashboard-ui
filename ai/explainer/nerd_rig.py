@@ -1,18 +1,23 @@
-"""A front-facing "IT nerd" stick figure, sitting on a rolling office chair.
+"""The CMS presenter, front-facing, sitting on a rolling office chair.
 
-Original CMS design: glowing white stick limbs, round black glasses, messy
-hair, a headset with a mic, and a CMS staff badge on a lanyard. His body and
-his arms are two separate drawings so his hands can reach in front of a
-hologram while his body stays behind it.
+Drawn in the clean comic style: white face with black ink outlines, big round
+eyes, black spiky hair, and an all-black long-sleeve outfit with a thin light
+rim so it reads against the dark lab. His body and his arms are two separate
+drawings so his hands can reach in front of a hologram while his body stays
+behind it.
 """
 import numpy as np
 from manim import *
 from rig import ik
+from comic_rig import tube
 
 LINE = "#F4F1E8"
 NEON = "#5FE3FF"
 INK = "#111111"
 CHAIR = "#1B2330"
+CLOTH = "#111111"
+RIM = "#9FB0C2"      # light edge on the black outfit
+SKIN = "#FFFFFF"
 YELLOW = "#FFCD03"
 BLUE = "#007AC7"
 
@@ -97,83 +102,95 @@ class Nerd:
                                           fill_color="#2C3747", fill_opacity=1).move_to(v(cx + s * 1.25, -1.15))
                          for s in (-1, 1)])
         g.add(back, stitch, rests)
-        # torso and neck (glowing white line)
-        mid = (hip + sh) / 2 + v(0.06 * np.sin(st["roll"]), 0)
-        torso = VMobject().set_points_smoothly([hip, mid, sh])
+        # torso: black long-sleeve top, white neck
         hc = self.head_center()
-        neck = Line(sh, hc + (sh - hc) * 0.55 / max(np.linalg.norm(sh - hc), 1e-6))
-        for m in (torso, neck):
-            g.add(m.copy().set_stroke(NEON, width=26, opacity=0.1))
-            g.add(m.set_stroke(LINE, width=10))
-        # lanyard and badge
-        bpos = sh + v(0.02, -0.72)
-        g.add(VMobject(stroke_color=BLUE, stroke_width=3).set_points_as_corners(
-            [sh + v(-0.12, 0.05), bpos + v(0, 0.2), sh + v(0.12, 0.05)]))
-        g.add(self._badge.copy().move_to(bpos))
+        roll = 0.06 * np.sin(st["roll"])
+        top = [sh + v(-0.74, -0.2), sh + v(-0.5, 0.05), sh + v(0.5, 0.05), sh + v(0.74, -0.2),
+               (sh + hip) / 2 + v(0.68 + roll, 0.0), hip + v(0.62 + roll, 0.0), hip + v(-0.62 + roll, 0.0),
+               (sh + hip) / 2 + v(-0.68 + roll, 0.0)]
+        g.add(Polygon(*top, stroke_color=NEON, stroke_width=14, stroke_opacity=0.08, fill_opacity=0))
+        neck_top = hc + (sh - hc) * 0.4
+        g.add(tube([sh + v(0, -0.05), neck_top], 0.2, SKIN, stroke=INK, sw=3))
+        g.add(Polygon(*top, stroke_color=RIM, stroke_width=2.2, fill_color=CLOTH, fill_opacity=1).round_corners(0.14))
+        g.add(Line(hip + v(-0.56 + roll, 0.2), hip + v(0.56 + roll, 0.2), stroke_color="#3A3A3A", stroke_width=2))
+        g.add(ArcBetweenPoints(sh + v(-0.13, 0.03), sh + v(0.13, 0.03), angle=-PI * 0.6, stroke_color="#3A3A3A", stroke_width=2))
         g.add(self.build_head(hc))
         return g
 
     def build_head(self, c):
         st = self.st
-        r = self.HEAD_R
         t = self.clock()
         g = VGroup()
         yaw = st["yaw"] * 0.13
         rot = st["tilt"]
-        g.add(Circle(radius=r * 1.18, stroke_width=0, fill_color=NEON, fill_opacity=0.06).move_to(c))
-        g.add(Circle(radius=r, stroke_color=LINE, stroke_width=3, fill_color="#FFFFFF", fill_opacity=1).move_to(c))
-        g.add(self._hair.copy().move_to(c + v(0, r * 0.62)).rotate(rot, about_point=c))
-        # headset band, ear cups and mic
-        band = Arc(radius=r * 1.13, start_angle=0.12 * PI, angle=0.76 * PI, stroke_color="#2A2F38", stroke_width=7)
-        band.move_arc_center_to(c)
-        g.add(band)
-        cups = VGroup(*[RoundedRectangle(width=0.17, height=0.34, corner_radius=0.07, stroke_width=0,
-                                         fill_color="#2A2F38", fill_opacity=1).move_to(c + v(s * r * 1.02, -0.02))
-                        for s in (-1, 1)])
-        g.add(cups)
-        mouth = c + v(yaw, -0.27)
-        mic_end = mouth + v(-0.17, -0.04)
-        g.add(VMobject(stroke_color="#2A2F38", stroke_width=4).set_points_smoothly(
-            [c + v(-r * 1.02, -0.12), c + v(-r * 0.85, -0.3), mic_end]))
-        g.add(Dot(mic_end, radius=0.035, color=NEON))
-        # brows, glasses, eyes
+        rx, ry = 0.44, 0.52
+        g.add(Ellipse(width=rx * 2.7, height=ry * 2.5, stroke_width=0, fill_color=NEON, fill_opacity=0.05).move_to(c))
+        # ears, face
+        for sd in (-1, 1):
+            g.add(Ellipse(width=0.16, height=0.24, stroke_color=INK, stroke_width=3, fill_color=SKIN, fill_opacity=1)
+                  .move_to(c + v(sd * (rx - 0.01), -0.05)))
+        g.add(Ellipse(width=rx * 2, height=ry * 2, stroke_color=INK, stroke_width=3.2, fill_color=SKIN, fill_opacity=1).move_to(c))
+        g.add(self.build_hair(c, rx, ry))
+        # big round comic eyes, looking where he looks
         look = st["look"]
         gaze = v(0, 0)
         if look is not None:
             d = look - c
             gaze = d / max(np.linalg.norm(d), 1e-6) * 0.045
         blink = (t % 3.7) > 3.58
-        for s in (-1, 1):
-            e = c + v(s * 0.19 + yaw, 0.03)
-            b0 = e + v(-0.1, 0.25 + 0.06 * st["brows"] + 0.03 * s * st["brows"] * 0)
-            g.add(Line(b0, b0 + v(0.2, -0.05 * s * st["brows"] * 0 + (0.04 if st["brows"] < 0 and s > 0 else 0)
-                                     - (0.04 if st["brows"] < 0 and s < 0 else 0)),
-                       stroke_color=INK, stroke_width=5))
+        for sd in (-1, 1):
+            e = c + v(sd * 0.15 + yaw, 0.02)
             if blink:
-                g.add(Line(e + v(-0.06, 0), e + v(0.06, 0), stroke_color=INK, stroke_width=4))
+                g.add(Line(e + v(-0.1, 0), e + v(0.1, 0), stroke_color=INK, stroke_width=3.5))
             else:
-                g.add(Dot(e + gaze, radius=0.048, color=INK))
-            g.add(Circle(radius=0.16, stroke_color=INK, stroke_width=6, fill_color=NEON, fill_opacity=0.08).move_to(e))
-            g.add(Arc(radius=0.11, start_angle=0.55 * PI, angle=0.35 * PI, stroke_color="#FFFFFF",
-                      stroke_width=3, stroke_opacity=0.5 + 0.5 * st["glint"]).move_arc_center_to(e))
-        g.add(Line(c + v(-0.03 + yaw, 0.05), c + v(0.03 + yaw, 0.05), stroke_color=INK, stroke_width=5))
-        # mouth: opens with the voice, smiles otherwise
+                g.add(Circle(radius=0.12, stroke_color=INK, stroke_width=3, fill_color=SKIN, fill_opacity=1).move_to(e))
+                g.add(Dot(e + gaze, radius=0.045, color=INK))
+                g.add(Dot(e + gaze + v(0.015, 0.018), radius=0.012, color=SKIN))
+            if abs(st["brows"]) > 0.05:
+                b0 = e + v(0, 0.2 + 0.04 * st["brows"])
+                tiltb = -0.05 * sd * np.sign(st["brows"]) * (st["brows"] < 0)
+                g.add(Line(b0 + v(-0.08, -tiltb), b0 + v(0.08, tiltb), stroke_color=INK, stroke_width=3))
+        # small nose
+        g.add(Arc(radius=0.045, start_angle=PI * 1.1, angle=PI * 0.8, stroke_color=INK, stroke_width=2.5)
+              .move_to(c + v(yaw, -0.12)))
+        # mouth: opens with the voice, small smile otherwise
+        mouth = c + v(yaw, -0.3)
         o = self.talk()
         if o > 0.08:
-            g.add(Ellipse(width=0.2, height=0.05 + 0.13 * o, stroke_color=INK, stroke_width=3,
-                          fill_color="#5A1A1A", fill_opacity=1).move_to(mouth))
+            g.add(Ellipse(width=0.1 + 0.05 * o, height=0.03 + 0.1 * o, stroke_color=INK, stroke_width=2.5,
+                          fill_color=INK, fill_opacity=1).move_to(mouth))
         else:
             sm = st["smile"]
-            g.add(Arc(radius=0.13, start_angle=PI * (1.5 - 0.3 * (0.4 + sm)), angle=PI * 0.6 * (0.4 + sm),
-                      stroke_color=INK, stroke_width=3.5).move_to(mouth + v(0, 0.02 * sm)))
+            g.add(Arc(radius=0.08, start_angle=PI * (1.5 - 0.3 * (0.4 + sm)), angle=PI * 0.6 * (0.4 + sm),
+                      stroke_color=INK, stroke_width=2.6).move_to(mouth + v(0, 0.015 * sm)))
         if abs(rot) > 1e-3:
             for m in g:
                 m.rotate(rot, about_point=c)
         return g
 
+    def build_hair(self, c, rx, ry):
+        """Messy black spikes sticking up and out, with a short fringe."""
+        tips = [(196, 1.3), (176, 1.48), (156, 1.55), (134, 1.62), (112, 1.58), (90, 1.66), (68, 1.6),
+                (46, 1.55), (24, 1.45), (4, 1.3), (-14, 1.12)]
+        pts = [c + v(np.cos(206 * DEGREES) * rx * 1.02, np.sin(206 * DEGREES) * ry * 0.95)]
+        for i, (a, k) in enumerate(tips):
+            a0 = (a + 10) * DEGREES
+            pts.append(c + v(np.cos(a0) * rx * 1.02, np.sin(a0) * ry * 1.0 + 0.02))
+            ta = (a + 3 * np.sin(i * 1.9)) * DEGREES
+            pts.append(c + v(np.cos(ta) * rx * k, np.sin(ta) * ry * k * 0.92 + 0.04))
+        pts.append(c + v(np.cos(-26 * DEGREES) * rx * 1.02, np.sin(-26 * DEGREES) * ry * 0.95))
+        # fringe: a jagged edge across the forehead
+        fringe = []
+        for i, x in enumerate(np.linspace(0.92, -0.92, 9)):
+            y = 0.34 + 0.12 * (1 - x * x) - (0.1 if i % 2 else 0.0)
+            fringe.append(c + v(x * rx, y * ry * 1.25))
+        hair = VMobject(stroke_color=RIM, stroke_width=1.6, fill_color=INK, fill_opacity=1)
+        hair.set_points_as_corners(pts + fringe + [pts[0]])
+        return hair
+
     def arm_points(self, side):
         st = self.st
-        sh = self.shoulder() + v(side * 0.1, -0.05)
+        sh = self.shoulder() + v(side * 0.6, -0.2)
         hand = st["handR" if side > 0 else "handL"]
         e1, end = ik(sh, hand, self.UPPER, self.FORE, bend=1)
         e2, _ = ik(sh, hand, self.UPPER, self.FORE, bend=-1)
@@ -186,15 +203,12 @@ class Nerd:
         g = VGroup()
         for side in (-1, 1):
             sh, el, hand = self.arm_points(side)
-            limb = VMobject(joint_type=LineJointType.ROUND, cap_style=CapStyleType.ROUND)
-            a, b, c = sh, el, hand
-            p1, p2 = b + (a - b) * 0.16, b + (c - b) * 0.16
-            limb.set_points_as_corners([a, p1])
-            limb.add_quadratic_bezier_curve_to(b, p2)
-            limb.add_line_to(c)
-            g.add(limb.copy().set_stroke(NEON, width=26, opacity=0.1))
-            g.add(limb.set_stroke(LINE, width=10))
-            g.add(Dot(hand, radius=0.1, color=LINE))
+            g.add(VMobject().set_points_smoothly([sh, el, hand]).set_stroke(NEON, width=24, opacity=0.08))
+            wrist = hand + (el - hand) * 0.12 / max(np.linalg.norm(el - hand), 1e-6)
+            g.add(tube([sh, el, wrist], 0.36, CLOTH, stroke=RIM, sw=2.2))
+            d = hand - el
+            g.add(Ellipse(width=0.3, height=0.24, stroke_color=INK, stroke_width=3, fill_color=SKIN, fill_opacity=1)
+                  .rotate(np.arctan2(d[1], d[0])).move_to(hand))
             touch = st["touchR" if side > 0 else "touchL"]
             if touch > 0.02:
                 g.add(Dot(hand, radius=0.22 * touch, color=NEON, fill_opacity=0.25 * touch))
