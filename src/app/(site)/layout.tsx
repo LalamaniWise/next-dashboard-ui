@@ -2,6 +2,9 @@ import { auth } from "@/lib/auth";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
 import Image from "next/image";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import ThemeToggle from "@/components/site/ThemeToggle";
+import "./site-theme.css";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -15,10 +18,12 @@ const NAV = [
 
 // The public website: header, footer and the school's accent colour
 const SiteLayout = async ({ children }: { children: React.ReactNode }) => {
-  const [settings, { role }] = await Promise.all([getSettings(), auth()]);
+  const [settings, { role }, jar] = await Promise.all([getSettings(), auth(), cookies()]);
+  const saved = jar.get("site_theme")?.value;
+  const theme = saved === "dark" || saved === "light" ? saved : "system";
   const { logoUrl } = siteContent(settings);
   // The school's colours: navy, red and mustard
-  const palette = { "--navy": "#0E2148", "--red": "#D62839", "--mustard": "#E3A817", "--brand": "#0E2148" } as React.CSSProperties;
+  const palette = { "--navy": "#0E2148", "--red": "#D62839", "--mustard": "#E3A817" } as React.CSSProperties;
 
   const accountLinks = role ? (
     <Link href={`/${role}`} className="whitespace-nowrap rounded-full bg-[var(--red)] px-4 py-2 text-sm font-semibold text-white hover:brightness-110">
@@ -36,15 +41,15 @@ const SiteLayout = async ({ children }: { children: React.ReactNode }) => {
   );
 
   return (
-    <div style={palette} className="min-h-screen flex flex-col bg-white text-gray-800">
+    <div style={palette} data-site-theme={theme} className="site-page min-h-screen flex flex-col bg-white text-gray-800 [--brand:#0E2148]">
       <header className="sticky top-0 z-40 border-b border-gray-100 bg-white/95 backdrop-blur">
         <div aria-hidden className="flex h-1">
           <span className="flex-[3] bg-[var(--navy)]" /><span className="flex-1 bg-[var(--red)]" /><span className="flex-1 bg-[var(--mustard)]" />
         </div>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Link href="/" className="flex items-center gap-2 min-w-0">
-            <Image src={logoUrl} alt="" width={56} height={56} unoptimized className="h-12 w-12 sm:h-14 sm:w-14 object-contain" />
-            <span className="max-w-[12rem] font-bold leading-tight text-[var(--navy)] lg:text-sm xl:max-w-none xl:text-base">{settings.schoolName}</span>
+            <Image src={logoUrl} alt="" width={56} height={56} unoptimized className="h-12 w-12 sm:h-14 sm:w-14 rounded-md bg-white object-contain p-0.5" />
+            <span className="max-w-[12rem] font-bold leading-tight text-[var(--navy)] lg:max-w-[13rem] lg:text-sm">{settings.schoolName}</span>
           </Link>
           <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
             {NAV.map((n) => (
@@ -56,9 +61,14 @@ const SiteLayout = async ({ children }: { children: React.ReactNode }) => {
               For schools
             </Link>
           </nav>
-          <div className="hidden lg:flex items-center gap-1">{accountLinks}</div>
+          <div className="hidden lg:flex items-center gap-2">
+            <ThemeToggle initial={theme} />
+            {accountLinks}
+          </div>
           {/* Small screens: a menu that works without JavaScript */}
-          <details className="lg:hidden relative">
+          <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle initial={theme} />
+          <details className="relative">
             <summary className="list-none cursor-pointer rounded-full bg-[var(--navy)] px-4 py-1.5 text-sm font-semibold text-white">
               Menu
             </summary>
@@ -71,6 +81,7 @@ const SiteLayout = async ({ children }: { children: React.ReactNode }) => {
               <div className="mt-2 flex flex-wrap gap-2 border-t border-gray-100 pt-2">{accountLinks}</div>
             </div>
           </details>
+          </div>
         </div>
       </header>
 
