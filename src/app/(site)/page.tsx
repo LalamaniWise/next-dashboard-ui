@@ -129,7 +129,7 @@ const HomePage = async () => {
           </Link>
         </div>
         <p className="mt-4 text-sm text-gray-500">
-          Pay with Payfast (card or Instant EFT). New learner?{" "}
+          Pay with Paystack (card or Instant EFT). New learner?{" "}
           <Link href="/register" className="font-semibold text-[var(--brand)] hover:underline">Register first</Link>, then subscribe.
         </p>
       </Section>

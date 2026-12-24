@@ -963,9 +963,9 @@ model PastPaper {
   @@index([year])
 }
 
-// SUBSCRIPTIONS: R50 for 3 subjects or R100 for 6, paid with Payfast.
+// SUBSCRIPTIONS: R50 for 3 subjects or R100 for 6, paid with Paystack.
 // A row is made when the learner (or a parent) starts paying and becomes
-// ACTIVE once Payfast confirms the payment.
+// ACTIVE once Paystack confirms the payment.
 enum SubscriptionStatus {
   PENDING
   ACTIVE
@@ -979,7 +979,7 @@ model Subscription {
   // Cents
   amount       Int
   status       SubscriptionStatus    @default(PENDING)
-  // Our reference, sent to Payfast as m_payment_id
+  // Paystack's transaction reference
   reference    String                @unique
   paidAt       DateTime?
   startsAt     DateTime?
@@ -987,7 +987,7 @@ model Subscription {
   // The learner or parent who paid
   createdById  String
   createdAt    DateTime              @default(now())
-  // AUTO-RENEW: the card Payfast saved (its token, in authorizationCode) is charged
+  // AUTO-RENEW: Paystack's saved card (reusable authorization) is charged
   // again the day before this subscription ends
   autoRenew         Boolean          @default(false)
   authorizationCode String?
