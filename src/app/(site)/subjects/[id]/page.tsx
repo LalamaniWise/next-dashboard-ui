@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/schoolSettings";
 import { planPrice, subscriptionsActive, viewerUnlocked } from "@/lib/subscriptions";
 import type { Metadata } from "next";
 import Link from "next/link";
+import LockedItems, { type LockedItem, type PromptInfo } from "@/components/subscriptions/LockedItems";
 import { notFound } from "next/navigation";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ grade?: string }> };
@@ -18,10 +19,6 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   const subject = await prisma.subject.findUnique({ where: { id: parseInt(id) || -1 }, select: { name: true } });
   return { title: `${subject?.name ?? "Subject"} · ${s.schoolName}` };
 };
-
-const Lock = () => (
-  <span aria-label="Locked" title="Register and subscribe to open" className="text-gray-400">🔒</span>
-);
 
 // One subject on the public website: what's inside (lesson videos, study
 // material, tests) and how to unlock it. Titles are public; opening them
@@ -70,6 +67,21 @@ const SubjectPage = async ({ params, searchParams }: Props) => {
   const learner = role === "student" || role === "parent";
   const open = !!userId && (!learner || !unlocked || unlocked.ids.includes(subject.id));
 
+  const freeUntil =
+    !subscriptionsActive(settings) && settings.subscriptionsFrom
+      ? settings.subscriptionsFrom.toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Johannesburg" })
+      : null;
+  const info: PromptInfo = { signedIn: !!userId, p3, p6, days: settings.subscriptionDays, freeUntil };
+  const videoItems: LockedItem[] = videos.map((v) => ({
+    key: `v${v.id}`, kind: "video", title: v.title, test: v.quiz?.status === "PUBLISHED",
+    sub: `${gradesSummary(v.grades.map((g) => g.level))}${v.topic ? ` · ${v.topic}` : ""}`,
+  }));
+  const materialItems: LockedItem[] = materials.map((m) => ({
+    key: `m${m.id}`, kind: "material", title: m.title, test: m.quiz?.status === "PUBLISHED",
+    sub: `${materialTypeLabels[m.type]}${m.grade ? ` · Grade ${m.grade.level}` : ""}`,
+  }));
+  const row = "flex items-center gap-3 p-3 text-sm hover:bg-gray-50";
+
   const access = !userId ? (
     <div className="flex flex-wrap items-center gap-3">
       <Link href="/register" className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110">
@@ -102,8 +114,7 @@ const SubjectPage = async ({ params, searchParams }: Props) => {
               {open
                 ? "You have access to this subject."
                 : `Register as a student, then subscribe: ${p3} for 3 subjects or ${p6} for 6, for ${settings.subscriptionDays} days.`}
-              {!subscriptionsActive(settings) && settings.subscriptionsFrom && !userId &&
-                ` Registered learners get everything free until ${settings.subscriptionsFrom.toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Johannesburg" })}.`}
+              {freeUntil && !userId && ` Registered learners get everything free until ${freeUntil}.`}
             </p>
           </div>
           {access}
@@ -127,21 +138,24 @@ const SubjectPage = async ({ params, searchParams }: Props) => {
             {videos.length === 0 ? (
               <p className="mt-2 text-sm text-gray-500">Videos for this subject are coming soon.</p>
             ) : (
-              <ul className="mt-3 flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-100">
-                {videos.map((v) => (
-                  <li key={v.id} className="flex items-center gap-3 p-3 text-sm">
-                    {!open && <Lock />}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-gray-900">{v.title}</p>
-                      <p className="text-xs text-gray-500">
-                        {gradesSummary(v.grades.map((g) => g.level))}
-                        {v.topic ? ` · ${v.topic}` : ""}
-                      </p>
-                    </div>
-                    {v.quiz?.status === "PUBLISHED" && <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">+ test</span>}
-                  </li>
-                ))}
-              </ul>
+              open ? (
+                <ul className="mt-3 flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-100">
+                  {videos.map((v, i) => (
+                    <li key={v.id}>
+                      <Link href={`/list/videos/${v.id}`} className={row}>
+                        <span aria-hidden>▶️</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-gray-900">{v.title}</span>
+                          <span className="block text-xs text-gray-500">{videoItems[i].sub}</span>
+                        </span>
+                        {videoItems[i].test && <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">+ test</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <LockedItems items={videoItems} info={info} className="mt-3" />
+              )
             )}
           </section>
           <section>
@@ -149,21 +163,24 @@ const SubjectPage = async ({ params, searchParams }: Props) => {
             {materials.length === 0 ? (
               <p className="mt-2 text-sm text-gray-500">Study material for this subject is coming soon.</p>
             ) : (
-              <ul className="mt-3 flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-100">
-                {materials.map((m) => (
-                  <li key={m.id} className="flex items-center gap-3 p-3 text-sm">
-                    {!open && <Lock />}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-gray-900">{m.title}</p>
-                      <p className="text-xs text-gray-500">
-                        {materialTypeLabels[m.type]}
-                        {m.grade ? ` · Grade ${m.grade.level}` : ""}
-                      </p>
-                    </div>
-                    {m.quiz?.status === "PUBLISHED" && <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">+ test</span>}
-                  </li>
-                ))}
-              </ul>
+              open ? (
+                <ul className="mt-3 flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-100">
+                  {materials.map((m, i) => (
+                    <li key={m.id}>
+                      <a href={`/api/materials/${m.id}`} className={row}>
+                        <span aria-hidden>📄</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-gray-900">{m.title}</span>
+                          <span className="block text-xs text-gray-500">{materialItems[i].sub}</span>
+                        </span>
+                        {materialItems[i].test && <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">+ test</span>}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <LockedItems items={materialItems} info={info} className="mt-3" />
+              )
             )}
           </section>
         </div>
