@@ -141,6 +141,9 @@ const SubscribeForm = ({
       </button>
       <p className="text-xs text-gray-500">
         You&apos;ll pay on Paystack&apos;s secure page (card, Instant EFT and more), then come straight back here.
+        Card payments renew automatically; you can switch that off any time. By paying you agree to our{" "}
+        <a href="/terms" target="_blank" className="underline">terms</a> and{" "}
+        <a href="/refunds" target="_blank" className="underline">refund policy</a>.
       </p>
     </form>
   );

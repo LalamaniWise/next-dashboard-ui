@@ -121,7 +121,9 @@ const SiteLayout = async ({ children }: { children: React.ReactNode }) => {
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-white/50">
             <span>
               © {new Date().getFullYear()} {settings.schoolName} ·{" "}
-              <Link href="/privacy" className="hover:text-white">Privacy notice</Link>
+              <Link href="/privacy" className="hover:text-white">Privacy notice</Link> ·{" "}
+              <Link href="/terms" className="hover:text-white">Terms</Link> ·{" "}
+              <Link href="/refunds" className="hover:text-white">Refunds</Link>
             </span>
             <Link href="/for-schools" className="hover:text-white">
               Run your school on this system →
