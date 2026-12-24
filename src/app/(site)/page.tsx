@@ -13,7 +13,6 @@ import prisma from "@/lib/prisma";
 import { planPrice } from "@/lib/subscriptions";
 import { publicTestimonials } from "@/lib/testimonials";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
-import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -44,9 +43,8 @@ const FAQ = [
 ];
 
 const HomePage = async () => {
-  const [settings, subjects, reviews, paperCount] = await Promise.all([
+  const [settings, reviews, paperCount] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { id: true, name: true, formats: true }, orderBy: { name: "asc" } }),
     publicTestimonials(6),
     prisma.pastPaper.count(),
   ]);
@@ -98,26 +96,6 @@ const HomePage = async () => {
           ))}
         </div>
       </Section>
-
-      {subjects.length > 0 && (
-        <Section muted title="Subjects we offer" intro="Mathematics in all its forms, plus the sciences and commercial subjects that build on it.">
-          <ul className="flex flex-wrap gap-2">
-            {subjects.map((s) => (
-              <li key={s.name}>
-                <Link href={`/subjects/${s.id}`} className="block rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-gray-100 hover:ring-[var(--brand)]">
-                  <span className="font-medium">{s.name}</span>
-                  <span className="ml-2 text-xs text-gray-500">
-                    {parseFormats(s.formats).map((f) => formatLabels[f]).join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href="/subjects" className="mt-6 inline-block text-sm font-semibold text-[var(--brand)] hover:underline">
-            Subject details →
-          </Link>
-        </Section>
-      )}
 
       <Section title="Lessons on your phone" intro="Tap a subject to see its tutorial videos, study material and tests.">
         <div className="grid gap-4 md:grid-cols-3">
