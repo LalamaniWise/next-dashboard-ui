@@ -3,9 +3,10 @@ import {
   FeatureCard,
   LESSON_TYPES,
   PrimaryLink,
+  HeroShapes,
   SecondaryLink,
   Section,
-  tint,
+  Underline,
 } from "@/components/site/SiteBlocks";
 import Stars from "@/components/reviews/Stars";
 import { formatRand } from "@/lib/money";
@@ -13,7 +14,6 @@ import prisma from "@/lib/prisma";
 import { planPrice } from "@/lib/subscriptions";
 import { publicTestimonials } from "@/lib/testimonials";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
-import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -44,9 +44,8 @@ const FAQ = [
 ];
 
 const HomePage = async () => {
-  const [settings, subjects, reviews, paperCount] = await Promise.all([
+  const [settings, reviews, paperCount] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { id: true, name: true, formats: true }, orderBy: { name: "asc" } }),
     publicTestimonials(6),
     prisma.pastPaper.count(),
   ]);
@@ -55,16 +54,16 @@ const HomePage = async () => {
   return (
     <>
       {/* HERO */}
-      <section className={`${tint} border-b border-gray-100`}>
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1.2fr_1fr]">
+      <section className="relative overflow-hidden bg-[var(--navy)] text-white">
+        <HeroShapes />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-[var(--brand)]">
-              Mathematics &amp; science tutoring
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[var(--mustard)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--red)]" /> Mathematics &amp; science tutoring
             </p>
-            <h1 className="mt-3 text-4xl md:text-6xl font-bold tracking-tight text-gray-900">
-              {settings.schoolName}
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-gray-600">{content.tagline}</p>
+            <h1 className="mt-4 text-4xl md:text-6xl font-bold tracking-tight">{settings.schoolName}</h1>
+            <Underline light />
+            <p className="mt-5 max-w-xl text-lg text-white/80">{content.tagline}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <PrimaryLink href="/register">Register now</PrimaryLink>
               <SecondaryLink href="/subjects">See our subjects</SecondaryLink>
@@ -74,17 +73,17 @@ const HomePage = async () => {
                 href={`https://wa.me/${settings.whatsapp}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-block text-sm font-medium text-gray-600 hover:text-[var(--brand)]"
+                className="mt-5 inline-block text-sm font-medium text-white/75 hover:text-[var(--mustard)]"
               >
                 Questions? Chat to us on WhatsApp →
               </a>
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {LESSON_TYPES.map((t) => (
-              <div key={t.title} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+            {LESSON_TYPES.map((t, i) => (
+              <div key={t.title} className={`rounded-2xl bg-white p-5 text-gray-900 shadow-lg ring-1 ring-black/5 border-l-4 ${["border-l-[var(--red)]", "border-l-[var(--mustard)]", "border-l-[var(--mustard)]", "border-l-[var(--red)]"][i % 4]}`}>
                 <span aria-hidden className="text-2xl">{t.icon}</span>
-                <p className="mt-2 font-semibold text-gray-900">{t.title}</p>
+                <p className="mt-2 font-semibold text-[var(--navy)]">{t.title}</p>
               </div>
             ))}
           </div>
@@ -99,50 +98,40 @@ const HomePage = async () => {
         </div>
       </Section>
 
-      {subjects.length > 0 && (
-        <Section muted title="Subjects we offer" intro="Mathematics in all its forms, plus the sciences and commercial subjects that build on it.">
-          <ul className="flex flex-wrap gap-2">
-            {subjects.map((s) => (
-              <li key={s.name}>
-                <Link href={`/subjects/${s.id}`} className="block rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-gray-100 hover:ring-[var(--brand)]">
-                  <span className="font-medium">{s.name}</span>
-                  <span className="ml-2 text-xs text-gray-500">
-                    {parseFormats(s.formats).map((f) => formatLabels[f]).join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href="/subjects" className="mt-6 inline-block text-sm font-semibold text-[var(--brand)] hover:underline">
-            Subject details →
-          </Link>
-        </Section>
-      )}
-
       <Section title="Lessons on your phone" intro="Tap a subject to see its tutorial videos, study material and tests.">
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-gray-100 p-6 shadow-sm">
-            <p className="text-3xl font-bold text-gray-900">{formatRand(planPrice(settings, 3))}</p>
+          <div className="rounded-2xl border border-gray-100 border-t-4 border-t-[var(--navy)] bg-white p-6 shadow-sm">
+            <p className="text-3xl font-bold text-[var(--navy)]">{formatRand(planPrice(settings, 3))}</p>
             <p className="font-semibold text-gray-900">3 subjects</p>
             <p className="mt-1 text-sm text-gray-600">Videos, study material and tests for {settings.subscriptionDays} days.</p>
+            <Link href="/list/subscribe" className="mt-5 inline-block rounded-full bg-[var(--red)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110">
+              Subscribe
+            </Link>
           </div>
-          <div className="rounded-2xl border-2 border-[var(--brand)] p-6 shadow-sm">
-            <p className="text-3xl font-bold text-gray-900">{formatRand(planPrice(settings, 6))}</p>
+          <div className="relative rounded-2xl border-2 border-[var(--mustard)] bg-white p-6 shadow-md">
+            <span className="absolute -top-3 right-5 rounded-full bg-[var(--red)] px-3 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Best value</span>
+            <p className="text-3xl font-bold text-[var(--navy)]">{formatRand(planPrice(settings, 6))}</p>
             <p className="font-semibold text-gray-900">6 subjects</p>
             <p className="mt-1 text-sm text-gray-600">Best value: double the subjects for {settings.subscriptionDays} days.</p>
+            <Link href="/list/subscribe" className="mt-5 inline-block rounded-full bg-[var(--red)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110">
+              Subscribe
+            </Link>
           </div>
-          <Link href="/past-papers" className={`${tint} flex flex-col justify-between rounded-2xl p-6 hover:shadow-sm`}>
+          <Link href="/past-papers" className="flex flex-col justify-between rounded-2xl bg-[var(--navy)] p-6 text-white shadow-sm hover:shadow-md">
             <div>
               <p className="text-3xl" aria-hidden>📝</p>
-              <p className="mt-2 font-semibold text-gray-900">Free past papers</p>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-2 font-semibold text-[var(--mustard)]">Free past papers</p>
+              <p className="mt-1 text-sm text-white/80">
                 {paperCount > 0 ? `${paperCount} collections` : "Collections"} of national and provincial papers and memos. No sign-in needed.
               </p>
             </div>
-            <span className="mt-4 text-sm font-semibold text-[var(--brand)]">Browse past papers →</span>
+            <span className="mt-4 text-sm font-semibold text-white">Browse past papers →</span>
           </Link>
         </div>
-        <p className="mt-4 text-sm text-gray-500">Register as a student, then subscribe in the app with Paystack (card or Instant EFT).</p>
+        <p className="mt-4 text-sm text-gray-500">
+          Pay with Paystack (card or Instant EFT). New learner?{" "}
+          <Link href="/register" className="font-semibold text-[var(--brand)] hover:underline">Register first</Link>, then subscribe.
+        </p>
       </Section>
 
       {reviews.count > 0 && (
@@ -167,8 +156,8 @@ const HomePage = async () => {
       <Section title="How it works">
         <ol className="grid gap-4 md:grid-cols-4">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="rounded-2xl border border-gray-100 p-6">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">
+            <li key={s.title} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <span className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${["bg-[var(--navy)] text-white", "bg-[var(--red)] text-white", "bg-[var(--mustard)] text-[var(--navy)]", "bg-[var(--navy)] text-white"][i]}`}>
                 {i + 1}
               </span>
               <h3 className="mt-3 font-semibold text-gray-900">{s.title}</h3>
@@ -189,10 +178,10 @@ const HomePage = async () => {
       <Section title="Questions parents ask">
         <div className="grid gap-3 md:grid-cols-2">
           {FAQ.map((f) => (
-            <details key={f.q} className="group rounded-2xl border border-gray-100 p-5 open:shadow-sm">
-              <summary className="cursor-pointer list-none font-semibold text-gray-900 flex justify-between gap-4">
+            <details key={f.q} className="group rounded-2xl border border-gray-100 border-l-4 border-l-[var(--mustard)] p-5 open:shadow-sm">
+              <summary className="cursor-pointer list-none font-semibold text-[var(--navy)] flex justify-between gap-4">
                 {f.q}
-                <span aria-hidden className="text-[var(--brand)] group-open:rotate-45 transition">+</span>
+                <span aria-hidden className="text-xl leading-none text-[var(--red)] group-open:rotate-45 transition">+</span>
               </summary>
               <p className="mt-2 text-sm text-gray-600">{f.a}</p>
             </details>
