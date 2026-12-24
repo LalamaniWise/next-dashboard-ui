@@ -5,7 +5,7 @@ import InviteFriends from "@/components/subscriptions/InviteFriends";
 import { ensureReferralCode } from "@/lib/subscriptionActions";
 import { auth } from "@/lib/auth";
 import { formatRand } from "@/lib/money";
-import { paystackReady } from "@/lib/paystack";
+import { payfastReady } from "@/lib/payfast";
 import prisma from "@/lib/prisma";
 import { planPrice, subscriptionSummary } from "@/lib/subscriptions";
 
@@ -13,7 +13,7 @@ const day = (d: Date) =>
   d.toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Johannesburg" });
 
 // Learners (and parents, for each child) unlock subjects: R50 for 3 or
-// R100 for 6, paid with Paystack
+// R100 for 6, paid with Payfast
 const SubscribePage = async ({ searchParams }: { searchParams: Promise<{ child?: string }> }) => {
   const [{ userId, role }, { child }] = await Promise.all([auth(), searchParams]);
   if (!userId) return null;
@@ -121,7 +121,7 @@ const SubscribePage = async ({ searchParams }: { searchParams: Promise<{ child?:
       {!student.fullAccess && (
         <div className="card p-6">
           <h2 className="mb-4 text-lg font-semibold">{active.length ? "Renew or add subjects" : "Subscribe"}</h2>
-          {paystackReady() ? (
+          {payfastReady() ? (
             <SubscribeForm
               studentId={student.id}
               subjects={subjects}

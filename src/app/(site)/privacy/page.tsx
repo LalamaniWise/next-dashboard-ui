@@ -34,7 +34,7 @@ const PrivacyPage = async () => {
             <li><b>Learners:</b> name, date of birth, grade, school, subjects, contact details, and the guardian details given at registration.</li>
             <li><b>Learning records:</b> attendance, results, test and practice answers, progress, certificates, and questions asked to NOVA (the study tutor).</li>
             <li><b>Parents and guardians:</b> name, contact details and the children linked to the account.</li>
-            <li><b>Payments:</b> invoices, payments and subscriptions. Card details are handled by Paystack; we only keep the card type and last four digits.</li>
+            <li><b>Payments:</b> invoices, payments and subscriptions. Card details are handled by Payfast; we never see or keep them.</li>
             <li><b>Technical:</b> sign-in records and notification settings needed to keep accounts secure and working.</li>
           </ul>
 
@@ -59,7 +59,7 @@ const PrivacyPage = async () => {
           <p>We use trusted service providers who process information for us under agreements to keep it secure:</p>
           <ul>
             <li>Vercel (hosting and file storage) and Turso (database).</li>
-            <li>Paystack (payments).</li>
+            <li>Payfast (payments).</li>
             <li>Meta WhatsApp Business (WhatsApp messages), and our email provider.</li>
             <li>Anthropic (Claude), which writes tests and practice questions and powers NOVA. What learners type to NOVA is sent to Anthropic to get an answer.</li>
             <li>Zoom or Microsoft Teams (online lessons) and YouTube (lesson videos).</li>

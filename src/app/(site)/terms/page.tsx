@@ -56,16 +56,16 @@ const TermsPage = async () => {
 
           <H>Payments</H>
           <ul>
-            <li>Payments are in South African rand and are processed by Paystack (card, Instant EFT and the other ways Paystack offers).</li>
-            <li>We never see or store your full card number; we only keep the card type and last four digits.</li>
-            <li>Paystack emails you a receipt for every payment.</li>
+            <li>Payments are in South African rand and are processed by Payfast (card, Instant EFT and the other ways Payfast offers).</li>
+            <li>We never see or store your card details; Payfast keeps them safe.</li>
+            <li>Payfast emails you a receipt for every payment.</li>
           </ul>
 
           <H>Automatic renewal</H>
           <ul>
             <li>
-              If you pay by card, your subscription renews automatically: about a day before it ends, we charge the same card
-              the current price for the same number of subjects, and you get a message when it&apos;s done.
+              If you choose automatic renewal (it means paying by card), Payfast saves your card, and about a day before your subscription ends we charge it
+              the current price for the same subjects. You get a message when it&apos;s done.
             </li>
             <li>
               You can switch automatic renewal off at any time under <b>Subscribe</b> in the app. Your subscription then
