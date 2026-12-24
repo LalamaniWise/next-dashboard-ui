@@ -84,7 +84,7 @@ const SubjectPage = async ({ params, searchParams }: Props) => {
 
   const access = !userId ? (
     <div className="flex flex-wrap items-center gap-3">
-      <Link href="/register" className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110">
+      <Link href="/register" className="rounded-full bg-[var(--red)] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110">
         Register as a student
       </Link>
       <Link href="/sign-in" className="text-sm font-medium text-gray-700 hover:text-[var(--brand)]">Already registered? Sign in</Link>
