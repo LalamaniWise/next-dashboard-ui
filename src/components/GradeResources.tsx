@@ -11,6 +11,7 @@ import { planPrice, viewerUnlocked } from "@/lib/subscriptions";
 import { getSettings } from "@/lib/schoolSettings";
 import { formatRand } from "@/lib/money";
 import { embedUrl, parseYouTubeId } from "@/lib/youtube";
+import LockedItems, { type LockedItem } from "@/components/subscriptions/LockedItems";
 
 type Query = { [key: string]: string | undefined };
 
@@ -58,9 +59,36 @@ const GradeResources = async ({
   const videoWhere: Prisma.VideoWhereInput = unlocked
     ? { AND: [gradeVideos, { subjectName: { in: unlocked.names } }] }
     : gradeVideos;
-  const lockedVideos = unlocked
-    ? await prisma.video.count({ where: { AND: [gradeVideos, { subjectName: { notIn: unlocked.names } }] } })
-    : 0;
+  // Locked subjects' lessons stay visible; tapping one asks to subscribe
+  const [lockedVideoRows, lockedMaterialRows] = unlocked
+    ? await Promise.all([
+        prisma.video.findMany({
+          where: { AND: [gradeVideos, { subjectName: { notIn: unlocked.names } }] },
+          select: { id: true, title: true, subjectName: true, topic: true, quiz: { select: { status: true } } },
+          orderBy: [{ subjectName: "asc" }, { createdAt: "asc" }],
+          take: 40,
+        }),
+        prisma.material.findMany({
+          where: {
+            OR: [{ gradeId: grade.id }, { gradeId: null }],
+            subjectId: subject ? { equals: subject.id, notIn: unlocked.ids } : { notIn: unlocked.ids },
+          },
+          select: { id: true, title: true, type: true, subject: { select: { name: true } }, quiz: { select: { status: true } } },
+          orderBy: [{ subject: { name: "asc" } }, { createdAt: "desc" }],
+          take: 40,
+        }),
+      ])
+    : [[], []];
+  const lockedItems: LockedItem[] = [
+    ...lockedVideoRows.map((v): LockedItem => ({
+      key: `v${v.id}`, kind: "video", title: v.title, test: v.quiz?.status === "PUBLISHED",
+      sub: `🎬 Video · ${v.subjectName}${v.topic ? ` · ${v.topic}` : ""}`,
+    })),
+    ...lockedMaterialRows.map((m): LockedItem => ({
+      key: `m${m.id}`, kind: "material", title: m.title, test: m.quiz?.status === "PUBLISHED",
+      sub: `📚 ${materialTypeLabels[m.type]} · ${m.subject.name}`,
+    })),
+  ];
   const materialWhere: Prisma.MaterialWhereInput = {
     AND: [
       access ?? { id: -1 },
@@ -111,14 +139,14 @@ const GradeResources = async ({
 
   return (
     <div id="resources" className="flex flex-col gap-4">
-      {unlocked && (lockedVideos > 0 || unlocked.ids.length === 0) && (
+      {unlocked && (lockedItems.length > 0 || unlocked.ids.length === 0) && (
         <section className="card p-4 border border-amber-200 bg-amber-50 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold text-amber-900">
               {unlocked.ids.length === 0 ? "Unlock your lessons" : "Some subjects are locked"}
             </h2>
             <p className="text-sm text-amber-800">
-              {lockedVideos > 0 && `${lockedVideos} lesson video${lockedVideos === 1 ? "" : "s"} and their tests are waiting. `}
+              {lockedItems.length > 0 && `${lockedItems.length} lesson${lockedItems.length === 1 ? "" : "s"} and their tests are waiting. `}
               Subscribe for {formatRand(planPrice(settings, 3))} (3 subjects) or {formatRand(planPrice(settings, 6))} (6 subjects)
               to open videos, study material and tests.
             </p>
@@ -126,6 +154,17 @@ const GradeResources = async ({
           <Link href="/list/subscribe" className="rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">
             Subscribe
           </Link>
+        </section>
+      )}
+      {lockedItems.length > 0 && (
+        <section className="card p-4">
+          <h2 className="text-lg font-semibold">🔒 Locked lessons</h2>
+          <p className="text-xs text-gray-500">Tap one to see how to unlock it.</p>
+          <LockedItems
+            items={lockedItems}
+            info={{ signedIn: true, p3: formatRand(planPrice(settings, 3)), p6: formatRand(planPrice(settings, 6)), days: settings.subscriptionDays }}
+            className="mt-3 max-h-96 overflow-y-auto"
+          />
         </section>
       )}
       <section className="card p-4">
