@@ -13,7 +13,6 @@ import prisma from "@/lib/prisma";
 import { planPrice } from "@/lib/subscriptions";
 import { publicTestimonials } from "@/lib/testimonials";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
-import { formatLabels, parseFormats } from "@/lib/subjectDelivery";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -44,9 +43,8 @@ const FAQ = [
 ];
 
 const HomePage = async () => {
-  const [settings, subjects, reviews, paperCount] = await Promise.all([
+  const [settings, reviews, paperCount] = await Promise.all([
     getSettings(),
-    prisma.subject.findMany({ select: { id: true, name: true, formats: true }, orderBy: { name: "asc" } }),
     publicTestimonials(6),
     prisma.pastPaper.count(),
   ]);
@@ -99,37 +97,23 @@ const HomePage = async () => {
         </div>
       </Section>
 
-      {subjects.length > 0 && (
-        <Section muted title="Subjects we offer" intro="Mathematics in all its forms, plus the sciences and commercial subjects that build on it.">
-          <ul className="flex flex-wrap gap-2">
-            {subjects.map((s) => (
-              <li key={s.name}>
-                <Link href={`/subjects/${s.id}`} className="block rounded-full bg-white px-4 py-2 text-sm shadow-sm ring-1 ring-gray-100 hover:ring-[var(--brand)]">
-                  <span className="font-medium">{s.name}</span>
-                  <span className="ml-2 text-xs text-gray-500">
-                    {parseFormats(s.formats).map((f) => formatLabels[f]).join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href="/subjects" className="mt-6 inline-block text-sm font-semibold text-[var(--brand)] hover:underline">
-            Subject details →
-          </Link>
-        </Section>
-      )}
-
       <Section title="Lessons on your phone" intro="Tap a subject to see its tutorial videos, study material and tests.">
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-gray-100 p-6 shadow-sm">
             <p className="text-3xl font-bold text-gray-900">{formatRand(planPrice(settings, 3))}</p>
             <p className="font-semibold text-gray-900">3 subjects</p>
             <p className="mt-1 text-sm text-gray-600">Videos, study material and tests for {settings.subscriptionDays} days.</p>
+            <Link href="/list/subscribe" className="mt-5 inline-block rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+              Subscribe
+            </Link>
           </div>
           <div className="rounded-2xl border-2 border-[var(--brand)] p-6 shadow-sm">
             <p className="text-3xl font-bold text-gray-900">{formatRand(planPrice(settings, 6))}</p>
             <p className="font-semibold text-gray-900">6 subjects</p>
             <p className="mt-1 text-sm text-gray-600">Best value: double the subjects for {settings.subscriptionDays} days.</p>
+            <Link href="/list/subscribe" className="mt-5 inline-block rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+              Subscribe
+            </Link>
           </div>
           <Link href="/past-papers" className={`${tint} flex flex-col justify-between rounded-2xl p-6 hover:shadow-sm`}>
             <div>
@@ -142,7 +126,10 @@ const HomePage = async () => {
             <span className="mt-4 text-sm font-semibold text-[var(--brand)]">Browse past papers →</span>
           </Link>
         </div>
-        <p className="mt-4 text-sm text-gray-500">Register as a student, then subscribe in the app with Paystack (card or Instant EFT).</p>
+        <p className="mt-4 text-sm text-gray-500">
+          Pay with Paystack (card or Instant EFT). New learner?{" "}
+          <Link href="/register" className="font-semibold text-[var(--brand)] hover:underline">Register first</Link>, then subscribe.
+        </p>
       </Section>
 
       {reviews.count > 0 && (

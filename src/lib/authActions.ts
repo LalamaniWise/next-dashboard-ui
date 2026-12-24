@@ -129,6 +129,12 @@ const finishSignIn = async (
   remember: boolean
 ) => {
   await createSession(user.id, user.role, user.mustChangePassword, remember);
+  // Back to the page they wanted before signing in (set by the proxy). Only
+  // paths on this site; the proxy still checks their role can open it.
+  const jar = await cookies();
+  const next = jar.get("cms_next")?.value;
+  jar.delete("cms_next");
+  if (!user.mustChangePassword && next && /^\/[^/\\]/.test(next)) redirect(next);
   redirect(user.mustChangePassword ? "/profile" : `/${user.role}`);
 };
 

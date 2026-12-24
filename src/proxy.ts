@@ -8,6 +8,8 @@ const matchers = Object.keys(routeAccessMap).map((route) => ({
   allowedRoles: routeAccessMap[route],
 }));
 
+export const NEXT_COOKIE = "cms_next";
+
 export default async function proxy(req: NextRequest) {
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   const { pathname } = req.nextUrl;
@@ -15,7 +17,10 @@ export default async function proxy(req: NextRequest) {
   if (!session) {
     // Signed-out users only see the public website and sign-in
     if (matchers.some(({ pattern }) => pattern.test(pathname))) {
-      return NextResponse.redirect(new URL("/sign-in", req.url));
+      // Remember where they were going, so sign-in can bring them back
+      const res = NextResponse.redirect(new URL("/sign-in", req.url));
+      res.cookies.set(NEXT_COOKIE, pathname + req.nextUrl.search, { path: "/", maxAge: 15 * 60, sameSite: "lax", httpOnly: true });
+      return res;
     }
     return;
   }
