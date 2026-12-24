@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { checkPromo, startSubscription, type SubscribeState } from "@/lib/subscriptionActions";
 
 type Plan = { size: 3 | 6; price: string; cents: number };
 
 const rand = (cents: number) => `R ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
-// Pick a plan, tick up to that many subjects, then pay with Paystack
+// Pick a plan, tick up to that many subjects, then pay with Payfast
 const SubscribeForm = ({
   studentId,
   subjects,
@@ -24,6 +24,12 @@ const SubscribeForm = ({
   days: number;
 }) => {
   const [state, action, pending] = useActionState<SubscribeState, FormData>(startSubscription, {});
+  // Payfast takes the payment details as a signed form, sent as soon as
+  // the server has made it
+  const payForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.pay) payForm.current?.submit();
+  }, [state.pay]);
   const [size, setSize] = useState<3 | 6>(ownSubjectIds.length > 3 ? 6 : 3);
   const [chosen, setChosen] = useState<number[]>(ownSubjectIds.slice(0, ownSubjectIds.length > 3 ? 6 : 3));
 
@@ -54,6 +60,14 @@ const SubscribeForm = ({
   };
 
   return (
+    <>
+    {state.pay && (
+      <form ref={payForm} method="post" action={state.pay.url} hidden>
+        {Object.entries(state.pay.fields).map(([k, v]) => (
+          <input key={k} type="hidden" name={k} value={v} />
+        ))}
+      </form>
+    )}
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="studentId" value={studentId} />
       <input type="hidden" name="plan" value={size} />
@@ -101,7 +115,7 @@ const SubscribeForm = ({
       </fieldset>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-semibold text-gray-700">3. Email for the Paystack receipt</span>
+        <span className="font-semibold text-gray-700">3. Email for the Payfast receipt</span>
         <input name="email" type="email" required defaultValue={email} className="rounded-lg border border-gray-300 p-2" />
       </label>
 
@@ -124,7 +138,8 @@ const SubscribeForm = ({
           <span>
             <span className="font-semibold text-gray-800">Renew automatically every {days} days</span>
             <span className="block text-xs text-gray-500">
-              When you pay by card, the same card is charged the day before it ends. You can switch this off at any time.
+              Payfast saves your card and charges it the day before the subscription ends; you&apos;ll pay by card. Untick
+              this to pay once by Instant EFT or another way. You can switch it off at any time.
             </span>
           </span>
         </label>
@@ -137,15 +152,16 @@ const SubscribeForm = ({
         disabled={pending || chosen.length === 0}
         className="self-start rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
       >
-        {pending ? (total > 0 ? "Opening Paystack…" : "Unlocking…") : total > 0 ? `Pay ${price} with Paystack` : "Unlock for free"}
+        {pending ? (total > 0 ? "Opening Payfast…" : "Unlocking…") : total > 0 ? `Pay ${price} with Payfast` : "Unlock for free"}
       </button>
       <p className="text-xs text-gray-500">
-        You&apos;ll pay on Paystack&apos;s secure page (card, Instant EFT and more), then come straight back here.
-        Card payments renew automatically; you can switch that off any time. By paying you agree to our{" "}
+        You&apos;ll pay on Payfast&apos;s secure page (card, Instant EFT and more), then come straight back here.
+        By paying you agree to our{" "}
         <a href="/terms" target="_blank" className="underline">terms</a> and{" "}
         <a href="/refunds" target="_blank" className="underline">refund policy</a>.
       </p>
     </form>
+    </>
   );
 };
 

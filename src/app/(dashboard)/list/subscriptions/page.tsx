@@ -4,7 +4,7 @@ import PromoCodes from "@/components/subscriptions/PromoCodes";
 import AutoRenewToggle from "@/components/subscriptions/AutoRenewToggle";
 import Link from "next/link";
 import { formatRand } from "@/lib/money";
-import { paystackReady } from "@/lib/paystack";
+import { payfastReady } from "@/lib/payfast";
 import prisma from "@/lib/prisma";
 import { getSettings } from "@/lib/schoolSettings";
 import { exemptPayingLearners } from "@/lib/subscriptionActions";
@@ -22,7 +22,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 // Admins only (see routeAccessMap): prices, the start date, who paid the
-// registration fee, and every Paystack subscription payment
+// registration fee, and every Payfast subscription payment
 const SubscriptionsAdminPage = async () => {
   const now = new Date();
   const [settings, subs, students, promos] = await Promise.all([
@@ -56,7 +56,7 @@ const SubscriptionsAdminPage = async () => {
         <p className="mb-4 text-xs text-gray-500">
           {on ? "Subscriptions are on: " : settings.subscriptionsFrom ? `Subscriptions start on ${day(settings.subscriptionsFrom)}: ` : "Subscriptions are off. "}
           learners who aren&apos;t ticked below as having paid the registration fee need a subscription for videos, study
-          material and tests. {paystackReady() ? "Paystack is connected." : "⚠ Paystack isn't connected yet: set PAYSTACK_SECRET_KEY."}
+          material and tests. {payfastReady() ? `Payfast is connected${process.env.PAYFAST_SANDBOX === "true" ? " (sandbox: test payments only)" : ""}.` : "⚠ Payfast isn't connected yet: set PAYFAST_MERCHANT_ID, PAYFAST_MERCHANT_KEY and PAYFAST_PASSPHRASE."}
         </p>
         <SubscriptionSettingsForm
           from={dateInput(settings.subscriptionsFrom)}
@@ -108,7 +108,7 @@ const SubscriptionsAdminPage = async () => {
 
       <div className="card p-4">
         <h2 className="font-semibold">Promo codes</h2>
-        <p className="mb-3 text-xs text-gray-500">Learners type these on the Subscribe page. 100% makes it free (no Paystack).</p>
+        <p className="mb-3 text-xs text-gray-500">Learners type these on the Subscribe page. 100% makes it free (no Payfast).</p>
         <PromoCodes promos={promos.map((p) => ({ ...p, expiresAt: p.expiresAt ? day(p.expiresAt) : null, createdAt: undefined }))} />
       </div>
 
@@ -117,7 +117,7 @@ const SubscriptionsAdminPage = async () => {
           <h2 className="font-semibold">Payments</h2>
           <Link href="/list/income" className="text-sm text-indigo-700 hover:underline">Income dashboard →</Link>
         </div>
-        <p className="mb-3 text-xs text-gray-500">Paid through Paystack: {formatRand(income)} in the last {subs.length} attempts shown.</p>
+        <p className="mb-3 text-xs text-gray-500">Paid through Payfast: {formatRand(income)} in the last {subs.length} attempts shown.</p>
         {subs.length === 0 ? (
           <p className="text-sm text-gray-500">No subscriptions yet.</p>
         ) : (

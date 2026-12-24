@@ -77,7 +77,7 @@ const IncomePage = async () => {
 
       <div className="card p-4">
         <h1 className="text-lg font-semibold">Income, last 12 months</h1>
-        <p className="mb-2 text-xs text-gray-500">Fee payments recorded, plus Paystack subscriptions, by month paid.</p>
+        <p className="mb-2 text-xs text-gray-500">Fee payments recorded, plus Payfast subscriptions, by month paid.</p>
         <IncomeChart data={data} />
       </div>
 
