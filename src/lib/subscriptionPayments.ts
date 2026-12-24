@@ -1,6 +1,6 @@
 import "server-only";
 import { notify } from "./notify";
-import type { PaymentResult } from "./payfast";
+import type { PaystackTransaction } from "./paystack";
 import prisma from "./prisma";
 import { getSettings } from "./schoolSettings";
 
@@ -9,9 +9,8 @@ const shortDate = (d: Date) =>
   d.toLocaleDateString("en-ZA", { day: "numeric", month: "short", timeZone: "Africa/Johannesburg" });
 
 // Opens a subscription once it's paid (or free with a 100% promo code).
-// Safe to call more than once: Payfast may notify about a payment twice,
-// and a renewal is also applied straight after the charge.
-export const applyPayment = async (tx: PaymentResult) => {
+// Safe to call more than once: the return page and the webhook both do.
+export const applyPayment = async (tx: PaystackTransaction) => {
   const sub = await prisma.subscription.findUnique({
     where: { reference: tx.reference },
     include: { subjects: { select: { subjectId: true } } },
@@ -19,9 +18,9 @@ export const applyPayment = async (tx: PaymentResult) => {
   if (!sub) return { ok: false as const, reason: "unknown" };
   if (sub.status === "ACTIVE") return { ok: true as const, sub };
 
-  const paid = tx.status === "success" && tx.amount >= sub.amount;
+  const paid = tx.status === "success" && tx.currency === "ZAR" && tx.amount >= sub.amount;
   if (!paid) {
-    if (tx.status === "failed") {
+    if (tx.status === "failed" || tx.status === "abandoned") {
       await prisma.subscription.update({ where: { id: sub.id }, data: { status: "FAILED" } });
     }
     return { ok: false as const, reason: tx.status };
@@ -47,19 +46,23 @@ export const applyPayment = async (tx: PaymentResult) => {
   const bonus = student?.bonusDays ?? 0;
   const expiresAt = new Date(startsAt.getTime() + (settings.subscriptionDays + bonus) * DAY);
 
-  // A card Payfast saved (tokenized) can be charged again next month.
-  // Payfast doesn't say which card, so the label stays general.
+  // A reusable card can be charged again next month
   // (A renewal charged on the saved card keeps the card it already has.)
-  const card = tx.token
-    ? { authorizationCode: tx.token, cardLabel: "the card saved with Payfast" }
+  const auth = tx.authorization;
+  const card = auth?.reusable && auth.authorization_code
+    ? {
+        authorizationCode: auth.authorization_code,
+        cardLabel: `${(auth.brand || auth.card_type || "Card").trim().replace(/^\w/, (c) => c.toUpperCase())} •••• ${auth.last4 ?? ""}`.trim(),
+        payerEmail: tx.customer?.email ?? sub.payerEmail,
+      }
     : sub.authorizationCode
       ? {}
       : { autoRenew: false };
 
-  // Only one caller wins if two notifications arrive together
+  // Only one caller wins if the return page and the webhook arrive together
   const updated = await prisma.subscription.updateMany({
     where: { id: sub.id, status: { not: "ACTIVE" } },
-    data: { status: "ACTIVE", paidAt: tx.paidAt ?? now, startsAt, expiresAt, ...card },
+    data: { status: "ACTIVE", paidAt: tx.paid_at ? new Date(tx.paid_at) : now, startsAt, expiresAt, ...card },
   });
   if (updated.count) {
     if (bonus) await prisma.student.update({ where: { id: sub.studentId }, data: { bonusDays: 0 } });
@@ -153,7 +156,7 @@ export const sendExpiryReminders = async (now = new Date()) => {
 // Daily: charge saved cards for subscriptions ending within a day. A
 // successful charge opens the next period from the day this one ends.
 export const renewSubscriptions = async (now = new Date()) => {
-  const { chargeSavedCard } = await import("./payfast");
+  const { chargeSavedCard } = await import("./paystack");
   const { planPrice } = await import("./subscriptions");
   const settings = await getSettings();
   const due = await prisma.subscription.findMany({
@@ -171,8 +174,8 @@ export const renewSubscriptions = async (now = new Date()) => {
   let renewed = 0;
   for (const old of due) {
     if (await prisma.subscription.count({ where: { renewedFromId: old.id } })) continue;
-    // Already renewed some other way (by hand, or a late Payfast notice for
-    // an earlier attempt): a later subscription covers the same subjects
+    // Already renewed some other way (by hand, or a late Paystack webhook
+    // for an earlier attempt): a later subscription covers the same subjects
     const later = await prisma.subscription.count({
       where: {
         studentId: old.studentId,
@@ -203,10 +206,10 @@ export const renewSubscriptions = async (now = new Date()) => {
     let ok = false;
     try {
       const tx = await chargeSavedCard({
-        token: old.authorizationCode!,
+        authorizationCode: old.authorizationCode!,
+        email: old.payerEmail || "noreply@example.com",
         amount,
         reference,
-        itemName: `Subscription renewal: ${old.subjectCount} subjects for ${old.student.name}`,
       });
       ok = (await applyPayment(tx)).ok;
     } catch (err) {
@@ -230,8 +233,8 @@ export const renewSubscriptions = async (now = new Date()) => {
       });
     } else {
       // Let tomorrow's run try again (until the subscription has ended). The
-      // attempt is kept, not deleted, so if Payfast did take the money and
-      // its notice comes late, the payment still opens the subscription.
+      // attempt is kept, not deleted, so if Paystack did take the money and
+      // its webhook comes late, the payment still opens the subscription.
       await prisma.subscription
         .update({ where: { id: next.id }, data: { status: "FAILED", renewedFromId: null } })
         .catch(() => null);

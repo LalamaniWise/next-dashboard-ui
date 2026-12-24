@@ -1,6 +1,6 @@
 # Clicks through the app in a real browser (phone and desktop sizes) on every
 # pull request, against a throwaway database. Nothing here touches Turso,
-# Payfast, WhatsApp or the Claude API.
+# Paystack, WhatsApp or the Claude API.
 name: End-to-end tests
 
 on:

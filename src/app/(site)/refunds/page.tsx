@@ -60,10 +60,10 @@ const RefundsPage = async () => {
           <H>How to ask for a refund</H>
           <ol>
             <li>To ask, {ask}.</li>
-            <li>Tell us the learner&apos;s name, the payment date and amount, and the email on the Payfast receipt.</li>
+            <li>Tell us the learner&apos;s name, the payment date and amount, and the email on the Paystack receipt.</li>
             <li>We reply within 3 working days.</li>
             <li>
-              Approved refunds go back to the card or account you paid with, through Payfast. Banks usually show them within
+              Approved refunds go back to the card or account you paid with, through Paystack. Banks usually show them within
               5–10 working days.
             </li>
           </ol>

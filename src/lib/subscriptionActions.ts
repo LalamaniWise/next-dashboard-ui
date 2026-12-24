@@ -5,14 +5,13 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
-import { payfastReady, paymentForm } from "./payfast";
+import { paystackReady, startPayment } from "./paystack";
 import prisma from "./prisma";
 import { getSettings } from "./schoolSettings";
 import { PLAN_SIZES, planPrice, type PlanSize } from "./subscriptions";
 import { applyPayment } from "./subscriptionPayments";
 
-// `pay` is the form that takes the payer to Payfast (the page submits it)
-export type SubscribeState = { error?: string; pay?: { url: string; fields: Record<string, string> } };
+export type SubscribeState = { error?: string };
 
 const siteUrl = async () => {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, "");
@@ -22,18 +21,18 @@ const siteUrl = async () => {
   return `${proto}://${host}`;
 };
 
-// A learner (or their parent) picks 3 or 6 subjects and is sent to Payfast
-// to pay. The subscription opens when Payfast notifies the site that the
-// payment went through (/api/payfast/notify).
+// A learner (or their parent) picks 3 or 6 subjects and is sent to Paystack
+// to pay. The subscription opens when Paystack confirms the payment (on the
+// page Paystack sends them back to, or by webhook, whichever comes first).
 export const startSubscription = async (_: SubscribeState, form: FormData): Promise<SubscribeState> => {
   const { userId, role } = await auth();
   if (!userId || (role !== "student" && role !== "parent")) return { error: "Please sign in as a learner or parent." };
-  if (!payfastReady()) return { error: "Online payments aren't switched on yet. Please contact the school." };
+  if (!paystackReady()) return { error: "Online payments aren't switched on yet. Please contact the school." };
 
   const studentId = role === "student" ? userId : String(form.get("studentId") ?? "");
   const student = await prisma.student.findFirst({
     where: role === "student" ? { id: userId } : { id: studentId, parentId: userId },
-    select: { id: true, name: true, gradeId: true, email: true, parent: { select: { email: true } } },
+    select: { id: true, gradeId: true, email: true, parent: { select: { email: true } } },
   });
   if (!student) return { error: "Choose your child." };
 
@@ -48,7 +47,7 @@ export const startSubscription = async (_: SubscribeState, form: FormData): Prom
   if (valid !== subjectIds.length) return { error: "One of those subjects isn't offered for this grade." };
 
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter an email address for the Payfast receipt." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter an email address for the Paystack receipt." };
 
   const settings = await getSettings();
   const price = planPrice(settings, size);
@@ -57,7 +56,6 @@ export const startSubscription = async (_: SubscribeState, form: FormData): Prom
   const discount = promo ? Math.round((price * promo.percentOff) / 100) : 0;
   const amount = price - discount;
   const reference = `cms_${randomBytes(9).toString("hex")}`;
-  const autoRenew = form.get("autoRenew") === "on" && amount > 0;
   await prisma.subscription.create({
     data: {
       studentId: student.id,
@@ -65,7 +63,7 @@ export const startSubscription = async (_: SubscribeState, form: FormData): Prom
       amount,
       discount,
       promoCodeId: promo ? promo.id : null,
-      autoRenew,
+      autoRenew: form.get("autoRenew") === "on" && amount > 0,
       payerEmail: email,
       reference,
       createdById: userId,
@@ -75,25 +73,27 @@ export const startSubscription = async (_: SubscribeState, form: FormData): Prom
 
   // Free with a 100% promo code: open it straight away
   if (amount === 0) {
-    await applyPayment({ status: "success", reference, amount: 0, paidAt: new Date() });
+    await applyPayment({ status: "success", reference, amount: 0, currency: "ZAR", paid_at: new Date().toISOString() });
     redirect(`/list/subscribe/done?reference=${reference}`);
   }
 
-  const site = await siteUrl();
-  const done = `${site}/list/subscribe/done?reference=${reference}`;
-  revalidatePath("/list/subscribe");
-  return {
-    pay: paymentForm({
-      reference,
-      amount,
-      itemName: `${size} subjects for ${settings.subscriptionDays} days: ${student.name}`,
+  let payUrl: string;
+  try {
+    const started = await startPayment({
       email,
-      returnUrl: done,
-      cancelUrl: `${done}&cancelled=1`,
-      notifyUrl: `${site}/api/payfast/notify`,
-      saveCard: autoRenew,
-    }),
-  };
+      amount,
+      reference,
+      callbackUrl: `${await siteUrl()}/list/subscribe/done`,
+      metadata: { studentId: student.id, subjects: subjectIds, plan: size },
+    });
+    payUrl = started.authorization_url;
+  } catch (err) {
+    console.log(err);
+    await prisma.subscription.update({ where: { reference }, data: { status: "FAILED" } });
+    return { error: "Paystack couldn't start the payment. Please try again in a minute." };
+  }
+  revalidatePath("/list/subscribe");
+  redirect(payUrl);
 };
 
 // Admins: learners who paid the registration fee keep their subjects
