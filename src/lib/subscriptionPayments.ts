@@ -174,6 +174,17 @@ export const renewSubscriptions = async (now = new Date()) => {
   let renewed = 0;
   for (const old of due) {
     if (await prisma.subscription.count({ where: { renewedFromId: old.id } })) continue;
+    // Already renewed some other way (by hand, or a late Paystack webhook
+    // for an earlier attempt): a later subscription covers the same subjects
+    const later = await prisma.subscription.count({
+      where: {
+        studentId: old.studentId,
+        status: "ACTIVE",
+        expiresAt: { gt: old.expiresAt! },
+        AND: old.subjects.map((s) => ({ subjects: { some: { subjectId: s.subjectId } } })),
+      },
+    });
+    if (later) continue;
     const size = old.subjectCount === 6 ? 6 : 3;
     const amount = planPrice(settings, size);
     const reference = `cms_renew_${old.id}_${now.getTime().toString(36)}`;
@@ -221,8 +232,12 @@ export const renewSubscriptions = async (now = new Date()) => {
         },
       });
     } else {
-      // Let tomorrow's run try again (until the subscription has ended)
-      await prisma.subscription.delete({ where: { id: next.id } }).catch(() => null);
+      // Let tomorrow's run try again (until the subscription has ended). The
+      // attempt is kept, not deleted, so if Paystack did take the money and
+      // its webhook comes late, the payment still opens the subscription.
+      await prisma.subscription
+        .update({ where: { id: next.id }, data: { status: "FAILED", renewedFromId: null } })
+        .catch(() => null);
       await notify(payer, {
         kind: "renewal-failed",
         key: `renewfail:${old.id}`,
