@@ -15,6 +15,7 @@ import { planPrice } from "@/lib/subscriptions";
 import { publicTestimonials } from "@/lib/testimonials";
 import { getSettings, siteContent } from "@/lib/schoolSettings";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -79,13 +80,24 @@ const HomePage = async () => {
               </a>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {LESSON_TYPES.map((t, i) => (
-              <div key={t.title} className={`rounded-2xl bg-white p-5 text-gray-900 shadow-lg ring-1 ring-black/5 border-l-4 ${["border-l-[var(--red)]", "border-l-[var(--mustard)]", "border-l-[var(--mustard)]", "border-l-[var(--red)]"][i % 4]}`}>
-                <span aria-hidden className="text-2xl">{t.icon}</span>
-                <p className="mt-2 font-semibold text-[var(--navy)]">{t.title}</p>
-              </div>
-            ))}
+          <div className="relative mx-auto w-full max-w-md pr-3 lg:max-w-none lg:pr-0">
+            <div aria-hidden className="absolute inset-0 right-3 translate-x-3 translate-y-3 rounded-[2rem] bg-[var(--mustard)] lg:-inset-3 lg:right-0" />
+            <Image
+              src="/home-hero.jpg"
+              alt={`Your teacher at ${settings.schoolName}, smiling and welcoming you`}
+              width={1100}
+              height={1375}
+              priority
+              sizes="(min-width: 1024px) 480px, 90vw"
+              className="relative rounded-[2rem] shadow-2xl ring-4 ring-white/90"
+            />
+            <div className="absolute -bottom-5 left-4 flex flex-wrap gap-2">
+              {LESSON_TYPES.map((t) => (
+                <span key={t.title} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[var(--navy)] shadow-md">
+                  <span aria-hidden>{t.icon}</span> {t.title}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
